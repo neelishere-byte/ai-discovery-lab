@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: ai-discovery-lab
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/status
+    envVars:
+      - key: TWELVE_DATA_API_KEY
+        sync: false
+      - key: AI_API_KEY
+        sync: false
