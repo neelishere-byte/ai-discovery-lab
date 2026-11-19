@@ -1,4 +1,5 @@
-fastapi==0.115.12
-uvicorn[standard]==0.34.2
-httpx==0.28.1
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+pandas==2.2.3
+numpy==2.2.1
 python-multipart==0.0.20

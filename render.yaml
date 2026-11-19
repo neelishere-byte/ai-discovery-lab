@@ -1,11 +1,9 @@
 services:
   - type: web
-    name: ai-discovery-lab
+    name: aihunterlab
     runtime: docker
     plan: free
-    healthCheckPath: /api/status
+    healthCheckPath: /api/health
     envVars:
-      - key: TWELVE_DATA_API_KEY
-        sync: false
-      - key: AI_API_KEY
-        sync: false
+      - key: PYTHON_VERSION
+        value: 3.11.9
