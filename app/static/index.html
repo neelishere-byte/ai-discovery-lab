@@ -1,52 +1,184 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AI HUNTER LAB · All Market Scanner</title><style>
-:root{--bg:#08111f;--panel:#111e31;--line:#263a56;--txt:#edf4ff;--muted:#9db0ca}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:15px Arial}header{padding:20px;background:#0d192a;border-bottom:1px solid var(--line)}
-main{max-width:1100px;margin:auto;padding:16px}.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
-h1{margin:0 0 6px;font-size:24px}h2{font-size:19px;margin:0 0 12px}.muted{color:var(--muted);line-height:1.5}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}input,select,button{width:100%;padding:12px;border-radius:9px;border:1px solid var(--line);background:#091526;color:var(--txt);margin:6px 0 12px}
-button{background:#1766aa;border:0;font-weight:bold;cursor:pointer}button:disabled{opacity:.5}#tvChart{height:420px;width:100%;overflow:hidden;border-radius:10px}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.stat{background:#0a1728;border:1px solid var(--line);border-radius:10px;padding:12px}.stat strong{font-size:22px;display:block;margin-top:5px}
-table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:9px;border-bottom:1px solid var(--line);vertical-align:top}.scroll{overflow-x:auto}.results button{text-align:left;margin:3px 0;padding:9px}
-@media(max-width:650px){.grid,.stats{grid-template-columns:1fr}#tvChart{height:350px}}</style></head><body>
-<header><main style="padding:0"><h1>🧠 AI HUNTER LAB</h1><div class="muted">All-Market API Data Loader · Pattern Research</div></main></header><main>
-<section class="card"><h2>1. Choose market and search symbol</h2><div class="grid">
-<div><label>Market</label><select id="market"><option>All</option><option>Stocks</option><option>Commodities</option><option>Forex</option><option>Crypto</option><option>Indices</option></select></div>
-<div><label>Company / symbol</label><input id="query" placeholder="Apple, XAU/USD, EUR/USD, BTC/USD"></div></div>
-<button id="searchBtn">Search API symbols</button><p id="searchStatus" class="muted">Search Twelve Data symbol catalog.</p><div id="symbolResults" class="results"></div>
-<label>Selected symbol</label><input id="symbol" placeholder="Choose result or enter exact API symbol">
-<div class="grid"><div><label>Timeframe</label><select id="interval"><option value="5min">5 Minutes</option><option value="15min">15 Minutes</option><option value="1h">1 Hour</option><option value="4h">4 Hours</option><option value="1day" selected>1 Day</option><option value="1week">1 Week</option><option value="1month">1 Month</option></select></div>
-<div><label>History</label><select id="period"><option value="1d">1 Day</option><option value="1m">1 Month</option><option value="6m">6 Months</option><option value="1y" selected>1 Year</option><option value="5y">5 Years</option><option value="10y">10 Years</option></select></div></div>
-<button id="loadBtn">Load API Data & Auto Scan</button><p id="loadStatus" class="muted">Waiting for symbol.</p>
-<p class="muted">Actual symbols, history depth, intraday data and request limits depend on Twelve Data coverage and your plan.</p></section>
-<section class="card"><h2>2. TradingView chart</h2><div class="grid"><div><label>TradingView symbol</label><input id="tvSymbol" value="OANDA:XAUUSD"></div>
-<div><label>Interval</label><select id="tvInterval"><option value="15">15 Minutes</option><option value="60">1 Hour</option><option value="240">4 Hours</option><option value="D" selected>1 Day</option><option value="W">1 Week</option><option value="M">1 Month</option></select></div></div>
-<button id="loadChart">Load chart</button><div id="tvChart"></div><p class="muted">TradingView chart is a separate visual embed. Scanner analyzes OHLC data returned by the API.</p></section>
-<section class="card"><h2>3. Scan summary</h2><div class="stats"><div class="stat">Candles<strong id="rows">—</strong></div><div class="stat">Patterns<strong id="total">—</strong></div><div class="stat">Pattern types<strong id="types">—</strong></div></div>
-<p id="range" class="muted"></p><button id="pdfBtn" disabled>Download PDF report</button></section>
-<section class="card"><h2>4. Pattern results</h2><div class="scroll"><table><thead><tr><th>Pattern</th><th>Date / candle</th><th>Score</th><th>Note</th></tr></thead><tbody id="results"><tr><td colspan="4">No scan yet.</td></tr></tbody></table></div></section>
-<section class="card"><p class="muted">Educational historical chart-pattern research only. Match scores are similarity scores, not predictions or probabilities. No buy/sell signals, broker connection or real orders.</p></section>
-</main><script>
-const $=id=>document.getElementById(id);
-$('searchBtn').onclick=async()=>{let q=$('query').value.trim();if(!q){$('searchStatus').textContent='Enter a company name or symbol.';return}
-$('searchStatus').textContent='Searching…';$('symbolResults').innerHTML='';
-try{let r=await fetch('/api/market/search?q='+encodeURIComponent(q)+'&market='+encodeURIComponent($('market').value));let d=await r.json();if(!r.ok)throw Error(d.detail||'Search failed');
-if(!d.results.length){$('searchStatus').textContent='No matching result in this market category. Try All or check the symbol.';return}
-$('searchStatus').textContent=d.results.length+' result(s). Tap the correct symbol.';
-d.results.forEach(x=>{let b=document.createElement('button');b.textContent=[x.symbol,x.name,x.exchange,x.country,x.category].filter(Boolean).join(' · ');b.onclick=()=>{$('symbol').value=x.symbol;$('tvSymbol').value=x.symbol;$('symbolResults').innerHTML='';$('searchStatus').textContent='Selected '+x.symbol};$('symbolResults').append(b)})}
-catch(e){$('searchStatus').textContent='API error: '+e.message}};
-function showResults(d){$('rows').textContent=d.rows;$('total').textContent=d.patterns.length;$('types').textContent=Object.keys(d.counts||{}).length;$('range').textContent=(d.symbol?'Symbol: '+d.symbol+' · ':'')+d.start+' to '+d.end;
-let body=$('results');body.innerHTML='';if(!d.patterns.length)body.innerHTML='<tr><td colspan="4">No matching patterns in this data.</td></tr>';
-d.patterns.slice().reverse().forEach(p=>{let tr=document.createElement('tr');[p.pattern,p.date+' · #'+p.candle,p.match_score+'%',p.detail].forEach(v=>{let td=document.createElement('td');td.textContent=v;tr.append(td)});body.append(tr)});$('pdfBtn').disabled=false}
-$('loadBtn').onclick=async()=>{let symbol=$('symbol').value.trim();if(!symbol){$('loadStatus').textContent='Search and select a symbol first.';return}
-$('loadBtn').disabled=true;$('loadStatus').textContent='Loading historical data and scanning…';
-try{let r=await fetch('/api/market/load',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({symbol,interval:$('interval').value,period:$('period').value})});let d=await r.json();if(!r.ok)throw Error(d.detail||'Load failed');showResults(d);$('loadStatus').textContent=d.note+' '+d.rows+' candles loaded.';$('tvSymbol').value=symbol;loadChart()}
-catch(e){$('loadStatus').textContent='API error: '+e.message}finally{$('loadBtn').disabled=false}};
-function loadChart(){let symbol=$('tvSymbol').value.trim(),interval=$('tvInterval').value;if(!symbol)return;let box=$('tvChart');box.innerHTML='';
-let wrap=document.createElement('div');wrap.className='tradingview-widget-container';wrap.style.height='100%';wrap.style.width='100%';
-let w=document.createElement('div');w.className='tradingview-widget-container__widget';w.style.height='100%';w.style.width='100%';
-let s=document.createElement('script');s.src='https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js';s.async=true;
-s.textContent=JSON.stringify({autosize:true,symbol,interval,timezone:'Asia/Kolkata',theme:'dark',style:'1',locale:'en',allow_symbol_change:true,calendar:false,hide_side_toolbar:false,support_host:'https://www.tradingview.com'});
-wrap.append(w,s);box.append(wrap)}
-$('loadChart').onclick=loadChart;loadChart();$('pdfBtn').onclick=()=>location.href='/api/report.pdf';
-</script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI HUNTER LAB · Historical Research</title>
+<style>
+:root{--bg:#08111f;--panel:#101d30;--panel2:#0c1728;--line:#263b58;--text:#edf4ff;--muted:#9db0ca;--blue:#65a8ff;--green:#42d6a0;--red:#ff7d86;--gold:#f3c96b}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(180deg,#091526,#070d17);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,Arial}
+.wrap{max-width:1180px;margin:auto;padding:18px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.brand{display:flex;align-items:center;gap:12px}.logo{width:44px;height:44px;border-radius:13px;background:linear-gradient(135deg,#2e79d6,#6b4de6);display:grid;place-items:center;font-weight:900;font-size:20px}
+h1{font-size:22px;line-height:1.2;margin:0;letter-spacing:.3px}.sub{color:var(--muted);font-size:12px}.pill{border:1px solid var(--line);border-radius:999px;padding:6px 10px;color:var(--gold);font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:14px}.panel{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:16px;padding:16px;min-width:0}
+.span12{grid-column:span 12}.span8{grid-column:span 8}.span6{grid-column:span 6}.span4{grid-column:span 4}
+h2{font-size:16px;margin:0 0 12px}h3{font-size:14px;margin:0 0 9px;color:#dce9ff}
+label{display:block;font-size:12px;color:var(--muted);margin:0 0 5px}
+input,select{width:100%;background:#081321;color:var(--text);border:1px solid #304762;border-radius:10px;padding:11px;font-size:14px;min-height:42px}
+.controls{display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr;gap:10px}
+button,.filebtn{border:0;border-radius:10px;padding:11px 14px;background:#2e79d6;color:white;font-weight:700;font-size:14px;cursor:pointer;min-height:42px}
+button.secondary{background:#20334d;border:1px solid #36516f}button:disabled{opacity:.5;cursor:wait}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}.actions button{flex:1}
+.status{margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#091523;color:var(--muted);font-size:13px;white-space:pre-wrap}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}.stat{background:#091523;border:1px solid var(--line);border-radius:12px;padding:11px}.stat b{display:block;font-size:20px}.stat small{color:var(--muted);font-size:11px}
+table{width:100%;border-collapse:collapse;font-size:12px;min-width:620px}th,td{padding:9px 8px;text-align:left;border-bottom:1px solid #263950;vertical-align:top}th{color:#a9bfdc;font-weight:650;background:#0a1626;position:sticky;top:0}
+.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:11px;max-height:440px}
+.tag{display:inline-block;border-radius:6px;padding:3px 6px;font-size:10px;font-weight:700}.buy{color:var(--green);background:#12392f}.sell{color:var(--red);background:#421f2a}.yes{color:var(--green)}.no{color:var(--gold)}
+.empty{color:var(--muted);padding:16px;text-align:center;font-size:13px}.notice{border-left:3px solid var(--gold);padding:9px 11px;background:#211d12;color:#e8d8ae;border-radius:7px;font-size:12px;margin-top:10px}
+.muted{color:var(--muted)}.hidden{display:none}.foot{color:#8195b1;font-size:11px;text-align:center;padding:20px 8px}
+@media(max-width:760px){.wrap{padding:12px}.span8,.span6,.span4{grid-column:span 12}.controls{grid-template-columns:1fr 1fr}.stats{grid-template-columns:1fr 1fr}h1{font-size:19px}}
+@media(max-width:390px){.controls{grid-template-columns:1fr}.actions button{flex-basis:100%}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <div class="brand"><div class="logo">H</div><div><h1>AI HUNTER LAB</h1><div class="sub">Global Market Pattern Research · v3.4.0</div></div></div>
+  <div class="pill">HISTORICAL PAPER RESEARCH ONLY</div>
+</header>
+
+<div class="grid">
+<section class="panel span12">
+  <h2>1. Historical Data Loader</h2>
+  <div class="controls">
+    <div><label for="symbol">Market symbol</label><input id="symbol" value="XAU/USD" placeholder="Example: XAU/USD, AAPL, BTC/USD"></div>
+    <div><label for="interval">Timeframe</label><select id="interval"><option value="5min">5 Minutes</option><option value="15min">15 Minutes</option><option value="1h">1 Hour</option><option value="4h">4 Hours</option><option value="1day" selected>1 Day</option><option value="1week">1 Week</option><option value="1month">1 Month</option></select></div>
+    <div><label for="history">Historical candles</label><select id="history"><option value="100">100 candles</option><option value="250">250 candles</option><option value="500" selected>500 candles</option><option value="1000">1,000 candles</option><option value="2000">2,000 candles</option><option value="5000">5,000 candles</option></select></div>
+    <div style="display:flex;align-items:end"><button id="loadBtn" style="width:100%" onclick="loadData()">Load API Data</button></div>
+  </div>
+  <div class="actions">
+    <button class="secondary" onclick="document.getElementById('csvFile').click()">Upload Historical CSV</button>
+    <button id="scanBtn" onclick="runScan()">Run Advanced Research</button>
+    <input id="csvFile" type="file" accept=".csv,text/csv" class="hidden" onchange="uploadCSV(this.files[0])">
+  </div>
+  <div id="dataStatus" class="status">Waiting for historical data. Load API data or upload a CSV file.</div>
+</section>
+
+<section class="panel span12">
+  <h2>2. Research Overview</h2>
+  <div class="stats">
+    <div class="stat"><b id="cCandles">—</b><small>Historical candles</small></div>
+    <div class="stat"><b id="cPeriod">—</b><small>Research period</small></div>
+    <div class="stat"><b id="cSetups">—</b><small>Setups evaluated</small></div>
+    <div class="stat"><b id="cQualified">0</b><small>Qualified historical setups</small></div>
+  </div>
+  <div class="notice">Qualification rules: at least 20 tested events and 85% accuracy on the full sample, plus at least 10 out-of-sample tests and 85% out-of-sample accuracy. A blank Top 5 list means no setup met every rule.</div>
+  <div class="actions">
+    <button class="secondary" onclick="refreshResearch()">Refresh Research</button>
+    <button class="secondary" onclick="downloadFile('/api/report.csv')">Download CSV Report</button>
+    <button class="secondary" onclick="downloadFile('/api/report.pdf')">Download PDF Report</button>
+  </div>
+</section>
+
+<section class="panel span6">
+  <h2>3. Top 5 BUY · Historical Ranking</h2>
+  <div id="buyTable" class="empty">Run research after loading data.</div>
+</section>
+<section class="panel span6">
+  <h2>4. Top 5 SELL · Historical Ranking</h2>
+  <div id="sellTable" class="empty">Run research after loading data.</div>
+</section>
+
+<section class="panel span12">
+  <h2>5. Advanced Research · All Pattern Results</h2>
+  <div id="allTable" class="empty">Detailed results will appear here after research.</div>
+</section>
+<section class="panel span12">
+  <h2>6. Research Notes & Limitations</h2>
+  <ul id="notes" class="muted" style="padding-left:19px;margin:0"><li>Load historical data and run research to view report notes.</li></ul>
+  <div id="appStatus" class="status">Checking backend…</div>
+</section>
+</div>
+<div class="foot">AI HUNTER LAB · Educational historical research tool · No live signals · No broker connection</div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+let latestReport = null;
+
+async function api(path, options={}) {
+  const res = await fetch(path, options);
+  const text = await res.text();
+  let data;
+  try { data = text ? JSON.parse(text) : {}; } catch { data = {detail:text || "Unexpected server response"}; }
+  if (!res.ok) throw new Error(data.detail || data.message || `HTTP ${res.status}`);
+  return data;
+}
+function setStatus(id, message, bad=false) {
+  const el=$(id); el.textContent=message; el.style.color=bad?'#ff9ba2':'#b6c8df';
+}
+function fmt(n){return Number(n||0).toLocaleString('en-US')}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+
+async function checkStatus(){
+  try{
+    const s=await api('/api/status');
+    $('appStatus').textContent=`Backend connected · Version ${s.version} · Data loaded: ${s.data_loaded?'Yes':'No'} · Candles: ${s.data_candles}`;
+  }catch(e){$('appStatus').textContent='Backend status check failed: '+e.message}
+}
+async function loadData(){
+  const btn=$('loadBtn'); btn.disabled=true; btn.textContent='Loading…';
+  setStatus('dataStatus','Requesting historical candles from the data provider…');
+  try{
+    const d=await api('/api/market/load',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({symbol:$('symbol').value.trim(),interval:$('interval').value,outputsize:Number($('history').value)})});
+    setStatus('dataStatus',`SUCCESS: ${d.status}\nSymbol: ${d.symbol}\nTimeframe: ${d.interval}\nCandles: ${d.candles}\nFrom: ${d.start}\nTo: ${d.end}\nNow click “Run Advanced Research”.`);
+    $('cCandles').textContent=fmt(d.candles); $('cPeriod').textContent='Loaded'; latestReport=null;
+  }catch(e){setStatus('dataStatus','Could not load data: '+e.message,true)}
+  finally{btn.disabled=false;btn.textContent='Load API Data';checkStatus()}
+}
+async function uploadCSV(file){
+  if(!file)return;
+  setStatus('dataStatus','Uploading and validating CSV…');
+  const fd=new FormData();fd.append('file',file);
+  try{
+    const d=await api('/api/upload',{method:'POST',body:fd});
+    setStatus('dataStatus',`SUCCESS: ${d.status}\nFile: ${file.name}\nCandles: ${d.candles}\nFrom: ${d.start}\nTo: ${d.end}\nNow click “Run Advanced Research”.`);
+    $('cCandles').textContent=fmt(d.candles);$('cPeriod').textContent='CSV loaded';latestReport=null;
+  }catch(e){setStatus('dataStatus','CSV upload failed: '+e.message,true)}
+  checkStatus();
+}
+async function runScan(){
+  const btn=$('scanBtn');btn.disabled=true;btn.textContent='Research running…';
+  setStatus('dataStatus','Running historical pattern research and out-of-sample tests…');
+  try{
+    const r=await api('/api/scan',{method:'POST'});
+    latestReport=r;renderReport(r);
+    setStatus('dataStatus',`RESEARCH COMPLETED\nVersion: ${r.version}\nCandles: ${r.data_candles}\nPeriod: ${r.data_start} to ${r.data_end}\nQualified BUY setups: ${r.buy_top5.length}\nQualified SELL setups: ${r.sell_top5.length}`);
+  }catch(e){setStatus('dataStatus','Research failed: '+e.message,true)}
+  finally{btn.disabled=false;btn.textContent='Run Advanced Research';checkStatus()}
+}
+async function refreshResearch(){
+  try{const r=await api('/api/research');latestReport=r;renderReport(r);setStatus('dataStatus','Research report refreshed.')}
+  catch(e){setStatus('dataStatus','Unable to refresh: '+e.message,true)}
+}
+function renderRankTable(rows, target){
+  if(!rows || !rows.length){$(target).innerHTML='<div class="empty">No setup currently meets all qualification rules. This is a valid research result; the list is not artificially filled.</div>';return}
+  const body=rows.map((r,i)=>`<tr><td>${i+1}</td><td><b>${esc(r.setup)}</b></td><td>${fmt(r.trades_tested)}</td><td>${fmt(r.wins)} / ${fmt(r.losses)}</td><td><b>${r.accuracy}%</b></td><td>${r.out_of_sample.accuracy}% (${r.out_of_sample.trades_tested})</td></tr>`).join('');
+  $(target).innerHTML=`<div class="tablewrap"><table><thead><tr><th>#</th><th>Pattern</th><th>Tests</th><th>W/L</th><th>Accuracy</th><th>OOS accuracy (tests)</th></tr></thead><tbody>${body}</tbody></table></div>`;
+}
+function renderReport(r){
+  $('cCandles').textContent=fmt(r.data_candles);
+  $('cPeriod').textContent=`${String(r.data_start).slice(0,10)} → ${String(r.data_end).slice(0,10)}`;
+  $('cSetups').textContent=fmt((r.all_setups||[]).length);
+  $('cQualified').textContent=fmt((r.buy_top5||[]).length+(r.sell_top5||[]).length);
+  renderRankTable(r.buy_top5,'buyTable');renderRankTable(r.sell_top5,'sellTable');
+  const rows=(r.all_setups||[]).map(x=>{
+    const o=x.out_of_sample||{},ins=x.in_sample||{};
+    const reasons=Object.entries(x.rejection_reasons||{}).map(([k,v])=>`${k}: ${v}`).join('; ')||'—';
+    return `<tr><td><b>${esc(x.setup)}</b></td><td><span class="tag ${x.side==='BUY'?'buy':'sell'}">${x.side}</span></td><td>${x.trades_tested}</td><td>${x.wins}</td><td>${x.losses}</td><td>${x.accuracy}%</td><td>${ins.trades_tested} / ${ins.accuracy}%</td><td>${o.trades_tested} / ${o.accuracy}%</td><td class="${x.qualified?'yes':'no'}">${x.qualified?'QUALIFIED':'NOT QUALIFIED'}</td><td>${esc(reasons)}</td></tr>`;
+  }).join('');
+  $('allTable').innerHTML=rows?`<div class="tablewrap"><table><thead><tr><th>Pattern</th><th>Side</th><th>Tests</th><th>Wins</th><th>Losses</th><th>Full accuracy</th><th>In-sample tests / acc.</th><th>OOS tests / acc.</th><th>Status</th><th>Rejection details</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<div class="empty">No pattern results returned.</div>';
+  $('notes').innerHTML=(r.research_notes||[]).map(n=>`<li>${esc(n)}</li>`).join('');
+}
+async function downloadFile(path){
+  try{
+    const res=await fetch(path);if(!res.ok){let t=await res.text();throw new Error(t)}
+    const blob=await res.blob();const url=URL.createObjectURL(blob);const a=document.createElement('a');
+    a.href=url;a.download=path.endsWith('.pdf')?'ai_hunter_research.pdf':'ai_hunter_research.csv';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+  }catch(e){setStatus('dataStatus','Download unavailable: '+e.message,true)}
+}
+checkStatus();
+</script>
+</body>
+</html>
