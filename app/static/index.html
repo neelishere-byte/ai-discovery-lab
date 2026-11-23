@@ -1,101 +1,52 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AI HUNTER LAB · Pattern Scanner</title>
-<style>
-:root{--bg:#08111f;--panel:#111e31;--line:#263a56;--txt:#edf4ff;--muted:#9db0ca;--accent:#63b3ff}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:15px Arial,sans-serif}
-header{padding:22px 16px;background:#0d192a;border-bottom:1px solid var(--line)}
-main{max-width:1100px;margin:auto;padding:16px}.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin:0 0 16px}
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI HUNTER LAB · All Market Scanner</title><style>
+:root{--bg:#08111f;--panel:#111e31;--line:#263a56;--txt:#edf4ff;--muted:#9db0ca}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:15px Arial}header{padding:20px;background:#0d192a;border-bottom:1px solid var(--line)}
+main{max-width:1100px;margin:auto;padding:16px}.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
 h1{margin:0 0 6px;font-size:24px}h2{font-size:19px;margin:0 0 12px}.muted{color:var(--muted);line-height:1.5}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-input,select,button{width:100%;padding:12px;border-radius:9px;border:1px solid var(--line);background:#091526;color:var(--txt);margin:6px 0 12px}
-button{background:#1766aa;border:0;font-weight:bold;cursor:pointer}button:disabled{opacity:.5}
-#tvChart{height:470px;width:100%;overflow:hidden;border-radius:10px}
-.statgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.stat{background:#0a1728;border:1px solid var(--line);border-radius:10px;padding:12px}
-.stat strong{font-size:22px;display:block;margin-top:5px}
-table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);vertical-align:top}th{color:#bcd8f5}
-.scroll{overflow-x:auto}.pill{display:inline-block;padding:4px 8px;border-radius:20px;background:#163e60;color:#bfe2ff}
-@media(max-width:650px){.grid,.statgrid{grid-template-columns:1fr}#tvChart{height:390px}}
-</style>
-</head>
-<body>
-<header><main style="padding:0"><h1>🧠 AI HUNTER LAB</h1><div class="muted">Automatic Chart Pattern Research · Version 3.0</div></main></header>
-<main>
-<section class="card">
-<h2>1. Market Chart</h2>
-<div class="grid">
-<div><label>TradingView symbol</label><input id="symbol" value="OANDA:XAUUSD"></div>
-<div><label>Timeframe</label><select id="interval"><option value="5">5 Minutes</option><option value="15">15 Minutes</option><option value="60">1 Hour</option><option value="240">4 Hours</option><option value="D" selected>1 Day</option><option value="W">1 Week</option><option value="M">1 Month</option></select></div>
-</div>
-<button id="loadChart">Load chart</button><div id="tvChart"></div>
-<p class="muted">TradingView chart display only. The scanner below analyzes the OHLC data in your uploaded CSV; the chart widget does not automatically transfer its data to the scanner.</p>
-</section>
-<section class="card">
-<h2>2. Automatic Pattern Scanner</h2>
-<p class="muted">Upload a historical CSV file with columns: Date, Open, High, Low, Close. Volume is optional. Use data you are allowed to access.</p>
-<input id="csvFile" type="file" accept=".csv">
-<button id="scanBtn">Scan chart patterns</button>
-<div id="status" class="muted" aria-live="polite">Waiting for CSV upload.</div>
-</section>
-<section class="card">
-<h2>3. Research Summary</h2>
-<div class="statgrid">
-<div class="stat">Candles scanned<strong id="rows">—</strong></div>
-<div class="stat">Patterns found<strong id="total">—</strong></div>
-<div class="stat">Pattern types<strong id="types">—</strong></div>
-</div>
-<p id="range" class="muted"></p>
-<button id="pdfBtn" disabled>Download PDF research report</button>
-</section>
-<section class="card">
-<h2>4. Pattern Results</h2>
-<div class="scroll"><table><thead><tr><th>Pattern</th><th>Date / candle</th><th>Match score</th><th>Research note</th></tr></thead><tbody id="results"><tr><td colspan="4" class="muted">No scan yet.</td></tr></tbody></table></div>
-</section>
-<section class="card">
-<h2>Patterns included</h2>
-<p class="muted">Double Top, Double Bottom, Head & Shoulders, Inverse Head & Shoulders, Doji, Bullish/Bearish Engulfing, Hammer-like Candle, Shooting-star-like Candle, Support Zone and Resistance Zone.</p>
-<p class="muted">More advanced formations such as triangles, flags, wedges, channels and cup-and-handle can be added in later versions after validating their detection rules.</p>
-</section>
-<section class="card">
-<h2>Important research notice</h2>
-<p class="muted">This website is for educational chart-pattern research only. Match scores are rule-based similarity scores, not probabilities or predictions. Results depend on the quality and coverage of the uploaded historical data. No buy/sell signals, broker connection, real orders, or guaranteed outcomes are provided.</p>
-</section>
-</main>
-<script>
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}input,select,button{width:100%;padding:12px;border-radius:9px;border:1px solid var(--line);background:#091526;color:var(--txt);margin:6px 0 12px}
+button{background:#1766aa;border:0;font-weight:bold;cursor:pointer}button:disabled{opacity:.5}#tvChart{height:420px;width:100%;overflow:hidden;border-radius:10px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.stat{background:#0a1728;border:1px solid var(--line);border-radius:10px;padding:12px}.stat strong{font-size:22px;display:block;margin-top:5px}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:9px;border-bottom:1px solid var(--line);vertical-align:top}.scroll{overflow-x:auto}.results button{text-align:left;margin:3px 0;padding:9px}
+@media(max-width:650px){.grid,.stats{grid-template-columns:1fr}#tvChart{height:350px}}</style></head><body>
+<header><main style="padding:0"><h1>🧠 AI HUNTER LAB</h1><div class="muted">All-Market API Data Loader · Pattern Research</div></main></header><main>
+<section class="card"><h2>1. Choose market and search symbol</h2><div class="grid">
+<div><label>Market</label><select id="market"><option>All</option><option>Stocks</option><option>Commodities</option><option>Forex</option><option>Crypto</option><option>Indices</option></select></div>
+<div><label>Company / symbol</label><input id="query" placeholder="Apple, XAU/USD, EUR/USD, BTC/USD"></div></div>
+<button id="searchBtn">Search API symbols</button><p id="searchStatus" class="muted">Search Twelve Data symbol catalog.</p><div id="symbolResults" class="results"></div>
+<label>Selected symbol</label><input id="symbol" placeholder="Choose result or enter exact API symbol">
+<div class="grid"><div><label>Timeframe</label><select id="interval"><option value="5min">5 Minutes</option><option value="15min">15 Minutes</option><option value="1h">1 Hour</option><option value="4h">4 Hours</option><option value="1day" selected>1 Day</option><option value="1week">1 Week</option><option value="1month">1 Month</option></select></div>
+<div><label>History</label><select id="period"><option value="1d">1 Day</option><option value="1m">1 Month</option><option value="6m">6 Months</option><option value="1y" selected>1 Year</option><option value="5y">5 Years</option><option value="10y">10 Years</option></select></div></div>
+<button id="loadBtn">Load API Data & Auto Scan</button><p id="loadStatus" class="muted">Waiting for symbol.</p>
+<p class="muted">Actual symbols, history depth, intraday data and request limits depend on Twelve Data coverage and your plan.</p></section>
+<section class="card"><h2>2. TradingView chart</h2><div class="grid"><div><label>TradingView symbol</label><input id="tvSymbol" value="OANDA:XAUUSD"></div>
+<div><label>Interval</label><select id="tvInterval"><option value="15">15 Minutes</option><option value="60">1 Hour</option><option value="240">4 Hours</option><option value="D" selected>1 Day</option><option value="W">1 Week</option><option value="M">1 Month</option></select></div></div>
+<button id="loadChart">Load chart</button><div id="tvChart"></div><p class="muted">TradingView chart is a separate visual embed. Scanner analyzes OHLC data returned by the API.</p></section>
+<section class="card"><h2>3. Scan summary</h2><div class="stats"><div class="stat">Candles<strong id="rows">—</strong></div><div class="stat">Patterns<strong id="total">—</strong></div><div class="stat">Pattern types<strong id="types">—</strong></div></div>
+<p id="range" class="muted"></p><button id="pdfBtn" disabled>Download PDF report</button></section>
+<section class="card"><h2>4. Pattern results</h2><div class="scroll"><table><thead><tr><th>Pattern</th><th>Date / candle</th><th>Score</th><th>Note</th></tr></thead><tbody id="results"><tr><td colspan="4">No scan yet.</td></tr></tbody></table></div></section>
+<section class="card"><p class="muted">Educational historical chart-pattern research only. Match scores are similarity scores, not predictions or probabilities. No buy/sell signals, broker connection or real orders.</p></section>
+</main><script>
 const $=id=>document.getElementById(id);
-function loadChart(){
- const symbol=$('symbol').value.trim(), interval=$('interval').value;
- if(!symbol){$('status').textContent='Enter a TradingView symbol.';return;}
- const box=$('tvChart');box.innerHTML='';
- const wrap=document.createElement('div');wrap.className='tradingview-widget-container';wrap.style.height='100%';wrap.style.width='100%';
- const widget=document.createElement('div');widget.className='tradingview-widget-container__widget';widget.style.height='100%';widget.style.width='100%';
- const script=document.createElement('script');script.src='https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js';script.async=true;
- script.textContent=JSON.stringify({autosize:true,symbol,interval,timezone:'Asia/Kolkata',theme:'dark',style:'1',locale:'en',allow_symbol_change:true,calendar:false,hide_side_toolbar:false,support_host:'https://www.tradingview.com'});
- wrap.append(widget,script);box.append(wrap);
-}
-$('loadChart').onclick=loadChart;loadChart();
-$('scanBtn').onclick=async()=>{
- const file=$('csvFile').files[0];if(!file){$('status').textContent='Please select a CSV file first.';return;}
- $('scanBtn').disabled=true;$('status').textContent='Scanning historical candles…';
- try{
-  const fd=new FormData();fd.append('file',file);
-  const res=await fetch('/api/scan',{method:'POST',body:fd});const data=await res.json();
-  if(!res.ok)throw new Error(data.detail||'Scan failed');
-  $('rows').textContent=data.rows;$('total').textContent=data.patterns.length;$('types').textContent=Object.keys(data.counts).length;
-  $('range').textContent='Data range: '+data.start+' to '+data.end;
-  const body=$('results');body.innerHTML='';
-  if(!data.patterns.length)body.innerHTML='<tr><td colspan="4">No matching patterns found in this dataset.</td></tr>';
-  data.patterns.slice().reverse().forEach(p=>{
-   const tr=document.createElement('tr');
-   [p.pattern,p.date+' · #'+p.candle,p.match_score+'%',p.detail].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.append(td);});
-   body.append(tr);
-  });
-  $('pdfBtn').disabled=false;$('status').textContent=data.note;
- }catch(e){$('status').textContent='Error: '+e.message;}
- finally{$('scanBtn').disabled=false;}
-};
-$('pdfBtn').onclick=()=>{window.location.href='/api/report.pdf';};
-</script>
-</body></html>
+$('searchBtn').onclick=async()=>{let q=$('query').value.trim();if(!q){$('searchStatus').textContent='Enter a company name or symbol.';return}
+$('searchStatus').textContent='Searching…';$('symbolResults').innerHTML='';
+try{let r=await fetch('/api/market/search?q='+encodeURIComponent(q)+'&market='+encodeURIComponent($('market').value));let d=await r.json();if(!r.ok)throw Error(d.detail||'Search failed');
+if(!d.results.length){$('searchStatus').textContent='No matching result in this market category. Try All or check the symbol.';return}
+$('searchStatus').textContent=d.results.length+' result(s). Tap the correct symbol.';
+d.results.forEach(x=>{let b=document.createElement('button');b.textContent=[x.symbol,x.name,x.exchange,x.country,x.category].filter(Boolean).join(' · ');b.onclick=()=>{$('symbol').value=x.symbol;$('tvSymbol').value=x.symbol;$('symbolResults').innerHTML='';$('searchStatus').textContent='Selected '+x.symbol};$('symbolResults').append(b)})}
+catch(e){$('searchStatus').textContent='API error: '+e.message}};
+function showResults(d){$('rows').textContent=d.rows;$('total').textContent=d.patterns.length;$('types').textContent=Object.keys(d.counts||{}).length;$('range').textContent=(d.symbol?'Symbol: '+d.symbol+' · ':'')+d.start+' to '+d.end;
+let body=$('results');body.innerHTML='';if(!d.patterns.length)body.innerHTML='<tr><td colspan="4">No matching patterns in this data.</td></tr>';
+d.patterns.slice().reverse().forEach(p=>{let tr=document.createElement('tr');[p.pattern,p.date+' · #'+p.candle,p.match_score+'%',p.detail].forEach(v=>{let td=document.createElement('td');td.textContent=v;tr.append(td)});body.append(tr)});$('pdfBtn').disabled=false}
+$('loadBtn').onclick=async()=>{let symbol=$('symbol').value.trim();if(!symbol){$('loadStatus').textContent='Search and select a symbol first.';return}
+$('loadBtn').disabled=true;$('loadStatus').textContent='Loading historical data and scanning…';
+try{let r=await fetch('/api/market/load',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({symbol,interval:$('interval').value,period:$('period').value})});let d=await r.json();if(!r.ok)throw Error(d.detail||'Load failed');showResults(d);$('loadStatus').textContent=d.note+' '+d.rows+' candles loaded.';$('tvSymbol').value=symbol;loadChart()}
+catch(e){$('loadStatus').textContent='API error: '+e.message}finally{$('loadBtn').disabled=false}};
+function loadChart(){let symbol=$('tvSymbol').value.trim(),interval=$('tvInterval').value;if(!symbol)return;let box=$('tvChart');box.innerHTML='';
+let wrap=document.createElement('div');wrap.className='tradingview-widget-container';wrap.style.height='100%';wrap.style.width='100%';
+let w=document.createElement('div');w.className='tradingview-widget-container__widget';w.style.height='100%';w.style.width='100%';
+let s=document.createElement('script');s.src='https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js';s.async=true;
+s.textContent=JSON.stringify({autosize:true,symbol,interval,timezone:'Asia/Kolkata',theme:'dark',style:'1',locale:'en',allow_symbol_change:true,calendar:false,hide_side_toolbar:false,support_host:'https://www.tradingview.com'});
+wrap.append(w,s);box.append(wrap)}
+$('loadChart').onclick=loadChart;loadChart();$('pdfBtn').onclick=()=>location.href='/api/report.pdf';
+</script></body></html>
