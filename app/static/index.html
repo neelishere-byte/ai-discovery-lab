@@ -1,52 +1,101 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AI Hunter Lab · Professional Research</title>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI HUNTER LAB · Pattern Scanner</title>
 <style>
-:root{--bg:#080e1b;--panel:#111c30;--panel2:#0b1527;--line:#263957;--text:#edf3ff;--muted:#9aacc8;--blue:#8eacff;--green:#56d6a2;--red:#ff8491}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#142447 0,#080e1b 55%);color:var(--text);font:15px system-ui,Arial}
-header,main{max-width:1240px;margin:auto;padding:18px}header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-h1{margin:0;font-size:25px}h2{font-size:17px;margin:0 0 12px}.sub{color:var(--muted);margin:6px 0}.pill{background:#24395f;color:#cfe0ff;border:1px solid #405b8a;border-radius:99px;padding:5px 10px;font-size:12px}
-.notice{background:#302719;border:1px solid #6e542d;color:#ffe3ad;padding:12px;border-radius:12px;margin:10px 0 15px;line-height:1.5}
-.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:13px}.card{background:linear-gradient(145deg,#14213a,#101a2c);border:1px solid var(--line);border-radius:16px;padding:16px;min-width:0;box-shadow:0 8px 26px #0002}
-.s4{grid-column:span 4}.s6{grid-column:span 6}.s8{grid-column:span 8}.s12{grid-column:span 12}
-label{display:block;color:var(--muted);font-size:13px;margin:10px 0 5px}input,select,button{width:100%;padding:11px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font:inherit}
-button{background:var(--blue);color:#081329;border:0;font-weight:750;margin-top:10px;cursor:pointer}button.alt{background:#263a5d;color:var(--text);border:1px solid #405a84}button:disabled{opacity:.55;cursor:wait}
-.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
-.stat{background:var(--panel2);padding:11px;border:1px solid var(--line);border-radius:11px;min-width:0}.stat small{display:block;color:var(--muted)}.stat b{display:block;font-size:20px;margin-top:3px;overflow-wrap:anywhere}
-canvas{width:100%;height:220px;background:var(--panel2);border-radius:10px;border:1px solid var(--line)}table{width:100%;border-collapse:collapse;font-size:13px;min-width:720px}
-td,th{padding:9px;border-bottom:1px solid var(--line);text-align:left}th{color:var(--muted);position:sticky;top:0;background:#111c30}.scroll{overflow:auto;max-height:520px}.muted{font-size:12px;color:var(--muted);line-height:1.5}.good{color:var(--green)}.bad{color:var(--red)}.status{color:var(--green);font-size:12px}
-@media(max-width:760px){.s4,.s6,.s8{grid-column:span 12}header,main{padding:12px}.stats{grid-template-columns:repeat(2,1fr)}h1{font-size:21px}}
-</style></head><body>
-<header><div><h1>🧠 AI HUNTER LAB <span class="pill">40 Strategy Research · v2.1</span></h1><p class="sub">Historical market research · Strategy comparison · Virtual simulation</p></div><span id="liveStatus" class="pill">Connecting…</span></header>
-<main><div class="notice"><b>Research and virtual simulation only.</b> This website does not connect to a broker or place real orders. Results are historical experiments, not forecasts or guaranteed returns. Demo data is synthetic.</div>
+:root{--bg:#08111f;--panel:#111e31;--line:#263a56;--txt:#edf4ff;--muted:#9db0ca;--accent:#63b3ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:15px Arial,sans-serif}
+header{padding:22px 16px;background:#0d192a;border-bottom:1px solid var(--line)}
+main{max-width:1100px;margin:auto;padding:16px}.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin:0 0 16px}
+h1{margin:0 0 6px;font-size:24px}h2{font-size:19px;margin:0 0 12px}.muted{color:var(--muted);line-height:1.5}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+input,select,button{width:100%;padding:12px;border-radius:9px;border:1px solid var(--line);background:#091526;color:var(--txt);margin:6px 0 12px}
+button{background:#1766aa;border:0;font-weight:bold;cursor:pointer}button:disabled{opacity:.5}
+#tvChart{height:470px;width:100%;overflow:hidden;border-radius:10px}
+.statgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.stat{background:#0a1728;border:1px solid var(--line);border-radius:10px;padding:12px}
+.stat strong{font-size:22px;display:block;margin-top:5px}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);vertical-align:top}th{color:#bcd8f5}
+.scroll{overflow-x:auto}.pill{display:inline-block;padding:4px 8px;border-radius:20px;background:#163e60;color:#bfe2ff}
+@media(max-width:650px){.grid,.statgrid{grid-template-columns:1fr}#tvChart{height:390px}}
+</style>
+</head>
+<body>
+<header><main style="padding:0"><h1>🧠 AI HUNTER LAB</h1><div class="muted">Automatic Chart Pattern Research · Version 3.0</div></main></header>
+<main>
+<section class="card">
+<h2>1. Market Chart</h2>
 <div class="grid">
-<section class="card s4"><h2>01 · Data centre</h2><label>Market category</label><select id="market"><option>Gold</option><option>Stocks</option><option>Forex</option><option>Crypto</option><option>Indices</option></select>
-<label>Dataset symbol</label><input id="symbol" value="DEMO"><label>Upload historical CSV (Date, Close)</label><input type="file" id="csv" accept=".csv"><button id="upload" class="alt">Upload CSV</button>
-<button id="demo">Load synthetic demo data</button><hr style="border-color:#263957;margin:15px 0"><label>Optional historical data provider</label><input id="fetchSymbol" placeholder="Provider symbol"><div class="row"><select id="interval"><option value="1day">Daily</option><option value="1week">Weekly</option><option value="1month">Monthly</option><option value="1h">1 hour</option></select><input id="limit" type="number" value="500" min="80" max="5000"></div><button id="fetch" class="alt">Fetch historical data</button><p class="muted" id="dataStatus">Checking server…</p></section>
-<section class="card s8"><h2>02 · Dataset overview</h2><canvas id="chart" width="900" height="260"></canvas><p id="chartInfo" class="muted">Load synthetic demo data or upload a CSV to begin.</p>
-<div class="stats"><div class="stat"><small>Observations</small><b id="obs">—</b></div><div class="stat"><small>Strategy library</small><b>40</b></div><div class="stat"><small>Data source</small><b id="sourceMini" style="font-size:14px">—</b></div><div class="stat"><small>Test mode</small><b style="font-size:14px">Historical</b></div></div><div class="stat"><small>Data quality validation</small><b id="qualityStatus">Not checked</b><p id="qualityDetails" class="muted">Load a dataset to validate dates, prices and duplicate rows.</p></div></section>
-<section class="card s12"><h2>03 · Strategy discovery lab</h2><p class="muted">The engine evaluates 40 transparent rule variations. The final 30% of the dataset is kept as a historical holdout. Ranking is descriptive, not predictive.</p><div class="row"><div><label>Estimated fee (bps per position change)</label><input id="feeBps" type="number" min="0" max="100" step="0.5" value="5"></div><div><label>Estimated slippage (bps per position change)</label><input id="slippageBps" type="number" min="0" max="100" step="0.5" value="5"></div></div><button id="discover">Run all 40 strategy tests (net of costs)</button>
-<div class="stats"><div class="stat"><small>Strategies tested</small><b id="tested">—</b></div><div class="stat"><small>Holdout observations</small><b id="holdout">—</b></div><div class="stat"><small>Highest holdout result</small><b id="best">—</b></div><div class="stat"><small>Data points</small><b id="totalRows">—</b></div></div>
-<p id="discoveryNote" class="muted">No research run yet.</p><div class="scroll"><table><thead><tr><th>Rank</th><th>Strategy</th><th>Family</th><th>Discovery return</th><th>Holdout return</th><th>Holdout positive periods</th><th>Max drawdown</th></tr></thead><tbody id="patterns"><tr><td colspan="7">Load data, then run research.</td></tr></tbody></table></div></section>
-<section class="card s6"><h2>04 · Historical backtest</h2><label>Select one of 40 strategies</label><select id="strategy"><option value="sma_cross_1">Loading strategy library…</option></select><button id="backtest">Run selected historical simulation</button><p class="muted">Backtest uses the fee and slippage assumptions above. 1 basis point (bps) = 0.01%.</p><div class="stats" style="grid-template-columns:repeat(2,1fr)"><div class="stat"><small>Simulated return</small><b id="ret">—</b></div><div class="stat"><small>Maximum drawdown</small><b id="dd">—</b></div><div class="stat"><small>Position changes</small><b id="changes">—</b></div><div class="stat"><small>Positive periods</small><b id="positive">—</b></div></div><p id="btNote" class="muted">No backtest run yet.</p><canvas id="equity" width="700" height="200"></canvas></section>
-<section class="card s6"><h2>05 · Virtual paper portfolio</h2><p class="muted">Uses the last loaded historical close only. This is not a broker account.</p><div class="stats" style="grid-template-columns:repeat(2,1fr)"><div class="stat"><small>Virtual cash</small><b id="cash">—</b></div><div class="stat"><small>Virtual units</small><b id="units">—</b></div><div class="stat"><small>Realized P&amp;L (after estimated costs)</small><b id="realized">—</b></div><div class="stat"><small>Virtual equity</small><b id="equityValue">—</b></div></div><label>Quantity</label><input id="quantity" type="number" value="1" min=".001" step=".001"><div class="row"><button id="buy">Virtual buy</button><button id="sell" class="alt">Virtual sell</button></div><button id="reset" class="alt">Reset virtual portfolio</button><div id="ledger" class="muted">No virtual transactions.</div><p class="muted">Virtual orders include illustrative 5 bps fee and 5 bps slippage. Portfolio data is temporary and may reset when the server restarts.</p></section>
-<section class="card s12"><h2>06 · Export research</h2><button id="export" class="alt">Download 40-strategy report CSV</button><p class="muted">Exports the latest 40-strategy research report. CSV uploads must include Date and Close columns with at least 80 unique valid rows. For Twelve Data, set TWELVE_DATA_API_KEY privately in Render environment variables; never paste secrets into this page or chat.</p></section>
-</div></main>
+<div><label>TradingView symbol</label><input id="symbol" value="OANDA:XAUUSD"></div>
+<div><label>Timeframe</label><select id="interval"><option value="5">5 Minutes</option><option value="15">15 Minutes</option><option value="60">1 Hour</option><option value="240">4 Hours</option><option value="D" selected>1 Day</option><option value="W">1 Week</option><option value="M">1 Month</option></select></div>
+</div>
+<button id="loadChart">Load chart</button><div id="tvChart"></div>
+<p class="muted">TradingView chart display only. The scanner below analyzes the OHLC data in your uploaded CSV; the chart widget does not automatically transfer its data to the scanner.</p>
+</section>
+<section class="card">
+<h2>2. Automatic Pattern Scanner</h2>
+<p class="muted">Upload a historical CSV file with columns: Date, Open, High, Low, Close. Volume is optional. Use data you are allowed to access.</p>
+<input id="csvFile" type="file" accept=".csv">
+<button id="scanBtn">Scan chart patterns</button>
+<div id="status" class="muted" aria-live="polite">Waiting for CSV upload.</div>
+</section>
+<section class="card">
+<h2>3. Research Summary</h2>
+<div class="statgrid">
+<div class="stat">Candles scanned<strong id="rows">—</strong></div>
+<div class="stat">Patterns found<strong id="total">—</strong></div>
+<div class="stat">Pattern types<strong id="types">—</strong></div>
+</div>
+<p id="range" class="muted"></p>
+<button id="pdfBtn" disabled>Download PDF research report</button>
+</section>
+<section class="card">
+<h2>4. Pattern Results</h2>
+<div class="scroll"><table><thead><tr><th>Pattern</th><th>Date / candle</th><th>Match score</th><th>Research note</th></tr></thead><tbody id="results"><tr><td colspan="4" class="muted">No scan yet.</td></tr></tbody></table></div>
+</section>
+<section class="card">
+<h2>Patterns included</h2>
+<p class="muted">Double Top, Double Bottom, Head & Shoulders, Inverse Head & Shoulders, Doji, Bullish/Bearish Engulfing, Hammer-like Candle, Shooting-star-like Candle, Support Zone and Resistance Zone.</p>
+<p class="muted">More advanced formations such as triangles, flags, wedges, channels and cup-and-handle can be added in later versions after validating their detection rules.</p>
+</section>
+<section class="card">
+<h2>Important research notice</h2>
+<p class="muted">This website is for educational chart-pattern research only. Match scores are rule-based similarity scores, not probabilities or predictions. Results depend on the quality and coverage of the uploaded historical data. No buy/sell signals, broker connection, real orders, or guaranteed outcomes are provided.</p>
+</section>
+</main>
 <script>
-let lastPatterns=[],chartData=[];
 const $=id=>document.getElementById(id);
-async function api(url,opts={}){let r=await fetch(url,opts),d=await r.json();if(!r.ok)throw Error(d.detail||'Request failed');return d}
-function draw(id,a){let c=$(id),g=c.getContext('2d'),w=c.width,h=c.height;g.clearRect(0,0,w,h);if(!a?.length)return;let mn=Math.min(...a),mx=Math.max(...a);g.strokeStyle='#8eacff';g.lineWidth=2;g.beginPath();a.forEach((v,i)=>{let x=8+i/Math.max(1,a.length-1)*(w-16),y=h-10-(v-mn)/(mx-mn||1)*(h-20);i?g.lineTo(x,y):g.moveTo(x,y)});g.stroke()}
-function money(n){return '₹'+Number(n).toLocaleString('en-IN',{maximumFractionDigits:2})}
-async function refresh(){let s=await api('/api/status');$('liveStatus').textContent='SERVER ONLINE · v'+s.version;$('dataStatus').textContent=`${s.rows} rows · ${s.data_source} · Provider API ${s.data_api_configured?'configured':'not configured'}`;$('obs').textContent=s.rows;$('totalRows').textContent=s.rows;$('sourceMini').textContent=s.data_source;$('chartInfo').textContent=s.rows?`${s.symbol} · ${s.rows} observations · ${s.data_source}`:'No dataset loaded';let ds=await api('/api/data');chartData=ds.close||[];draw('chart',chartData);let q=await api('/api/quality');$('qualityStatus').textContent=q.status||'Not checked';$('qualityStatus').className=q.status==='PASS'?'good':(q.status==='CHECK'?'bad':'');$('qualityDetails').textContent=q.status==='NO_DATA'?q.message:`${q.rows} rows · ${q.valid_dates||q.rows} valid dates · ${q.duplicate_dates||0} duplicate dates removed · ${q.invalid_rows||0} invalid CSV rows skipped`;let p=await api('/api/paper');$('cash').textContent=money(p.cash);$('units').textContent=Number(p.quantity).toFixed(4);$('realized').textContent=money(p.realized_pnl||0);$('equityValue').textContent=money(p.equity||p.cash);$('ledger').textContent=(p.history||[]).slice(-8).reverse().map(x=>`${x.action.toUpperCase()} ${x.quantity} @ ${x.execution_price} · fee ${x.fee} · P&L ${x.realized_pnl}`).join(' | ')||'No virtual transactions.'}
-async function loadCatalog(){let d=await api('/api/strategies');$('strategy').innerHTML=d.strategies.map(x=>`<option value="${x.id}">${x.name}</option>`).join('')}
-$('demo').onclick=async()=>{try{let d=await api('/api/demo',{method:'POST'});await refresh();$('chartInfo').textContent=`${d.symbol} · ${d.rows} observations · Synthetic demo data`;alert('Synthetic demo data loaded. Run the 40 strategy tests.')}catch(e){alert(e.message)}};
-$('upload').onclick=async()=>{try{let f=$('csv').files[0];if(!f)throw Error('Select a CSV file first');let fd=new FormData();fd.append('file',f);fd.append('symbol',$('symbol').value||'CSV');let d=await api('/api/upload',{method:'POST',body:fd});await refresh();alert(`Uploaded ${d.rows} observations.`)}catch(e){alert(e.message)}};
-$('fetch').onclick=async()=>{try{let d=await api('/api/fetch',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({symbol:$('fetchSymbol').value,interval:$('interval').value,outputsize:Number($('limit').value)})});$('symbol').value=d.symbol;await refresh();alert(`Fetched ${d.rows} historical observations.`)}catch(e){alert(e.message)}};
-$('discover').onclick=async()=>{let b=$('discover');b.disabled=true;b.textContent='Testing 40 strategies…';try{let fd=new FormData();fd.append('fee_bps',$('feeBps').value);fd.append('slippage_bps',$('slippageBps').value);let d=await api('/api/discover',{method:'POST',body:fd});lastPatterns=d.results;$('tested').textContent=d.results.length;$('holdout').textContent=d.rows-Math.max(40,Math.floor(d.rows*.7));$('totalRows').textContent=d.rows;$('best').textContent=d.results.length?d.results[0].validation_avg_pct.toFixed(2)+'%':'—';$('discoveryNote').textContent=d.notice+` Cost assumptions: ${d.costs.fee_bps} bps fee + ${d.costs.slippage_bps} bps slippage per position change.`;$('patterns').innerHTML=d.results.map((x,i)=>`<tr><td>${i+1}</td><td>${x.name}</td><td>${x.family}</td><td>${x.discovery_avg_pct.toFixed(2)}%</td><td class="${x.validation_avg_pct>=0?'good':'bad'}">${x.validation_avg_pct.toFixed(2)}%</td><td>${x.validation_positive_pct.toFixed(1)}%</td><td>${x.max_drawdown_pct.toFixed(2)}%</td></tr>`).join('')}catch(e){alert(e.message)}finally{b.disabled=false;b.textContent='Run all 40 strategy tests'}};
-$('backtest').onclick=async()=>{try{let fd=new FormData();fd.append('strategy',$('strategy').value);fd.append('fee_bps',$('feeBps').value);fd.append('slippage_bps',$('slippageBps').value);let d=await api('/api/backtest',{method:'POST',body:fd});$('ret').textContent=d.return_pct.toFixed(2)+'%';$('ret').className=d.return_pct>=0?'good':'bad';$('dd').textContent=d.max_drawdown_pct.toFixed(2)+'%';$('changes').textContent=d.position_changes;$('positive').textContent=d.positive_period_pct.toFixed(1)+'%';$('btNote').textContent=`${d.strategy} · ${d.rows} observations. ${d.notice}`;draw('equity',d.equity_curve)}catch(e){alert(e.message)}};
-async function paper(action){try{let d=await api('/api/paper',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,quantity:Number($('quantity').value)})});$('cash').textContent=money(d.cash);$('units').textContent=Number(d.quantity).toFixed(4);$('realized').textContent=money(d.realized_pnl||0);$('equityValue').textContent=money(d.equity||d.cash);$('ledger').textContent=d.history.slice(-8).reverse().map(x=>`${x.action.toUpperCase()} ${x.quantity} @ ${x.execution_price} · fee ${x.fee} · P&L ${x.realized_pnl}`).join(' | ')}catch(e){alert(e.message)}}
-$('buy').onclick=()=>paper('buy');$('sell').onclick=()=>paper('sell');$('reset').onclick=async()=>{try{await api('/api/paper/reset',{method:'POST'});await refresh()}catch(e){alert(e.message)}};
-$('export').onclick=()=>{if(!lastPatterns.length)return alert('Run strategy research first');let cols=['rank','id','name','family','discovery_return_pct_net','holdout_return_pct_net','holdout_positive_period_pct','max_drawdown_pct','position_changes'];let rows=[cols,...lastPatterns.map((x,i)=>[i+1,x.id,x.name,x.family,x.discovery_avg_pct,x.validation_avg_pct,x.validation_positive_pct,x.max_drawdown_pct,x.position_changes])];let csv=rows.map(r=>r.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(',')).join('\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='ai-hunter-lab-40-strategy-report.csv';a.click();URL.revokeObjectURL(a.href)};
-(async()=>{try{await loadCatalog();await refresh()}catch(e){$('dataStatus').textContent=e.message}})();
-</script></body></html>
+function loadChart(){
+ const symbol=$('symbol').value.trim(), interval=$('interval').value;
+ if(!symbol){$('status').textContent='Enter a TradingView symbol.';return;}
+ const box=$('tvChart');box.innerHTML='';
+ const wrap=document.createElement('div');wrap.className='tradingview-widget-container';wrap.style.height='100%';wrap.style.width='100%';
+ const widget=document.createElement('div');widget.className='tradingview-widget-container__widget';widget.style.height='100%';widget.style.width='100%';
+ const script=document.createElement('script');script.src='https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js';script.async=true;
+ script.textContent=JSON.stringify({autosize:true,symbol,interval,timezone:'Asia/Kolkata',theme:'dark',style:'1',locale:'en',allow_symbol_change:true,calendar:false,hide_side_toolbar:false,support_host:'https://www.tradingview.com'});
+ wrap.append(widget,script);box.append(wrap);
+}
+$('loadChart').onclick=loadChart;loadChart();
+$('scanBtn').onclick=async()=>{
+ const file=$('csvFile').files[0];if(!file){$('status').textContent='Please select a CSV file first.';return;}
+ $('scanBtn').disabled=true;$('status').textContent='Scanning historical candles…';
+ try{
+  const fd=new FormData();fd.append('file',file);
+  const res=await fetch('/api/scan',{method:'POST',body:fd});const data=await res.json();
+  if(!res.ok)throw new Error(data.detail||'Scan failed');
+  $('rows').textContent=data.rows;$('total').textContent=data.patterns.length;$('types').textContent=Object.keys(data.counts).length;
+  $('range').textContent='Data range: '+data.start+' to '+data.end;
+  const body=$('results');body.innerHTML='';
+  if(!data.patterns.length)body.innerHTML='<tr><td colspan="4">No matching patterns found in this dataset.</td></tr>';
+  data.patterns.slice().reverse().forEach(p=>{
+   const tr=document.createElement('tr');
+   [p.pattern,p.date+' · #'+p.candle,p.match_score+'%',p.detail].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.append(td);});
+   body.append(tr);
+  });
+  $('pdfBtn').disabled=false;$('status').textContent=data.note;
+ }catch(e){$('status').textContent='Error: '+e.message;}
+ finally{$('scanBtn').disabled=false;}
+};
+$('pdfBtn').onclick=()=>{window.location.href='/api/report.pdf';};
+</script>
+</body></html>
