@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AI HUNTER LAB v3.4</title>
+<title>AI HUNTER LAB v3.5</title>
+
 <style>
 :root {
   color-scheme:dark;
@@ -96,6 +97,7 @@ th,td {
   border-bottom:1px solid var(--line);
   text-align:left;
   font-size:13px;
+  vertical-align:top;
 }
 th{color:#b9c9e8}
 .tablebox{overflow:auto}
@@ -108,11 +110,25 @@ th{color:#b9c9e8}
   background:#243653;
   font-size:12px;
 }
+.notice {
+  padding:10px;
+  border:1px solid var(--line);
+  border-radius:9px;
+  margin-top:10px;
+  font-size:12px;
+  color:var(--amber);
+}
 footer {
   padding:18px;
   text-align:center;
   color:var(--muted);
   font-size:12px;
+}
+pre{overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:500px) {
+  .wrap{padding:10px}
+  .panel{padding:12px}
+  h1{font-size:21px}
 }
 </style>
 </head>
@@ -121,7 +137,7 @@ footer {
 
 <header>
 <div class="wrap">
-<h1>🧠 AI HUNTER LAB <span class="pill">v3.4</span></h1>
+<h1>🧠 AI HUNTER LAB <span class="pill">v3.5</span></h1>
 <p>Historical Market Data · Pattern Scanner · Advanced Research</p>
 </div>
 </header>
@@ -141,7 +157,7 @@ footer {
 <div class="grid">
 
 <div>
-<label>Market</label>
+<label>Market Category</label>
 <select id="market">
 <option value="Stocks">Stocks</option>
 <option value="Commodities" selected>Commodities</option>
@@ -158,7 +174,7 @@ footer {
 
 <div>
 <label>Timeframe</label>
-<select id="timeframe">
+<select id="timeframe" onchange="updateEstimate()">
 <option value="5min">5 Minutes</option>
 <option value="15min">15 Minutes</option>
 <option value="1h" selected>1 Hour</option>
@@ -170,8 +186,8 @@ footer {
 </div>
 
 <div>
-<label>History</label>
-<select id="history">
+<label>History Period</label>
+<select id="history" onchange="updateEstimate()">
 <option value="1day">1 Day</option>
 <option value="1month">1 Month</option>
 <option value="6months">6 Months</option>
@@ -183,34 +199,41 @@ footer {
 
 </div>
 
+<div id="estimate" class="notice"></div>
+
 <div class="actions">
-<button onclick="loadMarket()">Load Historical Data</button>
+<button id="loadBtn" onclick="loadMarket()">Load Historical Data</button>
 <button class="secondary" onclick="searchSymbols()">Search Symbols</button>
 </div>
 
 <div id="loadResult" class="status">Data abhi load nahi hua.</div>
 <div id="symbolResults" class="status">Symbol search results yahan dikhenge.</div>
+
 </section>
 
 <section class="panel">
 <h2>3. CSV Historical Data Upload</h2>
 <p>CSV mein Open, High, Low aur Close columns hone chahiye.</p>
 <input id="csvFile" type="file" accept=".csv,text/csv">
-<button onclick="uploadCSV()">Upload CSV</button>
+<button id="uploadBtn" onclick="uploadCSV()">Upload CSV</button>
 <div id="uploadResult" class="status">CSV upload optional hai.</div>
 </section>
 
 <section class="panel">
 <h2>4. Historical Pattern Scanner</h2>
 <p>Loaded historical candles par mechanical pattern research karein.</p>
-<button onclick="scanPatterns()">Run Historical Scan</button>
+<button id="scanBtn" onclick="scanPatterns()">Run Historical Scan</button>
 <div id="scanResult" class="status">Scan abhi run nahi hua.</div>
 <div id="patternTable" class="tablebox"></div>
 </section>
 
 <section class="panel">
 <h2>5. Advanced Historical Research</h2>
-<p>Research criteria: Minimum 20 trades, 85% accuracy, assumed 1:2 risk/reward aur 5 candles holding horizon. Backend ke fixed research criteria hi final honge.</p>
+<p>
+Research criteria: Minimum 20 trades, 85% accuracy,
+assumed 1:2 risk/reward aur 5 candles holding horizon.
+Backend ke fixed research criteria hi final honge.
+</p>
 
 <div class="grid">
 <div>
@@ -231,7 +254,7 @@ footer {
 </div>
 </div>
 
-<button onclick="runResearch()">Run Advanced Research</button>
+<button id="researchBtn" onclick="runResearch()">Run Advanced Research</button>
 <div id="researchResult" class="status">Research abhi run nahi hua.</div>
 
 <div class="grid">
@@ -247,8 +270,10 @@ footer {
 
 <h2>All Tested Setups</h2>
 <div id="allSetups" class="tablebox"></div>
+
 <h2>Research Notes</h2>
 <div id="researchNotes" class="small"></div>
+
 </section>
 
 <section class="panel">
@@ -258,7 +283,7 @@ footer {
 <button class="secondary" onclick="downloadReport('pdf')">Download PDF</button>
 <button class="secondary" onclick="getReport()">View JSON Report</button>
 </div>
-<pre id="reportOutput" class="status" style="white-space:pre-wrap">Report yahan dikhegi.</pre>
+<pre id="reportOutput" class="status">Report yahan dikhegi.</pre>
 </section>
 
 <section class="panel">
@@ -273,14 +298,18 @@ Fees, spread, slippage aur broker price differences results ko badal sakte hain.
 
 </main>
 
-<footer>AI HUNTER LAB · Historical Research Dashboard v3.4</footer>
+<footer>AI HUNTER LAB · Historical Research Dashboard v3.5</footer>
 
 <script>
 const $ = id => document.getElementById(id);
 
+const MAX_CANDLES = 5000;
+const MIN_CANDLES = 60;
+
 async function api(path, options={}) {
   const response = await fetch(path, options);
   const raw = await response.text();
+
   let data;
 
   try {
@@ -317,6 +346,16 @@ function esc(value) {
   })[c]);
 }
 
+function displayValue(value) {
+  if (value === null || value === undefined) return '';
+
+  if (typeof value === 'object') {
+    return JSON.stringify(value);
+  }
+
+  return String(value);
+}
+
 function table(rows) {
   if (!Array.isArray(rows) || !rows.length) {
     return '<p>No historical records found.</p>';
@@ -337,13 +376,114 @@ function table(rows) {
         <tbody>
           ${rows.map(r => `
             <tr>
-              ${cols.map(c => `<td>${esc(r[c] ?? '')}</td>`).join('')}
+              ${cols.map(c =>
+                `<td>${esc(displayValue(r[c]))}</td>`
+              ).join('')}
             </tr>
           `).join('')}
         </tbody>
       </table>
     </div>
   `;
+}
+
+/*
+  History period ko days mein convert karna.
+*/
+function getHistoryDays() {
+  const days = {
+    '1day':1,
+    '1month':30,
+    '6months':180,
+    '1year':365,
+    '5years':1825,
+    '10years':3650
+  };
+
+  return days[$('history').value] || 30;
+}
+
+/*
+  Timeframe ko hours mein convert karna.
+*/
+function getTimeframeHours() {
+  const hours = {
+    '5min':5/60,
+    '15min':15/60,
+    '1h':1,
+    '4h':4,
+    '1day':24,
+    '1week':168,
+    '1month':720
+  };
+
+  return hours[$('timeframe').value] || 1;
+}
+
+/*
+  Estimated candles aur API limit.
+  Twelve Data outputsize maximum 5000.
+*/
+function getHistoryPlan() {
+  const days = getHistoryDays();
+  const hours = getTimeframeHours();
+
+  const requested = Math.ceil((days * 24) / hours);
+  const outputsize = Math.min(requested, MAX_CANDLES);
+
+  const estimatedDays = Math.floor(
+    outputsize * hours / 24
+  );
+
+  return {
+    requested,
+    outputsize,
+    estimatedDays,
+    capped: requested > MAX_CANDLES,
+    belowMinimum: outputsize < MIN_CANDLES
+  };
+}
+
+function updateEstimate() {
+  const plan = getHistoryPlan();
+
+  let message =
+    `Estimated candles: ${plan.outputsize} / ${MAX_CANDLES} maximum.`;
+
+  if (plan.capped) {
+    message +=
+      ` Warning: Is selection ke liye ${plan.requested} candles chahiye, ` +
+      `lekin API limit ke karan sirf ${MAX_CANDLES} maangi jayengi.`;
+  }
+
+  if (plan.belowMinimum) {
+    message +=
+      ` Warning: Backend ko research ke liye kam se kam ${MIN_CANDLES} ` +
+      `valid candles chahiye.`;
+  }
+
+  message +=
+    ` Approximate available period: ${plan.estimatedDays} days.`;
+
+  $('estimate').textContent = message;
+}
+
+/*
+  API response ki dates check karna.
+  Future date ko automatically correct nahi karna.
+*/
+function dateWarning(data) {
+  if (!data || !data.end) return '';
+
+  const endDate = new Date(data.end);
+
+  if (Number.isNaN(endDate.getTime())) return '';
+
+  if (endDate.getTime() > Date.now() + 5 * 60 * 1000) {
+    return ' Warning: API response ki ending date current time se aage hai. Data source aur timestamps verify karein.';
+  }
+
+  return '';
 }
 
 async function checkStatus() {
@@ -356,8 +496,9 @@ async function checkStatus() {
       Data Loaded: ${d.data_loaded ? 'Yes' : 'No'}<br>
       Candles: ${esc(d.data_candles)}<br>
       Research Available: ${d.research_available ? 'Yes' : 'No'}<br>
-      ${esc(JSON.stringify(d.data_info || {}))}
+      <pre>${esc(JSON.stringify(d.data_info || {}, null, 2))}</pre>
     `;
+
   } catch(e) {
     $('status').innerHTML =
       `<span class="bad">Backend Error:</span> ${esc(e.message)}`;
@@ -378,28 +519,33 @@ async function searchSymbols() {
     const d = await api(
       '/api/market/search?symbol=' + encodeURIComponent(symbol)
     );
+
     show('symbolResults',d);
+
   } catch(e) {
     show('symbolResults','Search error: ' + e.message);
   }
 }
 
-function historySize() {
-  const value = $('history').value;
-
-  const sizes = {
-    '1day':60,
-    '1month':100,
-    '6months':500,
-    '1year':1000,
-    '5years':3000,
-    '10years':5000
-  };
-
-  return sizes[value] || 500;
-}
-
 async function loadMarket() {
+  const symbol = $('symbol').value.trim();
+
+  if (!symbol) {
+    show('loadResult','Please enter a symbol.');
+    return;
+  }
+
+  const plan = getHistoryPlan();
+
+  if (plan.belowMinimum) {
+    show(
+      'loadResult',
+      `Selected period se estimated ${plan.outputsize} candles milengi. Backend ko kam se kam ${MIN_CANDLES} valid candles chahiye. Bada history period ya suitable timeframe select karein.`
+    );
+    return;
+  }
+
+  $('loadBtn').disabled = true;
   show('loadResult','Loading historical data...');
 
   try {
@@ -409,17 +555,30 @@ async function loadMarket() {
         'Content-Type':'application/json'
       },
       body:JSON.stringify({
-        symbol:$('symbol').value.trim(),
+        symbol:symbol,
         interval:$('timeframe').value,
-        outputsize:historySize()
+        outputsize:plan.outputsize
       })
     });
 
-    show('loadResult',d);
+    const warning = dateWarning(d);
+
+    $('loadResult').textContent =
+      JSON.stringify(d, null, 2) +
+      '\n\nRequested candles: ' + plan.requested +
+      '\nRequested from API: ' + plan.outputsize +
+      '\n' + (plan.capped
+        ? 'WARNING: API limit 5000 candles ke karan selected period ka poora data nahi aa sakta.'
+        : 'API candle limit ke andar request bheji gayi.') +
+      warning;
+
     await checkStatus();
 
   } catch(e) {
     show('loadResult','Load error: ' + e.message);
+
+  } finally {
+    $('loadBtn').disabled = false;
   }
 }
 
@@ -434,6 +593,7 @@ async function uploadCSV() {
   const fd = new FormData();
   fd.append('file',file);
 
+  $('uploadBtn').disabled = true;
   show('uploadResult','Uploading CSV...');
 
   try {
@@ -447,10 +607,14 @@ async function uploadCSV() {
 
   } catch(e) {
     show('uploadResult','Upload error: ' + e.message);
+
+  } finally {
+    $('uploadBtn').disabled = false;
   }
 }
 
 async function scanPatterns() {
+  $('scanBtn').disabled = true;
   show('scanResult','Historical scan running...');
 
   try {
@@ -469,9 +633,13 @@ async function scanPatterns() {
     });
 
     renderResearch(d);
+    await checkStatus();
 
   } catch(e) {
     show('scanResult','Scan error: ' + e.message);
+
+  } finally {
+    $('scanBtn').disabled = false;
   }
 }
 
@@ -495,19 +663,29 @@ function renderResearch(d) {
     out_of_sample_trades:d.minimum_oos_trades,
     out_of_sample_accuracy:d.minimum_oos_accuracy
   });
+
+  const warning = dateWarning({end:d.data_end});
+
+  if (warning) {
+    $('researchResult').textContent += warning;
+  }
 }
 
 async function runResearch() {
+  $('researchBtn').disabled = true;
   show('researchResult','Advanced research running...');
 
   try {
-    // Backend endpoint is GET, not POST.
     const d = await api('/api/research');
 
     renderResearch(d);
+    await checkStatus();
 
   } catch(e) {
     show('researchResult','Research error: ' + e.message);
+
+  } finally {
+    $('researchBtn').disabled = false;
   }
 }
 
@@ -515,6 +693,7 @@ async function getReport() {
   try {
     const d = await api('/api/report');
     show('reportOutput',d);
+
   } catch(e) {
     show('reportOutput','Report error: ' + e.message);
   }
@@ -531,6 +710,7 @@ function downloadReport(kind) {
   a.remove();
 }
 
+updateEstimate();
 checkStatus();
 </script>
 
