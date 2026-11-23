@@ -18,6 +18,8 @@ from pydantic import BaseModel
 # or connect to a broker.
 
 app = FastAPI(title="AI HUNTER LAB", version="3.4.0")
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+STATIC_DIR = os.path.join(BASE_DIR, "static")
 
 DATA: Optional[pd.DataFrame] = None
 REPORT: dict[str, Any] = {}
@@ -322,15 +324,21 @@ def _require_data():
     if DATA is None or len(DATA) == 0:
         raise HTTPException(400, "No historical data loaded. Load data or upload a CSV first.")
 
-
 @app.get("/", response_class=HTMLResponse)
 def home():
-    path = os.path.join("static", "index.html")
-    if os.path.exists(path):
+    path = os.path.join(STATIC_DIR, "index.html")
+
+    if os.path.isfile(path):
         with open(path, "r", encoding="utf-8") as f:
             return f.read()
-    return """<!doctype html><html><body><h2>AI HUNTER LAB v3.4.0</h2>
-    <p>Backend is running. Add static/index.html for the dashboard.</p></body></html>"""
+
+    return """<!doctype html>
+    <html>
+    <body>
+        <h2>AI HUNTER LAB v3.4.0</h2>
+        <p>Dashboard file not found.</p>
+    </body>
+    </html>"""
 
 
 @app.get("/api/status")
@@ -509,5 +517,5 @@ def report_pdf():
 
 
 # Keep the static folder optional so Render can start even before frontend replacement.
-if os.path.isdir("static"):
-    app.mount("/static", StaticFiles(directory="static"), name="static")
+if os.path.isdir(STATIC_DIR):
+    app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
