@@ -61,7 +61,7 @@ TWELVE_DATA_URL = "https://api.twelvedata.com"
 class LoadRequest(BaseModel):
     symbol: str = "XAU/USD"
     interval: str = "1day"
-    outputsize: int = 500
+    outputsize: int = Field(default=500, ge=60, le=5000)
 
 
 class PaperTradeRequest(BaseModel):
