@@ -74,11 +74,11 @@ footer{text-align:center;padding:26px 16px;color:#7588a5;font-size:11px;border-t
 <body>
 <header>
 <div class="header-inner">
- <div class="brand"><div class="brand-mark">⌁</div><div><h1>AI HUNTER LAB <span class="pill">v5.3 UI</span></h1><div class="brand-sub">Market Research Workspace</div></div></div>
+ <div class="brand"><div class="brand-mark">⌁</div><div><h1>AI HUNTER LAB <span class="pill">v5.4 UI</span></h1><div class="brand-sub">Market Research Workspace</div></div></div>
  <span class="pill">SIMULATION ONLY</span>
 </div>
 <nav aria-label="Main navigation">
- <a href="#overview">Overview</a><a href="#chart">Market Chart</a><a href="#data">Market Data</a><a href="#upload">CSV Import</a><a href="#scanner">Pattern Scanner</a><a href="#research">Research</a><a href="#paper">Paper Records</a><a href="#reports">Reports</a>
+ <a href="#overview">Overview</a><a href="#chart">Market Chart</a><a href="#data">Market Data</a><a href="#upload">CSV Import</a><a href="#scanner">Pattern Scanner</a><a href="#research">Research</a><a href="#qualitylab">Quality Lab</a><a href="#paper">Paper Records</a><a href="#reports">Reports</a>
 </nav>
 </header>
 <main class="wrap">
@@ -161,6 +161,19 @@ footer{text-align:center;padding:26px 16px;color:#7588a5;font-size:11px;border-t
 <div class="metric-card"><p>Out-of-Sample Tests</p><div class="metric" id="outSampleTests">0</div></div>
 </div>
 <div class="notice">Important: These are historical test results only. "BUY-side" and "SELL-side" are pattern categories, not instructions to trade.</div>
+<div class="panel" id="qualitylab" style="margin-top:16px">
+ <h2>Research Quality Lab v5.4</h2>
+ <p class="small">Yeh section historical test ki quality, sample size aur out-of-sample evidence ko samjhata hai. Yeh trade signal ya profit forecast nahi hai.</p>
+ <div id="qualitySummary" class="status">Pehle Advanced Historical Research run karein. Phir quality summary yahan dikhegi.</div>
+ <div class="grid">
+  <div class="metric-card"><p>OOS Evidence</p><div class="metric" id="qlOos">—</div></div>
+  <div class="metric-card"><p>OOS Accuracy</p><div class="metric" id="qlAccuracy">—</div></div>
+  <div class="metric-card"><p>Qualified Setups</p><div class="metric" id="qlQualified">—</div></div>
+  <div class="metric-card"><p>Evidence Status</p><div class="metric" id="qlStatus">Waiting</div></div>
+ </div>
+ <h3>Quality checks</h3><div id="qualityChecks" class="status">Research results ke baad checks show honge.</div>
+ <p class="small">Limitations: chhota sample, overlapping pattern events, fees/spread/slippage ka omission, aur simplified candle assumptions historical results ko badal sakte hain. Past performance future results ki guarantee nahi hoti.</p>
+</div>
 <div class="grid"><div class="panel"><h2>BUY-side Historical Tests (Not Signals)</h2><div id="buyTop">No results.</div></div><div class="panel"><h2>SELL-side Historical Tests (Not Signals)</h2><div id="sellTop">No results.</div></div></div>
 <h2>All Tested Setups</h2><div id="allSetups" class="tablebox"></div><h2>Research Notes</h2><div id="researchNotes" class="small"></div>
 </section>
@@ -175,7 +188,7 @@ footer{text-align:center;padding:26px 16px;color:#7588a5;font-size:11px;border-t
 <p class="warn">AI HUNTER LAB historical research aur educational simulation ke liye hai. Ye live BUY/SELL signals, broker execution ya guaranteed accuracy nahi deta. Historical results future performance ki guarantee nahi hain. Fees, spread, slippage aur data-source differences results badal sakte hain.</p>
 </section>
 </main>
-<footer>AI HUNTER LAB · UI v5.3 · Historical Research Only</footer>
+<footer>AI HUNTER LAB · UI v5.4 · Historical Research Only</footer>
 
 <script>
 const $=id=>document.getElementById(id);
@@ -270,8 +283,34 @@ async function uploadCSV(){
  catch(e){show('uploadResult','Upload error: '+e.message)}
  finally{$('uploadBtn').disabled=false}
 }
+function renderQualityLab(d, all){
+ const tested=all.reduce((n,x)=>n+Number(x.trades_tested||0),0);
+ const oos=all.reduce((n,x)=>n+Number(x.out_of_sample?.trades_tested||0),0);
+ const oosWins=all.reduce((n,x)=>n+Number(x.out_of_sample?.wins||0),0);
+ const oosLosses=all.reduce((n,x)=>n+Number(x.out_of_sample?.losses||0),0);
+ const accuracy=oos ? (100*oosWins/oos) : null;
+ const qualified=all.filter(x=>x.qualified===true).length;
+ const dataQuality=d.data_quality?.status||'Not checked';
+ const enoughOos=oos>=Number(d.minimum_oos_trades||10);
+ const enoughTotal=tested>=Number(d.minimum_trades||20);
+ const qualityReady=qualified>0 && enoughOos && enoughTotal;
+ $('qlOos').textContent=String(oos);
+ $('qlAccuracy').textContent=accuracy===null?'N/A':accuracy.toFixed(1)+'%';
+ $('qlQualified').textContent=String(qualified);
+ $('qlStatus').textContent=qualityReady?'Criteria met':'Evidence low';
+ $('qualitySummary').textContent=`${tested} total historical tests aur ${oos} out-of-sample tests mile. OOS wins: ${oosWins}, losses: ${oosLosses}. Data quality: ${dataQuality}. Yeh summary sirf diye gaye historical sample ko describe karti hai.`;
+ const checks=[
+  `Total sample: ${tested} / ${Number(d.minimum_trades||20)} minimum tests — ${enoughTotal?'count threshold met':'more observations needed'}`,
+  `Out-of-sample sample: ${oos} / ${Number(d.minimum_oos_trades||10)} minimum tests — ${enoughOos?'count threshold met':'more OOS observations needed'}`,
+  `Qualified setups: ${qualified} — ${qualified?'at least one setup passed configured criteria':'no setup passed configured criteria'}`,
+  `Data structure: ${dataQuality} — this does not validate strategy performance`,
+  `Cost sensitivity: not included in this model; spread, fees and slippage can change outcomes`
+ ];
+ $('qualityChecks').innerHTML=checks.map(x=>`<p>${esc(x)}</p>`).join('');
+}
 function renderResearch(d){
  const all=d.all_setups||[];
+ renderQualityLab(d,all);
  $('buyTop').innerHTML=table(d.buy_top5||[]);
  $('sellTop').innerHTML=table(d.sell_top5||[]);
  $('allSetups').innerHTML=table(all);
