@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AI HUNTER LAB v5.1.0</title>
+<title>AI HUNTER LAB v5.2.0</title>
 <style>
 :root{color-scheme:dark;--bg:#0b1020;--panel:#141c31;--line:#293653;--text:#edf2ff;--muted:#9eacc8;--blue:#6ea8fe;--green:#39c98a;--red:#ff7777;--amber:#f4c76b}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,Arial,sans-serif}
@@ -28,7 +28,7 @@ pre{overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
 </style>
 </head>
 <body>
-<header><div class="wrap"><h1>🧠 AI HUNTER LAB <span class="pill">v5.1.0</span></h1><p>Historical Research · Pattern Analysis · Paper Simulation</p></div></header>
+<header><div class="wrap"><h1>🧠 AI HUNTER LAB <span class="pill">v5.2.0</span></h1><p>Historical Research · Pattern Analysis · Paper Simulation</p></div></header>
 <main class="wrap">
 <section class="panel">
 <h2>1. Backend Status</h2><div id="status" class="status">Checking backend...</div>
@@ -101,7 +101,14 @@ pre{overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
 <div><label>Holding Horizon</label><input value="10 candles" disabled></div>
 </div>
 <button id="researchBtn" onclick="runResearch()">Run Advanced Research</button><div id="researchResult" class="status">Research not run.</div>
-<div class="grid"><div class="panel"><h2>Top 5 BUY - Historical</h2><div id="buyTop">No results.</div></div><div class="panel"><h2>Top 5 SELL - Historical</h2><div id="sellTop">No results.</div></div></div>
+<div class="grid">
+<div class="metric-card"><p>Tested Setup Types</p><div class="metric" id="testedSetups">0</div></div>
+<div class="metric-card"><p>Qualified Setups</p><div class="metric" id="qualifiedSetups">0</div></div>
+<div class="metric-card"><p>In-Sample Tests</p><div class="metric" id="inSampleTests">0</div></div>
+<div class="metric-card"><p>Out-of-Sample Tests</p><div class="metric" id="outSampleTests">0</div></div>
+</div>
+<div class="notice">Important: These are historical test results only. "BUY-side" and "SELL-side" are pattern categories, not instructions to trade.</div>
+<div class="grid"><div class="panel"><h2>BUY-side Historical Tests (Not Signals)</h2><div id="buyTop">No results.</div></div><div class="panel"><h2>SELL-side Historical Tests (Not Signals)</h2><div id="sellTop">No results.</div></div></div>
 <h2>All Tested Setups</h2><div id="allSetups" class="tablebox"></div><h2>Research Notes</h2><div id="researchNotes" class="small"></div>
 </section>
 
@@ -115,7 +122,7 @@ pre{overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
 <p class="warn">AI HUNTER LAB historical research aur educational simulation ke liye hai. Ye live BUY/SELL signals, broker execution ya guaranteed accuracy nahi deta. Historical results future performance ki guarantee nahi hain. Fees, spread, slippage aur data-source differences results badal sakte hain.</p>
 </section>
 </main>
-<footer>AI HUNTER LAB · Dashboard v5.1.0 · Historical Research Only</footer>
+<footer>AI HUNTER LAB · Dashboard v5.2.0 · Historical Research Only</footer>
 
 <script>
 const $=id=>document.getElementById(id);
@@ -150,7 +157,7 @@ function loadTradingView(){
 async function checkStatus(){
  try{
   const d=await api('/api/status');
-  $('status').innerHTML=`<span class="good">Backend Connected</span><br>Version: ${esc(d.version)}<br>Data Loaded: ${d.data_loaded?'Yes':'No'}<br>Candles: ${esc(d.data_candles)}<br>Research Available: ${d.research_available?'Yes':'No'}<br>Paper Trading: ${d.paper_trading_available?'Available':'Unavailable'}<br>Mode: ${esc(d.paper_trading_mode||'Not specified')}<br>Broker Connected: ${d.broker_connected?'Yes':'No'}<pre>${esc(JSON.stringify(d.data_info||{},null,2))}</pre>`;
+  $('status').innerHTML=`<span class="good">Backend Connected</span><br>Backend Version: ${esc(d.version)}<br>Data Loaded: ${d.data_loaded?'Yes':'No'}<br>Candles: ${esc(d.data_candles)}<br>Research Available: ${d.research_available?'Yes':'No'}<br>Paper Trading: ${d.paper_trading_available?'Available':'Unavailable'}<br>Mode: ${esc(d.paper_trading_mode||'Not specified')}<br>Broker Connected: ${d.broker_connected?'Yes':'No'}<pre>${esc(JSON.stringify(d.data_info||{},null,2))}</pre>`;
   if(d.data_quality)renderQuality(d.data_quality);
   else if(d.data_loaded){try{renderQuality(await api('/api/data-quality'))}catch(e){show('qualityResult','Data quality endpoint: '+e.message)}}
   else show('qualityResult','Abhi historical data load nahi hua hai.');
@@ -160,7 +167,7 @@ async function loadPaperTrades(){
  show('paperStatus','Loading...');
  try{
   const d=await api('/api/paper-trades');
-  $('ptTotal').textContent=d.total??0;$('ptWins').textContent=d.wins??0;$('ptLosses').textContent=d.losses??0;$('ptOpen').textContent=d.open??0;
+  $('ptTotal').textContent=d.total_trades??0;$('ptWins').textContent=d.wins??0;$('ptLosses').textContent=d.losses??0;$('ptOpen').textContent=d.open_trades??0;
   $('ptWinRate').textContent=(d.win_rate_percent??0)+'%';$('ptPnl').textContent=d.simulated_total_pnl??0;
   $('paperTable').innerHTML=table(d.trades||d.records||[]);show('paperStatus','Records loaded. Simulation only.');
  }catch(e){show('paperStatus','Error: '+e.message)}
@@ -211,15 +218,36 @@ async function uploadCSV(){
  finally{$('uploadBtn').disabled=false}
 }
 function renderResearch(d){
- $('buyTop').innerHTML=table(d.buy_top5||[]);$('sellTop').innerHTML=table(d.sell_top5||[]);
- $('allSetups').innerHTML=table(d.all_setups||[]);
+ const all=d.all_setups||[];
+ $('buyTop').innerHTML=table(d.buy_top5||[]);
+ $('sellTop').innerHTML=table(d.sell_top5||[]);
+ $('allSetups').innerHTML=table(all);
+ $('testedSetups').textContent=all.length;
+ $('qualifiedSetups').textContent=all.filter(x=>x.qualified===true).length;
+ $('inSampleTests').textContent=all.reduce((n,x)=>n+Number(x.in_sample?.trades_tested||0),0);
+ $('outSampleTests').textContent=all.reduce((n,x)=>n+Number(x.out_of_sample?.trades_tested||0),0);
  $('researchNotes').innerHTML=(d.research_notes||[]).map(n=>`<p>${esc(n)}</p>`).join('');
+ show('reportOutput',d);
  const c=d.criteria||{};
- show('researchResult',{status:'Historical research completed',candles:d.data_candles,start:d.data_start,end:d.data_end,criteria:c,minimum_trades:d.minimum_trades??c.minimum_trades,minimum_accuracy:d.minimum_accuracy??c.minimum_accuracy,minimum_oos_trades:d.minimum_oos_trades??c.minimum_oos_trades,minimum_oos_accuracy:d.minimum_oos_accuracy??c.minimum_oos_accuracy,risk_reward:c.risk_reward,warning:'Historical simulation only. Not a live signal or recommendation.'});
+ show('researchResult',{
+  status:'Historical research completed',
+  version:d.version||'5.2.0',
+  candles:d.data_candles,
+  start:d.data_start,
+  end:d.data_end,
+  minimum_trades:d.minimum_trades??c.minimum_trades,
+  minimum_accuracy:d.minimum_accuracy??c.minimum_accuracy,
+  minimum_oos_trades:d.minimum_oos_trades??c.minimum_oos_trades,
+  minimum_oos_accuracy:d.minimum_oos_accuracy??c.minimum_oos_accuracy,
+  risk_reward:d.risk_reward_assumption||c.risk_reward||'1:4.0',
+  holding_horizon_candles:d.holding_horizon_candles??10,
+  qualified_setups:all.filter(x=>x.qualified===true).length,
+  warning:'Historical simulation only. Not a live signal or recommendation.'
+ });
 }
 async function scanPatterns(){
  $('scanBtn').disabled=true;show('scanResult','Scanning...');
- try{const d=await api('/api/scan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({})});show('scanResult',{status:'Historical scan completed',candles:d.data_candles,setups:(d.all_setups||[]).length});renderResearch(d);await checkStatus()}
+ try{const d=await api('/api/scan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({})});show('scanResult',{status:'Historical scan completed',candles:d.data_candles,setups:(d.all_setups||[]).length,qualified:(d.all_setups||[]).filter(x=>x.qualified===true).length});renderResearch(d);await checkStatus()}
  catch(e){show('scanResult','Scan error: '+e.message)}
  finally{$('scanBtn').disabled=false}
 }
