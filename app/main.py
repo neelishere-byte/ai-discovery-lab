@@ -37,9 +37,9 @@ DATA_INFO: dict[str, Any] = {}
 
 # Historical research settings
 MIN_TRADES = 20
-MIN_ACCURACY = 85.0
+MIN_ACCURACY = 30.0
 MIN_OOS_TRADES = 10
-MIN_OOS_ACCURACY = 85.0
+MIN_OOS_ACCURACY = 30.0
 
 # 1:4 assumed risk/reward
 RR = 4.0
