@@ -1,9 +1,10 @@
+
 <!doctype html>
 <html lang="hi">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AI HUNTER LAB v3.5</title>
+<title>AI HUNTER LAB v4.1</title>
 
 <style>
 :root {
@@ -125,10 +126,25 @@ footer {
   font-size:12px;
 }
 pre{overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+.chart-frame {
+  width:100%;
+  height:520px;
+  border:0;
+  border-radius:10px;
+  background:#0d1528;
+}
+.metric-card {
+  background:#0d1528;
+  padding:14px;
+  border:1px solid var(--line);
+  border-radius:10px;
+}
+.metric-card p{font-size:12px}
 @media(max-width:500px) {
   .wrap{padding:10px}
   .panel{padding:12px}
   h1{font-size:21px}
+  .chart-frame{height:430px}
 }
 </style>
 </head>
@@ -137,8 +153,8 @@ pre{overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
 
 <header>
 <div class="wrap">
-<h1>🧠 AI HUNTER LAB <span class="pill">v3.5</span></h1>
-<p>Historical Market Data · Pattern Scanner · Advanced Research</p>
+<h1>🧠 AI HUNTER LAB <span class="pill">v4.1</span></h1>
+<p>TradingView Chart · Historical Research · Paper Trading Simulation</p>
 </div>
 </header>
 
@@ -150,12 +166,109 @@ pre{overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
 <button class="secondary" onclick="checkStatus()">Refresh Status</button>
 </section>
 
+<!-- TRADINGVIEW CHART -->
 <section class="panel">
-<h2>2. Historical Market Data</h2>
+<h2>2. TradingView Gold Chart</h2>
+<p>Gold chart ko website ke andar dekhein. Chart TradingView se load hota hai.</p>
+
+<div class="grid">
+<div>
+<label>TradingView Symbol</label>
+<input id="tvSymbol" value="OANDA:XAUUSD">
+</div>
+
+<div>
+<label>Chart Timeframe</label>
+<select id="tvInterval">
+<option value="5">5 Minutes</option>
+<option value="15">15 Minutes</option>
+<option value="60" selected>1 Hour</option>
+<option value="240">4 Hours</option>
+<option value="D">1 Day</option>
+<option value="W">1 Week</option>
+</select>
+</div>
+</div>
+
+<button onclick="loadTradingView()">Load TradingView Chart</button>
+
+<div class="notice">
+TradingView chart display ke liye hai. Chart provider, symbol availability aur data permissions ke hisaab se data badal sakta hai.
+</div>
+
+<div style="margin-top:14px">
+<iframe
+id="tvChart"
+class="chart-frame"
+title="TradingView Gold Chart"
+src="https://www.tradingview.com/widgetembed/?symbol=OANDA%3AXAUUSD&interval=60&theme=dark&style=1&timezone=Etc%2FUTC&withdateranges=1&hide_side_toolbar=0&allow_symbol_change=1&saveimage=1&locale=en"
+allowtransparency="true"
+allowfullscreen>
+</iframe>
+</div>
+
+<p class="small">
+Chart by TradingView.
+<a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView website</a>
+</p>
+</section>
+
+<!-- PAPER TRADING -->
+<section class="panel">
+<h2>3. Paper Trading Dashboard</h2>
+<p>Yahan simulator ke saved records aur educational statistics dekhein.</p>
+
+<div class="actions">
+<button onclick="loadPaperTrades()">Refresh Paper Trading</button>
+<button class="secondary" onclick="downloadPaperCSV()">Download Paper CSV</button>
+</div>
+
+<div class="grid">
+<div class="metric-card">
+<p>Total Records</p>
+<div class="metric" id="ptTotal">0</div>
+</div>
+<div class="metric-card">
+<p>Wins</p>
+<div class="metric good" id="ptWins">0</div>
+</div>
+<div class="metric-card">
+<p>Losses</p>
+<div class="metric bad" id="ptLosses">0</div>
+</div>
+<div class="metric-card">
+<p>Open Records</p>
+<div class="metric" id="ptOpen">0</div>
+</div>
+<div class="metric-card">
+<p>Win Rate</p>
+<div class="metric" id="ptWinRate">0%</div>
+</div>
+<div class="metric-card">
+<p>Simulated P/L</p>
+<div class="metric" id="ptPnl">0</div>
+</div>
+</div>
+
+<div id="paperStatus" class="status">
+Paper Trading records abhi load nahi hue.
+</div>
+
+<h2 style="margin-top:18px">Paper Trading History</h2>
+<div id="paperTable" class="tablebox">
+<p>No records loaded.</p>
+</div>
+
+<div class="notice">
+Ye educational simulation hai. Simulated results real trading profit ki guarantee nahi hain. Is dashboard mein real broker orders nahi bheje jaate.
+</div>
+</section>
+
+<section class="panel">
+<h2>4. Historical Market Data</h2>
 <p>Research ke liye market, symbol aur timeframe select karein.</p>
 
 <div class="grid">
-
 <div>
 <label>Market Category</label>
 <select id="market">
@@ -196,7 +309,6 @@ pre{overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
 <option value="10years">10 Years</option>
 </select>
 </div>
-
 </div>
 
 <div id="estimate" class="notice"></div>
@@ -208,11 +320,10 @@ pre{overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
 
 <div id="loadResult" class="status">Data abhi load nahi hua.</div>
 <div id="symbolResults" class="status">Symbol search results yahan dikhenge.</div>
-
 </section>
 
 <section class="panel">
-<h2>3. CSV Historical Data Upload</h2>
+<h2>5. CSV Historical Data Upload</h2>
 <p>CSV mein Open, High, Low aur Close columns hone chahiye.</p>
 <input id="csvFile" type="file" accept=".csv,text/csv">
 <button id="uploadBtn" onclick="uploadCSV()">Upload CSV</button>
@@ -220,7 +331,7 @@ pre{overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
 </section>
 
 <section class="panel">
-<h2>4. Historical Pattern Scanner</h2>
+<h2>6. Historical Pattern Scanner</h2>
 <p>Loaded historical candles par mechanical pattern research karein.</p>
 <button id="scanBtn" onclick="scanPatterns()">Run Historical Scan</button>
 <div id="scanResult" class="status">Scan abhi run nahi hua.</div>
@@ -228,7 +339,7 @@ pre{overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
 </section>
 
 <section class="panel">
-<h2>5. Advanced Historical Research</h2>
+<h2>7. Advanced Historical Research</h2>
 <p>
 Research criteria: Minimum 20 trades, 85% accuracy,
 assumed 1:2 risk/reward aur 5 candles holding horizon.
@@ -273,11 +384,10 @@ Backend ke fixed research criteria hi final honge.
 
 <h2>Research Notes</h2>
 <div id="researchNotes" class="small"></div>
-
 </section>
 
 <section class="panel">
-<h2>6. Reports</h2>
+<h2>8. Reports</h2>
 <div class="actions">
 <button class="secondary" onclick="downloadReport('csv')">Download CSV</button>
 <button class="secondary" onclick="downloadReport('pdf')">Download PDF</button>
@@ -293,12 +403,13 @@ AI HUNTER LAB sirf historical research, learning aur paper-testing ke liye hai.
 Yeh live BUY/SELL signals, broker execution ya guaranteed accuracy provide nahi karta.
 Historical results future performance ki guarantee nahi hain.
 Fees, spread, slippage aur broker price differences results ko badal sakte hain.
+TradingView chart aur Paper Trading records alag systems hain.
 </p>
 </section>
 
 </main>
 
-<footer>AI HUNTER LAB · Historical Research Dashboard v3.5</footer>
+<footer>AI HUNTER LAB · Dashboard v4.1 · Educational Simulation Only</footer>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -309,7 +420,6 @@ const MIN_CANDLES = 60;
 async function api(path, options={}) {
   const response = await fetch(path, options);
   const raw = await response.text();
-
   let data;
 
   try {
@@ -348,11 +458,7 @@ function esc(value) {
 
 function displayValue(value) {
   if (value === null || value === undefined) return '';
-
-  if (typeof value === 'object') {
-    return JSON.stringify(value);
-  }
-
+  if (typeof value === 'object') return JSON.stringify(value);
   return String(value);
 }
 
@@ -387,9 +493,70 @@ function table(rows) {
   `;
 }
 
-/*
-  History period ko days mein convert karna.
-*/
+/* TradingView Chart */
+function loadTradingView() {
+  const symbol = $('tvSymbol').value.trim();
+  const interval = $('tvInterval').value;
+
+  if (!symbol) {
+    alert('TradingView symbol enter karein.');
+    return;
+  }
+
+  const params = new URLSearchParams({
+    symbol:symbol,
+    interval:interval,
+    theme:'dark',
+    style:'1',
+    timezone:'Etc/UTC',
+    withdateranges:'1',
+    hide_side_toolbar:'0',
+    allow_symbol_change:'1',
+    saveimage:'1',
+    locale:'en'
+  });
+
+  $('tvChart').src =
+    'https://www.tradingview.com/widgetembed/?' +
+    params.toString();
+}
+
+/* Paper Trading records */
+async function loadPaperTrades() {
+  show('paperStatus','Paper Trading records load ho rahe hain...');
+
+  try {
+    const d = await api('/api/paper-trades');
+
+    $('ptTotal').textContent = d.total ?? 0;
+    $('ptWins').textContent = d.wins ?? 0;
+    $('ptLosses').textContent = d.losses ?? 0;
+    $('ptOpen').textContent = d.open ?? 0;
+    $('ptWinRate').textContent =
+      (d.win_rate_percent ?? 0) + '%';
+    $('ptPnl').textContent =
+      d.simulated_total_pnl ?? 0;
+
+    const records = Array.isArray(d.trades)
+      ? d.trades
+      : (Array.isArray(d.records) ? d.records : []);
+
+    $('paperTable').innerHTML = table(records);
+
+    $('paperStatus').innerHTML =
+      '<span class="good">Paper Trading records loaded successfully.</span>' +
+      '<br>Mode: Simulation Only';
+
+  } catch(e) {
+    show('paperStatus','Paper Trading error: ' + e.message);
+  }
+}
+
+function downloadPaperCSV() {
+  window.location.href = '/api/paper-trades.csv';
+}
+
+/* Historical data */
 function getHistoryDays() {
   const days = {
     '1day':1,
@@ -403,9 +570,6 @@ function getHistoryDays() {
   return days[$('history').value] || 30;
 }
 
-/*
-  Timeframe ko hours mein convert karna.
-*/
 function getTimeframeHours() {
   const hours = {
     '5min':5/60,
@@ -420,20 +584,12 @@ function getTimeframeHours() {
   return hours[$('timeframe').value] || 1;
 }
 
-/*
-  Estimated candles aur API limit.
-  Twelve Data outputsize maximum 5000.
-*/
 function getHistoryPlan() {
   const days = getHistoryDays();
   const hours = getTimeframeHours();
-
   const requested = Math.ceil((days * 24) / hours);
   const outputsize = Math.min(requested, MAX_CANDLES);
-
-  const estimatedDays = Math.floor(
-    outputsize * hours / 24
-  );
+  const estimatedDays = Math.floor(outputsize * hours / 24);
 
   return {
     requested,
@@ -452,14 +608,12 @@ function updateEstimate() {
 
   if (plan.capped) {
     message +=
-      ` Warning: Is selection ke liye ${plan.requested} candles chahiye, ` +
-      `lekin API limit ke karan sirf ${MAX_CANDLES} maangi jayengi.`;
+      ` Selected period ke liye ${plan.requested} candles chahiye, lekin API limit ke karan sirf ${MAX_CANDLES} maangi jayengi.`;
   }
 
   if (plan.belowMinimum) {
     message +=
-      ` Warning: Backend ko research ke liye kam se kam ${MIN_CANDLES} ` +
-      `valid candles chahiye.`;
+      ` Backend ko kam se kam ${MIN_CANDLES} valid candles chahiye.`;
   }
 
   message +=
@@ -468,10 +622,6 @@ function updateEstimate() {
   $('estimate').textContent = message;
 }
 
-/*
-  API response ki dates check karna.
-  Future date ko automatically correct nahi karna.
-*/
 function dateWarning(data) {
   if (!data || !data.end) return '';
 
@@ -496,6 +646,9 @@ async function checkStatus() {
       Data Loaded: ${d.data_loaded ? 'Yes' : 'No'}<br>
       Candles: ${esc(d.data_candles)}<br>
       Research Available: ${d.research_available ? 'Yes' : 'No'}<br>
+      Paper Trading: ${d.paper_trading_available ? 'Available' : 'Unavailable'}<br>
+      Mode: ${esc(d.paper_trading_mode || 'Not specified')}<br>
+      Broker Connected: ${d.broker_connected ? 'Yes' : 'No'}<br>
       <pre>${esc(JSON.stringify(d.data_info || {}, null, 2))}</pre>
     `;
 
@@ -519,9 +672,7 @@ async function searchSymbols() {
     const d = await api(
       '/api/market/search?symbol=' + encodeURIComponent(symbol)
     );
-
     show('symbolResults',d);
-
   } catch(e) {
     show('symbolResults','Search error: ' + e.message);
   }
@@ -538,9 +689,8 @@ async function loadMarket() {
   const plan = getHistoryPlan();
 
   if (plan.belowMinimum) {
-    show(
-      'loadResult',
-      `Selected period se estimated ${plan.outputsize} candles milengi. Backend ko kam se kam ${MIN_CANDLES} valid candles chahiye. Bada history period ya suitable timeframe select karein.`
+    show('loadResult',
+      `Selected period se estimated ${plan.outputsize} candles milengi. Backend ko kam se kam ${MIN_CANDLES} valid candles chahiye.`
     );
     return;
   }
@@ -551,9 +701,7 @@ async function loadMarket() {
   try {
     const d = await api('/api/market/load', {
       method:'POST',
-      headers:{
-        'Content-Type':'application/json'
-      },
+      headers:{'Content-Type':'application/json'},
       body:JSON.stringify({
         symbol:symbol,
         interval:$('timeframe').value,
@@ -568,7 +716,7 @@ async function loadMarket() {
       '\n\nRequested candles: ' + plan.requested +
       '\nRequested from API: ' + plan.outputsize +
       '\n' + (plan.capped
-        ? 'WARNING: API limit 5000 candles ke karan selected period ka poora data nahi aa sakta.'
+        ? 'WARNING: API limit 5000 candles ke karan poora period nahi aa sakta.'
         : 'API candle limit ke andar request bheji gayi.') +
       warning;
 
@@ -576,7 +724,6 @@ async function loadMarket() {
 
   } catch(e) {
     show('loadResult','Load error: ' + e.message);
-
   } finally {
     $('loadBtn').disabled = false;
   }
@@ -607,7 +754,6 @@ async function uploadCSV() {
 
   } catch(e) {
     show('uploadResult','Upload error: ' + e.message);
-
   } finally {
     $('uploadBtn').disabled = false;
   }
@@ -620,9 +766,7 @@ async function scanPatterns() {
   try {
     const d = await api('/api/scan',{
       method:'POST',
-      headers:{
-        'Content-Type':'application/json'
-      },
+      headers:{'Content-Type':'application/json'},
       body:JSON.stringify({})
     });
 
@@ -637,7 +781,6 @@ async function scanPatterns() {
 
   } catch(e) {
     show('scanResult','Scan error: ' + e.message);
-
   } finally {
     $('scanBtn').disabled = false;
   }
@@ -677,13 +820,11 @@ async function runResearch() {
 
   try {
     const d = await api('/api/research');
-
     renderResearch(d);
     await checkStatus();
 
   } catch(e) {
     show('researchResult','Research error: ' + e.message);
-
   } finally {
     $('researchBtn').disabled = false;
   }
@@ -693,7 +834,6 @@ async function getReport() {
   try {
     const d = await api('/api/report');
     show('reportOutput',d);
-
   } catch(e) {
     show('reportOutput','Report error: ' + e.message);
   }
@@ -701,17 +841,17 @@ async function getReport() {
 
 function downloadReport(kind) {
   const a = document.createElement('a');
-
   a.href = `/api/report.${kind}`;
   a.download = `ai_hunter_research.${kind}`;
-
   document.body.appendChild(a);
   a.click();
   a.remove();
 }
 
+/* Initial loading */
 updateEstimate();
 checkStatus();
+loadPaperTrades();
 </script>
 
 </body>
