@@ -5,31 +5,84 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AI HUNTER LAB v5.2.0</title>
 <style>
-:root{color-scheme:dark;--bg:#0b1020;--panel:#141c31;--line:#293653;--text:#edf2ff;--muted:#9eacc8;--blue:#6ea8fe;--green:#39c98a;--red:#ff7777;--amber:#f4c76b}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,Arial,sans-serif}
-header{padding:20px 16px;background:#101a30;border-bottom:1px solid var(--line)}.wrap{max-width:1100px;margin:auto;padding:16px}
-h1{margin:0;font-size:24px}h2{font-size:18px;margin:0 0 12px}p{margin:6px 0;color:var(--muted)}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:14px 0}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:15px;margin:14px 0}
-label{display:block;color:var(--muted);font-size:13px;margin:9px 0 5px}
-input,select,button{width:100%;padding:11px;border-radius:9px;border:1px solid var(--line);background:#0d1528;color:var(--text);font:inherit}
-button{background:#2458a6;border:0;font-weight:650;cursor:pointer;margin-top:12px}button.secondary{background:#293653}button:disabled{opacity:.55;cursor:wait}
-.actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:9px}
-.status{padding:11px;border-radius:9px;background:#0d1528;color:var(--muted);overflow-wrap:anywhere;margin-top:10px}
+
+:root{
+ color-scheme:dark;--bg:#080d18;--surface:#101a2b;--surface2:#142238;
+ --line:#263752;--text:#edf4ff;--muted:#91a4c2;--blue:#69a8ff;
+ --cyan:#61d5e8;--green:#43d6a0;--red:#ff7d8b;--amber:#f4c66f;
+ --shadow:0 14px 40px rgba(0,0,0,.22)
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:82px}
+body{margin:0;background:radial-gradient(ellipse at 12% 0%,#15294a 0,transparent 35%),var(--bg);color:var(--text);font:15px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+header{position:sticky;top:0;z-index:20;background:rgba(8,13,24,.88);backdrop-filter:blur(16px);border-bottom:1px solid rgba(105,168,255,.18)}
+.header-inner{max-width:1200px;margin:auto;padding:15px 20px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.brand-mark{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:linear-gradient(135deg,#1b5798,#17304f);border:1px solid #3a6fa8;font-size:21px;box-shadow:0 8px 24px #06172b}
+h1{margin:0;font-size:19px;letter-spacing:.07em;font-weight:800}
+.brand-sub{font-size:11px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+.pill{display:inline-flex;align-items:center;padding:4px 9px;border:1px solid #31537a;border-radius:99px;background:#142b47;color:#a9d1ff;font-size:11px;font-weight:700}
+.wrap{max-width:1200px;margin:auto;padding:20px}
+.topline{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:10px 0 18px}
+.topline p{margin:0;color:var(--muted)}
+nav{display:flex;gap:7px;overflow:auto;padding:0 20px 12px;max-width:1200px;margin:auto;scrollbar-width:thin}
+nav a{white-space:nowrap;text-decoration:none;color:#a9bad3;border:1px solid transparent;border-radius:9px;padding:7px 11px;font-size:12px}
+nav a:hover{color:#fff;background:#14243a;border-color:#2b4567}
+h2{font-size:16px;letter-spacing:.01em;margin:0 0 14px}
+h3{font-size:14px;margin:18px 0 10px}
+p{margin:6px 0;color:var(--muted)}
+.panel{background:linear-gradient(145deg,rgba(17,29,48,.97),rgba(13,23,39,.97));border:1px solid var(--line);border-radius:17px;padding:19px;margin:16px 0;box-shadow:var(--shadow);scroll-margin-top:110px}
+.panel>h2{display:flex;align-items:center;gap:9px}
+.panel>h2:before{content:"";width:4px;height:18px;border-radius:4px;background:linear-gradient(var(--cyan),var(--blue))}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px;margin:14px 0}
+label{display:block;color:#a9bad3;font-size:12px;font-weight:650;margin:10px 0 6px}
+input,select,button{width:100%;min-height:43px;padding:10px 12px;border-radius:10px;border:1px solid #304561;background:#0a1424;color:var(--text);font:inherit}
+input:focus,select:focus{outline:2px solid #4b8dd7;outline-offset:1px}
+button{background:linear-gradient(135deg,#2874c9,#24559b);border:1px solid #4489d0;font-weight:700;cursor:pointer;margin-top:12px;transition:transform .15s,filter .15s}
+button:hover{filter:brightness(1.12);transform:translateY(-1px)}
+button.secondary{background:#17263b;border-color:#354d6d;color:#c8d8ee}
+button:disabled{opacity:.55;cursor:wait;transform:none}
+.actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:9px}
+.status{padding:13px 14px;border-radius:11px;background:#0a1424;border:1px solid #243b58;color:#b8c8df;overflow-wrap:anywhere;margin-top:12px}
 .good{color:var(--green)}.bad{color:var(--red)}.warn{color:var(--amber)}
-table{width:100%;border-collapse:collapse;min-width:620px}th,td{padding:9px;border-bottom:1px solid var(--line);text-align:left;font-size:13px;vertical-align:top}
-th{color:#b9c9e8}.tablebox{overflow:auto}.small{font-size:12px;color:var(--muted)}
-.metric{font-size:23px;font-weight:750}.metric-card{background:#0d1528;padding:13px;border:1px solid var(--line);border-radius:10px}.metric-card p{font-size:12px}
-.pill{display:inline-block;padding:3px 8px;border-radius:20px;background:#243653;font-size:12px}
-.notice{padding:10px;border:1px solid var(--line);border-radius:9px;margin-top:10px;font-size:12px;color:var(--amber)}
-.chart-frame{width:100%;height:480px;border:0;border-radius:10px;background:#0d1528}footer{text-align:center;padding:18px;color:var(--muted);font-size:12px}
+.metric-card{background:linear-gradient(145deg,#12243a,#0c192b);padding:15px;border:1px solid #2b4564;border-radius:13px;min-height:88px}
+.metric-card p{font-size:11px;text-transform:uppercase;letter-spacing:.07em;font-weight:700}
+.metric{font-size:25px;font-weight:800;letter-spacing:-.03em;margin-top:5px;font-variant-numeric:tabular-nums}
+.tablebox{width:100%;overflow:auto;border:1px solid #263b56;border-radius:11px;margin-top:10px}
+table{width:100%;border-collapse:collapse;min-width:620px;background:#0c1727}
+th,td{padding:11px 12px;border-bottom:1px solid #21334c;text-align:left;font-size:12px;vertical-align:top}
+th{color:#bcd7f6;background:#14243a;font-weight:750;position:sticky;top:0}
+td{color:#c5d2e4}tr:last-child td{border-bottom:0}tbody tr:hover{background:#13243a}
+.small{font-size:11px;color:var(--muted)}
+.notice{padding:12px 14px;border:1px solid #66552d;background:#2a2417;border-radius:11px;margin-top:12px;font-size:12px;color:#f1d38d}
+.chart-frame{width:100%;height:490px;border:1px solid #2b405c;border-radius:13px;background:#0a1424;margin-top:10px}
 pre{overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
-@media(max-width:500px){.wrap{padding:10px}.panel{padding:12px}h1{font-size:21px}.chart-frame{height:400px}}
+footer{text-align:center;padding:26px 16px;color:#7588a5;font-size:11px;border-top:1px solid #1c2c43;margin-top:25px}
+.section-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.section-grid>.panel{margin:0;box-shadow:none}
+@media(max-width:700px){
+ .header-inner{padding:12px 14px}.brand-mark{width:37px;height:37px}h1{font-size:16px}
+ .wrap{padding:12px}.panel{padding:14px;margin:12px 0;border-radius:14px}
+ .topline{align-items:flex-start;flex-direction:column}.chart-frame{height:390px}
+ .section-grid{grid-template-columns:1fr}.metric{font-size:22px}
+ nav{padding-left:12px;padding-right:12px}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+
 </style>
 </head>
 <body>
-<header><div class="wrap"><h1>🧠 AI HUNTER LAB <span class="pill">v5.2.0</span></h1><p>Historical Research · Pattern Analysis · Paper Simulation</p></div></header>
+<header>
+<div class="header-inner">
+ <div class="brand"><div class="brand-mark">⌁</div><div><h1>AI HUNTER LAB <span class="pill">v5.3 UI</span></h1><div class="brand-sub">Market Research Workspace</div></div></div>
+ <span class="pill">SIMULATION ONLY</span>
+</div>
+<nav aria-label="Main navigation">
+ <a href="#overview">Overview</a><a href="#chart">Market Chart</a><a href="#data">Market Data</a><a href="#upload">CSV Import</a><a href="#scanner">Pattern Scanner</a><a href="#research">Research</a><a href="#paper">Paper Records</a><a href="#reports">Reports</a>
+</nav>
+</header>
 <main class="wrap">
+<div class="topline" id="overview"><div><h2 style="margin:0">Research Dashboard</h2><p>Historical analysis, data checks and simulated records in one place.</p></div><span class="small">No live trade execution</span></div>
 <section class="panel">
 <h2>1. Backend Status</h2><div id="status" class="status">Checking backend...</div>
 <button class="secondary" onclick="checkStatus()">Refresh Status</button>
@@ -122,7 +175,7 @@ pre{overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
 <p class="warn">AI HUNTER LAB historical research aur educational simulation ke liye hai. Ye live BUY/SELL signals, broker execution ya guaranteed accuracy nahi deta. Historical results future performance ki guarantee nahi hain. Fees, spread, slippage aur data-source differences results badal sakte hain.</p>
 </section>
 </main>
-<footer>AI HUNTER LAB · Dashboard v5.2.0 · Historical Research Only</footer>
+<footer>AI HUNTER LAB · UI v5.3 · Historical Research Only</footer>
 
 <script>
 const $=id=>document.getElementById(id);
