@@ -16,18 +16,16 @@ from pydantic import BaseModel, Field
 
 
 # ============================================================
-# AI HUNTER LAB - Historical Research + Paper Trading
-# Version 4.0.0
-# Educational historical research and simulated paper trading.
-# No broker connection. No live trade execution or live signals.
+# AI HUNTER LAB v5.0.0
+# Historical Research + Educational Paper Simulation
+# No live signals, broker connection or real-money execution.
 # ============================================================
 
-app = FastAPI(title="AI HUNTER LAB", version="4.0.0")
+app = FastAPI(title="AI HUNTER LAB", version="5.0.0")
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 STATIC_DIR = os.path.join(BASE_DIR, "static")
 
-# Set PAPER_DB_PATH to a persistent disk path on Render later.
 DB_PATH = os.getenv(
     "PAPER_DB_PATH",
     os.path.join(BASE_DIR, "paper_trades.db")
@@ -37,15 +35,22 @@ DATA: Optional[pd.DataFrame] = None
 REPORT: dict[str, Any] = {}
 DATA_INFO: dict[str, Any] = {}
 
+# Historical research settings
 MIN_TRADES = 20
 MIN_ACCURACY = 85.0
 MIN_OOS_TRADES = 10
 MIN_OOS_ACCURACY = 85.0
-RR = 2.0
-HORIZON = 5
+
+# 1:4 assumed risk/reward
+RR = 4.0
+
+HORIZON = 10
 OOS_FRACTION = 0.30
 
-TWELVE_DATA_KEY = os.getenv("TWELVE_DATA_API_KEY", "").strip()
+TWELVE_DATA_KEY = os.getenv(
+    "TWELVE_DATA_API_KEY", ""
+).strip()
+
 TWELVE_DATA_URL = "https://api.twelvedata.com"
 
 
@@ -75,7 +80,7 @@ class PaperTradeCloseRequest(BaseModel):
 
 
 # ============================================================
-# SQLITE PAPER TRADING DATABASE
+# DATABASE
 # ============================================================
 
 def get_db():
@@ -83,9 +88,9 @@ def get_db():
     if folder:
         os.makedirs(folder, exist_ok=True)
 
-    connection = sqlite3.connect(DB_PATH)
-    connection.row_factory = sqlite3.Row
-    return connection
+    db = sqlite3.connect(DB_PATH)
+    db.row_factory = sqlite3.Row
+    return db
 
 
 def init_database():
@@ -119,36 +124,36 @@ def trade_to_dict(row):
 
 
 # ============================================================
-# COMMON HELPERS
+# DATA HELPERS
 # ============================================================
 
 def _clean_symbol(symbol: str) -> str:
     symbol = (symbol or "").strip().upper()
 
     if not symbol or len(symbol) > 40:
-        raise HTTPException(400, "Please enter a valid symbol.")
+        raise HTTPException(400, "Invalid symbol.")
 
     return symbol
 
 
 def _normalize_ohlc(frame: pd.DataFrame) -> pd.DataFrame:
     frame = frame.copy()
-    frame.columns = [str(c).strip().lower() for c in frame.columns]
+    frame.columns = [
+        str(c).strip().lower() for c in frame.columns
+    ]
 
-    aliases = {
+    frame = frame.rename(columns={
         "datetime": "date",
         "timestamp": "date",
         "time": "date"
-    }
-
-    frame = frame.rename(columns=aliases)
+    })
 
     required = ["open", "high", "low", "close"]
     missing = [c for c in required if c not in frame.columns]
 
     if missing:
         raise ValueError(
-            "CSV/data must contain Open, High, Low and Close columns."
+            "CSV must contain Open, High, Low and Close."
         )
 
     if "date" in frame.columns:
@@ -156,37 +161,42 @@ def _normalize_ohlc(frame: pd.DataFrame) -> pd.DataFrame:
             frame["date"], errors="coerce", utc=True
         )
     else:
-        frame["date"] = pd.RangeIndex(len(frame))
+        frame["date"] = range(len(frame))
 
-    for col in required + (
-        ["volume"] if "volume" in frame.columns else []
-    ):
-        frame[col] = pd.to_numeric(frame[col], errors="coerce")
+    for col in required:
+        frame[col] = pd.to_numeric(
+            frame[col], errors="coerce"
+        )
 
-    frame = (
-        frame.dropna(subset=required)
-        .sort_values("date")
-        .drop_duplicates("date")
-        .reset_index(drop=True)
-    )
+    if "volume" in frame.columns:
+        frame["volume"] = pd.to_numeric(
+            frame["volume"], errors="coerce"
+        )
+
+    frame = frame.dropna(subset=required)
+    frame = frame.sort_values("date")
+    frame = frame.drop_duplicates("date")
+    frame = frame.reset_index(drop=True)
 
     if len(frame) < 60:
         raise ValueError(
-            "At least 60 valid candles are required for historical research."
+            "At least 60 valid candles are required."
         )
 
     if (frame["high"] < frame["low"]).any():
-        raise ValueError("Invalid OHLC data: High cannot be below Low.")
+        raise ValueError("High cannot be below Low.")
 
-    if (frame["high"] < frame["open"]).any() or (
-        frame["high"] < frame["close"]
-    ).any():
-        raise ValueError("Invalid OHLC data: High is inconsistent.")
+    if (
+        (frame["high"] < frame["open"]).any()
+        or (frame["high"] < frame["close"]).any()
+    ):
+        raise ValueError("Invalid High values.")
 
-    if (frame["low"] > frame["open"]).any() or (
-        frame["low"] > frame["close"]
-    ).any():
-        raise ValueError("Invalid OHLC data: Low is inconsistent.")
+    if (
+        (frame["low"] > frame["open"]).any()
+        or (frame["low"] > frame["close"]).any()
+    ):
+        raise ValueError("Invalid Low values.")
 
     return frame
 
@@ -194,27 +204,30 @@ def _normalize_ohlc(frame: pd.DataFrame) -> pd.DataFrame:
 def _add_indicators(df: pd.DataFrame) -> pd.DataFrame:
     x = df.copy()
 
-    x["atr"] = pd.concat([
-        x["high"] - x["low"],
-        (x["high"] - x["close"].shift()).abs(),
-        (x["low"] - x["close"].shift()).abs()
-    ], axis=1).max(axis=1).rolling(14).mean()
+    previous_close = x["close"].shift(1)
 
+    true_range = pd.concat([
+        x["high"] - x["low"],
+        (x["high"] - previous_close).abs(),
+        (x["low"] - previous_close).abs()
+    ], axis=1).max(axis=1)
+
+    x["atr"] = true_range.rolling(14).mean()
     x["ma20"] = x["close"].rolling(20).mean()
     x["ma50"] = x["close"].rolling(50).mean()
 
     delta = x["close"].diff()
     gain = delta.clip(lower=0).rolling(14).mean()
     loss = (-delta.clip(upper=0)).rolling(14).mean()
-    rs = gain / loss.replace(0, float("nan"))
 
+    rs = gain / loss.replace(0, float("nan"))
     x["rsi"] = 100 - (100 / (1 + rs))
 
     return x
 
 
 # ============================================================
-# HISTORICAL PATTERN RESEARCH
+# TEN HISTORICAL PATTERNS
 # ============================================================
 
 PATTERNS = [
@@ -231,68 +244,79 @@ PATTERNS = [
 ]
 
 
-def _detect_events(df: pd.DataFrame):
+def _detect_events(df):
     events = []
-    rejects = {name: 0 for name, _ in PATTERNS}
-    n = len(df)
 
-    for i in range(51, n - 1):
-        o, h, l, c = [
-            float(df.iloc[i][k])
-            for k in ("open", "high", "low", "close")
-        ]
+    for i in range(51, len(df) - 1):
+        current = df.iloc[i]
+        previous = df.iloc[i - 1]
 
-        po, ph, pl, pc = [
-            float(df.iloc[i - 1][k])
-            for k in ("open", "high", "low", "close")
-        ]
+        o = float(current["open"])
+        h = float(current["high"])
+        l = float(current["low"])
+        c = float(current["close"])
 
-        atr = df.iloc[i]["atr"]
+        po = float(previous["open"])
+        ph = float(previous["high"])
+        pl = float(previous["low"])
+        pc = float(previous["close"])
+
+        atr = current["atr"]
 
         if pd.isna(atr) or float(atr) <= 0:
             continue
 
         body = abs(c - o)
-        rng = max(h - l, 1e-12)
+        candle_range = max(h - l, 1e-12)
+
         lower_wick = min(o, c) - l
         upper_wick = h - max(o, c)
 
-        def add(name, side, idx=i):
+        def add(name, side):
             events.append({
                 "setup": name,
                 "side": side,
-                "index": idx
+                "index": i
             })
 
+        # 1. Bullish Engulfing
         if pc < po and c > o and o <= pc and c >= po:
             add("Bullish Engulfing", "BUY")
 
+        # 2. Bearish Engulfing
         if pc > po and c < o and o >= pc and c <= po:
             add("Bearish Engulfing", "SELL")
 
+        # 3. Hammer
         if (
-            lower_wick >= max(body * 2.0, rng * 0.35)
-            and upper_wick <= rng * 0.25
+            lower_wick >= max(body * 2, candle_range * 0.35)
+            and upper_wick <= candle_range * 0.25
         ):
             add("Hammer + Confirmation", "BUY")
 
+        # 4. Shooting Star
         if (
-            upper_wick >= max(body * 2.0, rng * 0.35)
-            and lower_wick <= rng * 0.25
+            upper_wick >= max(body * 2, candle_range * 0.35)
+            and lower_wick <= candle_range * 0.25
         ):
             add("Shooting Star + Confirmation", "SELL")
 
+        # 5 and 6. Breakout and Breakdown
         if i >= 22:
-            prior_high = float(df["high"].iloc[i-20:i-2].max())
-            prior_low = float(df["low"].iloc[i-20:i-2].min())
-            prev_close = float(df.iloc[i-1]["close"])
+            prior_high = float(
+                df["high"].iloc[i-20:i-2].max()
+            )
+            prior_low = float(
+                df["low"].iloc[i-20:i-2].min()
+            )
 
-            if prev_close > prior_high and l <= prior_high and c > prior_high:
+            if pc > prior_high and l <= prior_high and c > prior_high:
                 add("Bullish Breakout + Retest", "BUY")
 
-            if prev_close < prior_low and h >= prior_low and c < prior_low:
+            if pc < prior_low and h >= prior_low and c < prior_low:
                 add("Bearish Breakdown + Retest", "SELL")
 
+        # 7 and 8. Double Bottom / Double Top
         if i >= 12:
             lows = df["low"].iloc[i-10:i-1].astype(float).values
             highs = df["high"].iloc[i-10:i-1].astype(float).values
@@ -305,7 +329,7 @@ def _detect_events(df: pd.DataFrame):
                     abs(float(lows[a]) - float(lows[b]))
                     <= float(atr) * 0.35
                     and abs(a - b) >= 3
-                    and c > float(df["close"].iloc[i-1])
+                    and c > pc
                 ):
                     add("Double Bottom", "BUY")
 
@@ -317,37 +341,39 @@ def _detect_events(df: pd.DataFrame):
                     abs(float(highs[a]) - float(highs[b]))
                     <= float(atr) * 0.35
                     and abs(a - b) >= 3
-                    and c < float(df["close"].iloc[i-1])
+                    and c < pc
                 ):
                     add("Double Top", "SELL")
 
+        # 9 and 10. Head and Shoulders
         if i >= 20:
-            hh = df["high"].iloc[i-18:i-1].astype(float).values
-            ll = df["low"].iloc[i-18:i-1].astype(float).values
+            highs = df["high"].iloc[i-18:i-1].astype(float).values
+            lows = df["low"].iloc[i-18:i-1].astype(float).values
 
-            if len(hh) == 17:
-                peak = int(hh.argmax())
-                trough = int(ll.argmin())
+            if len(highs) == 17:
+                peak = int(highs.argmax())
 
                 if 4 <= peak <= 12:
-                    left = float(hh[:peak].max())
-                    right = float(hh[peak+1:].max())
+                    left = float(highs[:peak].max())
+                    right = float(highs[peak+1:].max())
 
                     if (
-                        float(hh[peak]) > max(left, right)
+                        highs[peak] > max(left, right)
                         and abs(left - right) <= float(atr) * 0.8
-                        and c < float(df.iloc[i-1]["close"])
+                        and c < pc
                     ):
                         add("Head & Shoulders", "SELL")
 
+                trough = int(lows.argmin())
+
                 if 4 <= trough <= 12:
-                    left = float(ll[:trough].min())
-                    right = float(ll[trough+1:].min())
+                    left = float(lows[:trough].min())
+                    right = float(lows[trough+1:].min())
 
                     if (
-                        float(ll[trough]) < min(left, right)
+                        lows[trough] < min(left, right)
                         and abs(left - right) <= float(atr) * 0.8
-                        and c > float(df.iloc[i-1]["close"])
+                        and c > pc
                     ):
                         add("Inverse Head & Shoulders", "BUY")
 
@@ -356,34 +382,35 @@ def _detect_events(df: pd.DataFrame):
         for e in events
     }
 
-    return list(unique.values()), rejects
+    return list(unique.values())
 
+
+# ============================================================
+# CONFIRMATION AND HISTORICAL TEST
+# ============================================================
 
 def _confirmation(df, event):
     i = event["index"]
-    side = event["side"]
 
     if i + 1 >= len(df):
-        return False, "No next candle for confirmation"
+        return False, "Confirmation candle unavailable"
 
     signal = df.iloc[i]
-    confirm = df.iloc[i+1]
+    confirm = df.iloc[i + 1]
 
-    if side == "BUY":
+    if event["side"] == "BUY":
         ok = float(confirm["close"]) > float(signal["high"])
     else:
         ok = float(confirm["close"]) < float(signal["low"])
 
-    return (
-        (True, "Confirmed")
-        if ok
-        else (False, "Confirmation candle did not close beyond setup candle")
-    )
+    if ok:
+        return True, "Confirmed"
+
+    return False, "Confirmation not met"
 
 
 def _test_event(df, event, segment_start, segment_end):
     i = event["index"]
-    side = event["side"]
 
     ok, reason = _confirmation(df, event)
 
@@ -393,24 +420,24 @@ def _test_event(df, event, segment_start, segment_end):
     entry_i = i + 2
     exit_end = entry_i + HORIZON
 
-    if entry_i >= segment_end or exit_end > segment_end:
-        return None, "Not enough candles remaining inside this test segment"
-
     if entry_i < segment_start:
-        return None, "Event is outside this test segment"
+        return None, "Outside test segment"
+
+    if exit_end > segment_end:
+        return None, "Insufficient candles in test segment"
 
     atr = float(df.iloc[i]["atr"])
 
     if not math.isfinite(atr) or atr <= 0:
-        return None, "Missing or invalid ATR"
+        return None, "Invalid ATR"
 
     entry = float(df.iloc[entry_i]["open"])
     risk = atr
 
-    if not math.isfinite(entry) or entry <= 0 or risk <= 0:
-        return None, "Invalid entry or risk"
+    if not math.isfinite(entry) or entry <= 0:
+        return None, "Invalid entry"
 
-    if side == "BUY":
+    if event["side"] == "BUY":
         stop = entry - risk
         target = entry + RR * risk
     else:
@@ -420,18 +447,18 @@ def _test_event(df, event, segment_start, segment_end):
     future = df.iloc[entry_i:exit_end]
 
     for _, candle in future.iterrows():
-        hi = float(candle["high"])
-        lo = float(candle["low"])
+        high = float(candle["high"])
+        low = float(candle["low"])
 
-        if side == "BUY":
-            hit_stop = lo <= stop
-            hit_target = hi >= target
+        if event["side"] == "BUY":
+            hit_stop = low <= stop
+            hit_target = high >= target
         else:
-            hit_stop = hi >= stop
-            hit_target = lo <= target
+            hit_stop = high >= stop
+            hit_target = low <= target
 
         if hit_stop and hit_target:
-            return False, "Stop and target both touched; counted conservatively as loss"
+            return False, "Both levels touched; conservative loss"
 
         if hit_stop:
             return False, "Stop reached"
@@ -439,11 +466,18 @@ def _test_event(df, event, segment_start, segment_end):
         if hit_target:
             return True, "Target reached"
 
-    return False, "Neither level reached within holding horizon"
+    return False, "Neither level reached within test horizon"
 
+
+# ============================================================
+# STATISTICS
+# ============================================================
 
 def _stats(df, events, start, end, setup, side):
-    tested = wins = losses = confirmed = 0
+    tested = 0
+    wins = 0
+    losses = 0
+    confirmed = 0
     rejection = {}
 
     for event in events:
@@ -454,15 +488,17 @@ def _stats(df, events, start, end, setup, side):
         ):
             continue
 
-        ok, why = _confirmation(df, event)
+        ok, reason = _confirmation(df, event)
 
         if not ok:
-            rejection[why] = rejection.get(why, 0) + 1
+            rejection[reason] = rejection.get(reason, 0) + 1
             continue
 
         confirmed += 1
 
-        result, reason = _test_event(df, event, start, end)
+        result, reason = _test_event(
+            df, event, start, end
+        )
 
         if result is None:
             rejection[reason] = rejection.get(reason, 0) + 1
@@ -487,11 +523,42 @@ def _stats(df, events, start, end, setup, side):
     }
 
 
-def run_research(df):
-    df = _add_indicators(df)
-    events, _ = _detect_events(df)
+def _aggregate_oos(results):
+    total = sum(
+        r["out_of_sample"]["trades_tested"]
+        for r in results
+    )
 
-    split = max(60, int(len(df) * (1 - OOS_FRACTION)))
+    wins = sum(
+        r["out_of_sample"]["wins"]
+        for r in results
+    )
+
+    losses = sum(
+        r["out_of_sample"]["losses"]
+        for r in results
+    )
+
+    accuracy = wins / total * 100 if total else 0.0
+
+    return {
+        "pattern_event_tests": total,
+        "wins": wins,
+        "losses": losses,
+        "accuracy": round(accuracy, 2)
+    }
+
+
+# ============================================================
+# MAIN RESEARCH ENGINE
+# ============================================================
+
+def run_research(source_df):
+    df = _add_indicators(source_df)
+    events = _detect_events(df)
+
+    split = int(len(df) * (1 - OOS_FRACTION))
+    split = max(50, split)
     split = min(split, len(df) - HORIZON - 3)
 
     if split <= 50:
@@ -500,9 +567,17 @@ def run_research(df):
     results = []
 
     for setup, side in PATTERNS:
-        full = _stats(df, events, 50, len(df), setup, side)
-        ins = _stats(df, events, 50, split, setup, side)
-        oos = _stats(df, events, split, len(df), setup, side)
+        full = _stats(
+            df, events, 50, len(df), setup, side
+        )
+
+        ins = _stats(
+            df, events, 50, split, setup, side
+        )
+
+        oos = _stats(
+            df, events, split, len(df), setup, side
+        )
 
         qualified = (
             full["trades_tested"] >= MIN_TRADES
@@ -521,57 +596,108 @@ def run_research(df):
             "status": (
                 "QUALIFIED FOR HISTORICAL REVIEW"
                 if qualified
-                else "NEED MORE DATA / CRITERIA NOT MET"
+                else "NOT QUALIFIED - MORE EVIDENCE NEEDED"
             )
         })
 
-    buys = sorted(
-        [r for r in results if r["side"] == "BUY" and r["qualified"]],
-        key=lambda r: (r["accuracy"], r["trades_tested"]),
+    # Rank all ten patterns by OOS performance.
+    # Sample count is used as a tie-breaker.
+    ranked = sorted(
+        results,
+        key=lambda r: (
+            r["out_of_sample"]["accuracy"],
+            r["out_of_sample"]["trades_tested"],
+            r["accuracy"],
+            r["trades_tested"]
+        ),
         reverse=True
-    )[:5]
+    )
 
-    sells = sorted(
-        [r for r in results if r["side"] == "SELL" and r["qualified"]],
-        key=lambda r: (r["accuracy"], r["trades_tested"]),
-        reverse=True
-    )[:5]
+    top10 = []
+
+    for position, item in enumerate(ranked, start=1):
+        top10.append({
+            "rank": position,
+            "setup": item["setup"],
+            "side": item["side"],
+            "historical_tests": item["trades_tested"],
+            "historical_wins": item["wins"],
+            "historical_losses": item["losses"],
+            "historical_accuracy": item["accuracy"],
+            "oos_tests": item["out_of_sample"]["trades_tested"],
+            "oos_wins": item["out_of_sample"]["wins"],
+            "oos_losses": item["out_of_sample"]["losses"],
+            "oos_accuracy": item["out_of_sample"]["accuracy"],
+            "qualified": item["qualified"],
+            "status": item["status"]
+        })
+
+    buy_top5 = [
+        r for r in top10 if r["side"] == "BUY"
+    ][:5]
+
+    sell_top5 = [
+        r for r in top10 if r["side"] == "SELL"
+    ][:5]
+
+    oos_summary = _aggregate_oos(results)
 
     return {
-        "version": "4.0.0",
-        "research_type": "Historical paper research only",
+        "version": "5.0.0",
+        "research_type": "Historical research and educational simulation only",
         "data_candles": len(df),
         "data_start": str(df.iloc[0]["date"]),
         "data_end": str(df.iloc[-1]["date"]),
         "split_index": split,
         "in_sample_candles": split,
         "out_of_sample_candles": len(df) - split,
+
+        "risk_reward_assumption": "1:4.0",
+        "risk_reward_value": RR,
+        "holding_horizon_candles": HORIZON,
+
         "minimum_trades": MIN_TRADES,
         "minimum_accuracy": MIN_ACCURACY,
         "minimum_oos_trades": MIN_OOS_TRADES,
         "minimum_oos_accuracy": MIN_OOS_ACCURACY,
-        "risk_reward_assumption": "1:2.0",
-        "holding_horizon_candles": HORIZON,
-        "buy_top5": buys,
-        "sell_top5": sells,
+
+        "out_of_sample_summary": oos_summary,
+
+        # Compatibility fields for dashboard
+        "out_of_sample_trades": oos_summary["pattern_event_tests"],
+        "out_of_sample_accuracy": oos_summary["accuracy"],
+
+        "top10": top10,
+        "buy_top5": buy_top5,
+        "sell_top5": sell_top5,
         "all_setups": results,
+
         "research_notes": [
-            "Pattern rules are simplified mechanical heuristics.",
-            "Out-of-sample events are tested only when confirmation and holding horizon fit inside the segment.",
+            "All ten patterns are ranked using historical test results.",
+            "Ranking is not a prediction or a live trading signal.",
+            "Risk/reward assumption is 1:4 before costs.",
+            "Stop distance is based on ATR at the setup candle.",
             "Entry is assumed at the next candle open after confirmation.",
-            "If stop and target are both touched in one candle, the result is counted as a loss.",
-            "Spread, commissions, slippage, gaps, liquidity and broker-specific prices are not included.",
-            "Historical results do not predict future performance.",
-            "No live trading signal is produced."
+            "Confirmation requires a close beyond the setup candle high or low.",
+            "If stop and target are both touched in one candle, it is counted as a loss.",
+            "If neither level is reached within the holding horizon, it is counted as a loss.",
+            "OOS aggregate counts are pattern-event tests and may include overlapping pattern events.",
+            "Spread, commissions, slippage, gaps and liquidity are not included.",
+            "Historical performance does not predict future results.",
+            "No live signals or broker execution are provided."
         ]
     }
 
+
+# ============================================================
+# DATA REQUIREMENT
+# ============================================================
 
 def _require_data():
     if DATA is None or len(DATA) == 0:
         raise HTTPException(
             400,
-            "No historical data loaded. Load data or upload a CSV first."
+            "No historical data loaded. Load data or upload CSV first."
         )
 
 
@@ -584,15 +710,14 @@ def home():
     path = os.path.join(STATIC_DIR, "index.html")
 
     if os.path.isfile(path):
-        with open(path, "r", encoding="utf-8") as file:
-            return file.read()
+        with open(path, "r", encoding="utf-8") as f:
+            return f.read()
 
     return """
-    <!doctype html>
     <html>
     <body>
-        <h2>AI HUNTER LAB v4.0.0</h2>
-        <p>Dashboard file not found.</p>
+    <h2>AI HUNTER LAB v5.0.0</h2>
+    <p>Dashboard file not found in app/static.</p>
     </body>
     </html>
     """
@@ -602,7 +727,7 @@ def home():
 def status():
     return {
         "app": "AI HUNTER LAB",
-        "version": "4.0.0",
+        "version": "5.0.0",
         "data_loaded": DATA is not None,
         "data_candles": len(DATA) if DATA is not None else 0,
         "data_info": DATA_INFO,
@@ -614,7 +739,7 @@ def status():
 
 
 # ============================================================
-# MARKET DATA
+# MARKET SEARCH
 # ============================================================
 
 @app.get("/api/market/search")
@@ -622,7 +747,7 @@ async def market_search(symbol: str):
     if not TWELVE_DATA_KEY:
         raise HTTPException(
             503,
-            "TWELVE_DATA_API_KEY is not configured in Render environment variables."
+            "Twelve Data API key is not configured."
         )
 
     params = {
@@ -648,6 +773,10 @@ async def market_search(symbol: str):
     return payload
 
 
+# ============================================================
+# LOAD MARKET DATA
+# ============================================================
+
 @app.post("/api/market/load")
 async def market_load(req: LoadRequest):
     global DATA, REPORT, DATA_INFO
@@ -655,7 +784,7 @@ async def market_load(req: LoadRequest):
     if not TWELVE_DATA_KEY:
         raise HTTPException(
             503,
-            "TWELVE_DATA_API_KEY is not configured in Render environment variables."
+            "Twelve Data API key is not configured."
         )
 
     symbol = _clean_symbol(req.symbol)
@@ -669,7 +798,7 @@ async def market_load(req: LoadRequest):
     if interval not in allowed:
         raise HTTPException(
             400,
-            f"Interval must be one of: {', '.join(sorted(allowed))}"
+            "Unsupported interval."
         )
 
     outputsize = max(60, min(int(req.outputsize), 5000))
@@ -699,7 +828,9 @@ async def market_load(req: LoadRequest):
         )
 
     try:
-        frame = _normalize_ohlc(pd.DataFrame(payload["values"]))
+        frame = _normalize_ohlc(
+            pd.DataFrame(payload["values"])
+        )
     except Exception as exc:
         raise HTTPException(400, str(exc))
 
@@ -721,6 +852,10 @@ async def market_load(req: LoadRequest):
     }
 
 
+# ============================================================
+# CSV UPLOAD
+# ============================================================
+
 @app.post("/api/upload")
 async def upload_csv(file: UploadFile = File(...)):
     global DATA, REPORT, DATA_INFO
@@ -731,9 +866,14 @@ async def upload_csv(file: UploadFile = File(...)):
     raw = await file.read()
 
     try:
-        frame = _normalize_ohlc(pd.read_csv(io.BytesIO(raw)))
+        frame = _normalize_ohlc(
+            pd.read_csv(io.BytesIO(raw))
+        )
     except Exception as exc:
-        raise HTTPException(400, f"CSV could not be read: {exc}")
+        raise HTTPException(
+            400,
+            f"CSV could not be read: {exc}"
+        )
 
     DATA = frame
     REPORT = {}
@@ -754,7 +894,7 @@ async def upload_csv(file: UploadFile = File(...)):
 
 
 # ============================================================
-# HISTORICAL SCAN AND RESEARCH
+# HISTORICAL SCAN
 # ============================================================
 
 @app.post("/api/scan")
@@ -784,18 +924,22 @@ def ranker():
     _require_data()
 
     if not REPORT:
-        return run_research(DATA)
+        result = run_research(DATA)
+    else:
+        result = REPORT
 
     return {
-        "buy_top5": REPORT.get("buy_top5", []),
-        "sell_top5": REPORT.get("sell_top5", []),
+        "top10": result.get("top10", []),
+        "buy_top5": result.get("buy_top5", []),
+        "sell_top5": result.get("sell_top5", []),
         "criteria": {
             "minimum_trades": MIN_TRADES,
             "minimum_accuracy": MIN_ACCURACY,
             "minimum_oos_trades": MIN_OOS_TRADES,
-            "minimum_oos_accuracy": MIN_OOS_ACCURACY
+            "minimum_oos_accuracy": MIN_OOS_ACCURACY,
+            "risk_reward": "1:4.0"
         },
-        "research_type": "Historical paper research only"
+        "research_type": "Historical research only"
     }
 
 
@@ -812,39 +956,52 @@ def report():
     _require_data()
 
     if not REPORT:
-        raise HTTPException(400, "Run the historical scan first.")
+        raise HTTPException(
+            400,
+            "Run the historical scan first."
+        )
 
     return REPORT
 
+
+# ============================================================
+# CSV RESEARCH REPORT
+# ============================================================
 
 @app.get("/api/report.csv")
 def report_csv():
     _require_data()
 
     if not REPORT:
-        raise HTTPException(400, "Run the historical scan first.")
+        raise HTTPException(
+            400,
+            "Run the historical scan first."
+        )
 
     output = io.StringIO()
     writer = csv.writer(output)
 
     writer.writerow([
-        "Setup", "Side", "Trades Tested", "Wins", "Losses",
-        "Accuracy %", "Qualified", "OOS Trades", "OOS Accuracy %"
+        "Rank", "Setup", "Side",
+        "Tests", "Wins", "Losses", "Accuracy",
+        "OOS Tests", "OOS Wins", "OOS Losses",
+        "OOS Accuracy", "Qualified"
     ])
 
-    for item in REPORT.get("all_setups", []):
-        oos = item.get("out_of_sample", {})
-
+    for item in REPORT.get("top10", []):
         writer.writerow([
+            item["rank"],
             item["setup"],
             item["side"],
-            item["trades_tested"],
-            item["wins"],
-            item["losses"],
-            item["accuracy"],
-            item["qualified"],
-            oos.get("trades_tested", 0),
-            oos.get("accuracy", 0)
+            item["historical_tests"],
+            item["historical_wins"],
+            item["historical_losses"],
+            item["historical_accuracy"],
+            item["oos_tests"],
+            item["oos_wins"],
+            item["oos_losses"],
+            item["oos_accuracy"],
+            item["qualified"]
         ])
 
     output.seek(0)
@@ -854,29 +1011,40 @@ def report_csv():
         media_type="text/csv",
         headers={
             "Content-Disposition":
-            "attachment; filename=ai_hunter_research.csv"
+            "attachment; filename=ai_hunter_top10_report.csv"
         }
     )
 
+
+# ============================================================
+# PDF RESEARCH REPORT
+# ============================================================
 
 @app.get("/api/report.pdf")
 def report_pdf():
     _require_data()
 
     if not REPORT:
-        raise HTTPException(400, "Run the historical scan first.")
+        raise HTTPException(
+            400,
+            "Run the historical scan first."
+        )
 
     try:
         from reportlab.lib.pagesizes import A4
         from reportlab.platypus import (
-            SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
+            SimpleDocTemplate,
+            Paragraph,
+            Spacer,
+            Table,
+            TableStyle
         )
         from reportlab.lib import colors
         from reportlab.lib.styles import getSampleStyleSheet
     except ImportError:
         raise HTTPException(
             503,
-            "PDF support unavailable. Add reportlab to requirements.txt."
+            "Add reportlab to requirements.txt for PDF support."
         )
 
     buffer = io.BytesIO()
@@ -885,40 +1053,39 @@ def report_pdf():
 
     story = [
         Paragraph(
-            "AI HUNTER LAB - Historical Research Report v4.0.0",
+            "AI HUNTER LAB - Top 10 Historical Research v5.0.0",
             styles["Title"]
         ),
         Spacer(1, 10),
         Paragraph(
-            "Historical research only. Not a live signal or financial recommendation.",
+            "Historical research and educational simulation only. "
+            "Not a live signal or financial recommendation.",
             styles["BodyText"]
         ),
         Spacer(1, 10),
         Paragraph(
-            f"Candles: {REPORT['data_candles']} | "
-            f"Period: {REPORT['data_start']} to {REPORT['data_end']}",
+            f"Risk/Reward assumption: 1:4 | "
+            f"Candles: {REPORT['data_candles']}",
             styles["BodyText"]
         ),
         Spacer(1, 12)
     ]
 
     rows = [[
-        "Setup", "Side", "Tests", "Wins", "Losses",
-        "Accuracy", "OOS tests", "OOS acc."
+        "Rank", "Setup", "Side", "Tests",
+        "Wins", "Losses", "OOS tests", "OOS acc."
     ]]
 
-    for item in REPORT["all_setups"]:
-        oos = item["out_of_sample"]
-
+    for item in REPORT.get("top10", []):
         rows.append([
+            item["rank"],
             item["setup"],
             item["side"],
-            item["trades_tested"],
-            item["wins"],
-            item["losses"],
-            f"{item['accuracy']}%",
-            oos["trades_tested"],
-            f"{oos['accuracy']}%"
+            item["historical_tests"],
+            item["historical_wins"],
+            item["historical_losses"],
+            item["oos_tests"],
+            f"{item['oos_accuracy']}%"
         ])
 
     table = Table(rows, repeatRows=1)
@@ -933,8 +1100,10 @@ def report_pdf():
     story.append(table)
     story.append(Spacer(1, 12))
 
-    for note in REPORT["research_notes"]:
-        story.append(Paragraph("• " + note, styles["BodyText"]))
+    for note in REPORT.get("research_notes", []):
+        story.append(
+            Paragraph("• " + note, styles["BodyText"])
+        )
         story.append(Spacer(1, 4))
 
     doc.build(story)
@@ -945,13 +1114,13 @@ def report_pdf():
         media_type="application/pdf",
         headers={
             "Content-Disposition":
-            "attachment; filename=ai_hunter_research.pdf"
+            "attachment; filename=ai_hunter_top10_report.pdf"
         }
     )
 
 
 # ============================================================
-# PAPER TRADING - CREATE A SIMULATED TRADE
+# PAPER SIMULATION - CREATE RECORD
 # ============================================================
 
 @app.post("/api/paper-trades")
@@ -960,25 +1129,34 @@ def create_paper_trade(req: PaperTradeRequest):
     side = req.side.strip().upper()
 
     if side not in ("BUY", "SELL"):
-        raise HTTPException(400, "Side must be BUY or SELL.")
+        raise HTTPException(
+            400,
+            "Side must be BUY or SELL."
+        )
 
-    prices = [req.entry, req.stop_loss, req.target, req.quantity]
+    values = [
+        req.entry,
+        req.stop_loss,
+        req.target,
+        req.quantity
+    ]
 
-    if not all(math.isfinite(float(value)) for value in prices):
-        raise HTTPException(400, "All values must be finite numbers.")
+    if not all(math.isfinite(float(v)) for v in values):
+        raise HTTPException(
+            400,
+            "Values must be finite numbers."
+        )
 
     if side == "BUY":
-        if not (req.stop_loss < req.entry < req.target):
-            raise HTTPException(
-                400,
-                "For simulated BUY: Stop Loss < Entry < Target."
-            )
+        valid = req.stop_loss < req.entry < req.target
     else:
-        if not (req.target < req.entry < req.stop_loss):
-            raise HTTPException(
-                400,
-                "For simulated SELL: Target < Entry < Stop Loss."
-            )
+        valid = req.target < req.entry < req.stop_loss
+
+    if not valid:
+        raise HTTPException(
+            400,
+            "Invalid simulated price order."
+        )
 
     created_at = datetime.now(timezone.utc).isoformat()
 
@@ -1009,14 +1187,14 @@ def create_paper_trade(req: PaperTradeRequest):
         ).fetchone()
 
     return {
-        "status": "Paper trade saved",
+        "status": "Simulated record saved",
         "mode": "SIMULATION ONLY",
         "trade": trade_to_dict(row)
     }
 
 
 # ============================================================
-# PAPER TRADING - LIST TRADES AND SUMMARY
+# PAPER SIMULATION - SUMMARY
 # ============================================================
 
 @app.get("/api/paper-trades")
@@ -1033,14 +1211,20 @@ def get_paper_trades():
     wins = sum(t["status"] == "WIN" for t in trades)
     losses = sum(t["status"] == "LOSS" for t in trades)
     opened = sum(t["status"] == "OPEN" for t in trades)
+    breakeven = sum(
+        t["status"] == "BREAKEVEN" for t in trades
+    )
 
-    completed = wins + losses
-    win_rate = round(wins / completed * 100, 2) if completed else 0
+    completed = wins + losses + breakeven
+    win_rate = (
+        round(wins / completed * 100, 2)
+        if completed else 0
+    )
 
-    closed_pnl = sum(
+    pnl = sum(
         float(t["pnl"] or 0)
         for t in trades
-        if t["status"] in ("WIN", "LOSS")
+        if t["status"] in ("WIN", "LOSS", "BREAKEVEN")
     )
 
     return {
@@ -1048,16 +1232,17 @@ def get_paper_trades():
         "total_trades": total,
         "wins": wins,
         "losses": losses,
+        "breakeven": breakeven,
         "open_trades": opened,
         "completed_trades": completed,
         "win_rate_percent": win_rate,
-        "simulated_total_pnl": round(closed_pnl, 6),
+        "simulated_total_pnl": round(pnl, 6),
         "trades": trades
     }
 
 
 # ============================================================
-# PAPER TRADING - CLOSE A SIMULATED TRADE
+# PAPER SIMULATION - CLOSE RECORD
 # ============================================================
 
 @app.post("/api/paper-trades/{trade_id}/close")
@@ -1065,8 +1250,14 @@ def close_paper_trade(
     trade_id: int,
     req: PaperTradeCloseRequest
 ):
-    if not math.isfinite(float(req.exit_price)) or req.exit_price <= 0:
-        raise HTTPException(400, "Exit price must be a valid positive number.")
+    if (
+        not math.isfinite(float(req.exit_price))
+        or req.exit_price <= 0
+    ):
+        raise HTTPException(
+            400,
+            "Invalid exit price."
+        )
 
     with get_db() as db:
         row = db.execute(
@@ -1075,10 +1266,16 @@ def close_paper_trade(
         ).fetchone()
 
         if row is None:
-            raise HTTPException(404, "Paper trade not found.")
+            raise HTTPException(
+                404,
+                "Paper record not found."
+            )
 
         if row["status"] != "OPEN":
-            raise HTTPException(400, "This paper trade is already closed.")
+            raise HTTPException(
+                400,
+                "Record is already closed."
+            )
 
         if row["side"] == "BUY":
             pnl = (
@@ -1123,18 +1320,14 @@ def close_paper_trade(
         ).fetchone()
 
     return {
-        "status": "Paper trade closed",
+        "status": "Simulated record closed",
         "mode": "SIMULATION ONLY",
-        "trade": trade_to_dict(updated),
-        "explanation": (
-            "Positive simulated P/L = WIN; negative = LOSS; "
-            "zero = BREAKEVEN. This is not actual money."
-        )
+        "trade": trade_to_dict(updated)
     }
 
 
 # ============================================================
-# PAPER TRADING - CSV EXPORT
+# PAPER SIMULATION - CSV EXPORT
 # ============================================================
 
 @app.get("/api/paper-trades.csv")
@@ -1180,13 +1373,13 @@ def paper_trades_csv():
         media_type="text/csv",
         headers={
             "Content-Disposition":
-            "attachment; filename=ai_hunter_paper_trades.csv"
+            "attachment; filename=ai_hunter_paper_records.csv"
         }
     )
 
 
 # ============================================================
-# PAPER TRADING - SINGLE TRADE DETAILS
+# PAPER SIMULATION - SINGLE RECORD
 # ============================================================
 
 @app.get("/api/paper-trades/{trade_id}")
@@ -1198,7 +1391,10 @@ def get_paper_trade(trade_id: int):
         ).fetchone()
 
     if row is None:
-        raise HTTPException(404, "Paper trade not found.")
+        raise HTTPException(
+            404,
+            "Paper record not found."
+        )
 
     return {
         "mode": "SIMULATION ONLY",
