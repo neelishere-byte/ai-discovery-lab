@@ -13,11 +13,11 @@ from fastapi.responses import HTMLResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-# AI HUNTER LAB v5.2.0
+# AI HUNTER LAB v5.5.0
 # Historical research and educational paper simulation only.
 # No live signals, broker connection, or real-money execution.
 
-app = FastAPI(title="AI HUNTER LAB", version="5.2.0")
+app = FastAPI(title="AI HUNTER LAB", version="5.5.0")
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 STATIC_DIR = os.path.join(BASE_DIR, "static")
@@ -455,6 +455,23 @@ def _stats(df, events, start, end, setup, side):
     }
 
 
+def _wilson_interval(wins: int, total: int, z: float = 1.96):
+    """95% Wilson interval for a binomial proportion; descriptive, not predictive."""
+    if total <= 0:
+        return None
+    p = wins / total
+    z2 = z * z
+    denom = 1 + z2 / total
+    center = (p + z2 / (2 * total)) / denom
+    margin = (z * math.sqrt((p * (1 - p) / total) + z2 / (4 * total * total))) / denom
+    return {
+        "lower_percent": round(max(0.0, center - margin) * 100, 2),
+        "upper_percent": round(min(1.0, center + margin) * 100, 2),
+        "confidence_level": "95%",
+        "method": "Wilson score interval"
+    }
+
+
 def _aggregate_oos(results):
     total = sum(r["out_of_sample"]["trades_tested"] for r in results)
     wins = sum(r["out_of_sample"]["wins"] for r in results)
@@ -462,7 +479,13 @@ def _aggregate_oos(results):
     return {
         "pattern_event_tests": total, "wins": wins, "losses": losses,
         "accuracy": round(wins/total*100, 2) if total else 0.0,
-        "note": "Counts are summed across patterns; different pattern types can overlap."
+        "confidence_interval": _wilson_interval(wins, total),
+        "sample_size_warning": (
+            "Very small aggregate out-of-sample sample; do not interpret the percentage as reliable."
+            if total < 30 else
+            "Aggregate patterns can overlap; this interval is descriptive and may overstate precision."
+        ),
+        "note": "Counts are summed across patterns; different pattern types can overlap and are not independent observations."
     }
 
 
@@ -487,9 +510,19 @@ def run_research(source_df):
             and oos["trades_tested"] >= MIN_OOS_TRADES
             and oos["accuracy"] >= MIN_OOS_ACCURACY
         )
+        oos_ci = _wilson_interval(oos["wins"], oos["trades_tested"])
+        sample_warning = (
+            "No out-of-sample observations; no meaningful estimate."
+            if oos["trades_tested"] == 0 else
+            "Very small out-of-sample sample; accuracy is highly uncertain."
+            if oos["trades_tested"] < MIN_OOS_TRADES else
+            "Descriptive historical estimate only; more independent periods are needed."
+        )
         results.append({
             "setup": setup, "side": side, **full,
             "in_sample": ins, "out_of_sample": oos,
+            "out_of_sample_confidence_interval": oos_ci,
+            "out_of_sample_sample_warning": sample_warning,
             "qualified": qualified,
             "status": "QUALIFIED FOR FURTHER HISTORICAL REVIEW" if qualified
                 else "NOT QUALIFIED - MORE EVIDENCE NEEDED"
@@ -517,7 +550,7 @@ def run_research(source_df):
 
     oos_summary = _aggregate_oos(results)
     return {
-        "version": "5.2.0",
+        "version": "5.5.0",
         "research_type": "Historical research and educational simulation only",
         "data_candles": len(df),
         "data_start": str(df.iloc[0]["date"]),
@@ -533,6 +566,21 @@ def run_research(source_df):
         "out_of_sample_summary": oos_summary,
         "out_of_sample_trades": oos_summary["pattern_event_tests"],
         "out_of_sample_accuracy": oos_summary["accuracy"],
+        "validation_diagnostics": {
+            "method": "Single chronological holdout split",
+            "split_fraction": round(OOS_FRACTION, 2),
+            "in_sample_candles": split,
+            "out_of_sample_candles": len(df) - split,
+            "out_of_sample_pattern_tests": oos_summary["pattern_event_tests"],
+            "minimum_oos_tests_for_qualification": MIN_OOS_TRADES,
+            "oos_sample_adequate": oos_summary["pattern_event_tests"] >= 30,
+            "interpretation": (
+                "OOS sample remains small; results are exploratory only."
+                if oos_summary["pattern_event_tests"] < 30 else
+                "OOS sample is larger but still requires independent-period replication."
+            ),
+            "confidence_interval": oos_summary["confidence_interval"]
+        },
         "top10": top10,
         "buy_top5": [x for x in top10 if x["side"] == "BUY"][:5],
         "sell_top5": [x for x in top10 if x["side"] == "SELL"][:5],
@@ -548,6 +596,9 @@ def run_research(source_df):
             "If stop and target are both touched in one candle, it is counted as a loss.",
             "If neither level is reached within the holding horizon, it is counted as a loss.",
             "Spread, commissions, slippage, gaps and liquidity are not included.",
+            "A 95% Wilson interval is shown as a descriptive uncertainty range, not a forecast.",
+            "The single chronological holdout is not full walk-forward validation.",
+            "Small out-of-sample counts can produce extreme percentages by chance.",
             "Historical performance does not predict future results.",
             "No live signals or broker execution are provided."
         ]
@@ -567,13 +618,15 @@ def home():
     if os.path.isfile(path):
         with open(path, "r", encoding="utf-8") as f:
             return f.read()
-    return "<html><body><h2>AI HUNTER LAB v5.2.0</h2><p>Dashboard file not found in app/static.</p></body></html>"
+    return "<html><body><h2>AI HUNTER LAB v5.5.0</h2><p>Dashboard file not found in app/static.</p></body></html>"
 
 
 @app.get("/api/status")
 def status():
     return {
-        "app": "AI HUNTER LAB", "version": "5.2.0",
+        "app": "AI HUNTER LAB", "version": "5.5.0",
+        "research_engine": "5.5.0",
+        "research_method": "Chronological holdout with sample-size diagnostics",
         "data_loaded": DATA is not None,
         "data_candles": len(DATA) if DATA is not None else 0,
         "data_info": DATA_INFO, "data_quality_available": DATA_QUALITY is not None,
@@ -743,7 +796,7 @@ def report_pdf():
     doc = SimpleDocTemplate(buffer, pagesize=A4)
     styles = getSampleStyleSheet()
     story = [
-        Paragraph("AI HUNTER LAB - Historical Research v5.2.0", styles["Title"]),
+        Paragraph("AI HUNTER LAB - Historical Research v5.5.0", styles["Title"]),
         Spacer(1, 10),
         Paragraph("Historical research and educational simulation only. Not a live signal or financial recommendation.", styles["BodyText"]),
         Spacer(1, 10),
