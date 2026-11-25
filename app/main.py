@@ -8,7 +8,7 @@ from fastapi.responses import HTMLResponse, StreamingResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-APP_VERSION = "6.6.0"
+APP_VERSION = "7.0.0"
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 STATIC_DIR = os.path.join(BASE_DIR, "static")
 DB_PATH = os.environ.get("DATABASE_PATH", os.path.join(BASE_DIR, "ai_hunter_lab.db"))
@@ -124,13 +124,23 @@ def enrich(df):
     x=df.copy()
     x["ma20"]=x.close.rolling(20).mean()
     x["ma50"]=x.close.rolling(50).mean()
+    x["ema20"]=x.close.ewm(span=20, adjust=False).mean()
+    x["ema50"]=x.close.ewm(span=50, adjust=False).mean()
+    x["ema200"]=x.close.ewm(span=200, adjust=False).mean()
     delta=x.close.diff()
-    gain=delta.clip(lower=0).rolling(14).mean()
-    loss=(-delta.clip(upper=0)).rolling(14).mean()
+    gain=delta.clip(lower=0).ewm(alpha=1/14, adjust=False).mean()
+    loss=(-delta.clip(upper=0)).ewm(alpha=1/14, adjust=False).mean()
     rs=gain/loss.replace(0, float("nan"))
     x["rsi"]=100-(100/(1+rs))
+    ema12=x.close.ewm(span=12, adjust=False).mean()
+    ema26=x.close.ewm(span=26, adjust=False).mean()
+    x["macd"]=ema12-ema26
+    x["macd_signal"]=x.macd.ewm(span=9, adjust=False).mean()
+    x["macd_hist"]=x.macd-x.macd_signal
     tr=pd.concat([(x.high-x.low),(x.high-x.close.shift()).abs(),(x.low-x.close.shift()).abs()],axis=1).max(axis=1)
-    x["atr"]=tr.rolling(14).mean()
+    x["atr"]=tr.ewm(alpha=1/14, adjust=False).mean()
+    if "volume" in x.columns:
+        x["volume_sma20"]=pd.to_numeric(x.volume,errors="coerce").rolling(20).mean()
     return x
 
 
@@ -354,11 +364,64 @@ def data_quality():
 def market_search(q:str="gold"):
     return {"query":q,"results":[{"symbol":"XAU/USD","instrument_name":"Gold / US Dollar","exchange":"FOREX"}]}
 
+@app.get("/api/technical")
+def technical():
+    if DATA.empty: raise HTTPException(400,"Load market data first.")
+    x=enrich(DATA); r=x.iloc[-1]
+    def val(v): return round(float(v),5) if pd.notna(v) else None
+    close=val(r.close); ema20=val(r.ema20); ema50=val(r.ema50); ema200=val(r.ema200)
+    trend="BULLISH" if close and ema20 and ema50 and close>ema20>ema50 else "BEARISH" if close and ema20 and ema50 and close<ema20<ema50 else "MIXED"
+    rsi=val(r.rsi); macd=val(r.macd); sig=val(r.macd_signal)
+    momentum="BULLISH" if macd is not None and sig is not None and macd>sig else "BEARISH" if macd is not None and sig is not None else "UNAVAILABLE"
+    if rsi is None: rsi_state="UNAVAILABLE"
+    elif rsi>=70: rsi_state="OVERBOUGHT ZONE"
+    elif rsi<=30: rsi_state="OVERSOLD ZONE"
+    else: rsi_state="NEUTRAL ZONE"
+    recent=DATA.tail(20)
+    support=val(recent.low.min()); resistance=val(recent.high.max())
+    return {"as_of":str(r.timestamp),"symbol":DATA_INFO.get("symbol","XAU/USD"),"close":close,
+      "trend_state":trend,"ema20":ema20,"ema50":ema50,"ema200":ema200,
+      "rsi14":rsi,"rsi_state":rsi_state,"macd":macd,"macd_signal":sig,"macd_momentum":momentum,
+      "atr14":val(r.atr),"support_20_bar":support,"resistance_20_bar":resistance,
+      "volume":val(r.get("volume")) if "volume" in x.columns else None,
+      "volume_sma20":val(r.get("volume_sma20")) if "volume_sma20" in x.columns else None,
+      "note":"Indicator snapshot from loaded historical candles; levels are descriptive, not trade instructions."}
+
 @app.get("/api/news")
 async def news():
-    return {"status":"News provider may be rate limited or unavailable","provider":"GDELT public news database",
-            "count":0,"headlines":[],"fetched_at":datetime.now(timezone.utc).isoformat(),
-            "note":"News is informational only. No trading decisions are generated."}
+    global NEWS_CACHE
+    query='(gold OR XAUUSD OR "Federal Reserve" OR Fed OR inflation OR CPI OR PCE OR NFP OR "US Treasury yields" OR dollar)'
+    try:
+        async with httpx.AsyncClient(timeout=18, headers={"User-Agent":"AI-HUNTER-LAB/7.0 research"}) as client:
+            resp=await client.get("https://api.gdeltproject.org/api/v2/doc/doc",params={"query":query,"mode":"ArtList","format":"json","maxrecords":20,"timespan":"7d","sort":"HybridRel"})
+            resp.raise_for_status()
+            payload=resp.json()
+        articles=payload.get("articles",[]) if isinstance(payload,dict) else []
+        headlines=[]
+        for a in articles[:20]:
+            title=str(a.get("title") or "").strip()
+            if title:
+                headlines.append({"title":title,"url":a.get("url"),"source":a.get("domain") or "Unknown","published":a.get("seendate")})
+        result={"status":"ok" if headlines else "No recent headlines found","provider":"GDELT public news database","timespan":"Last 7 days","fetched_at":datetime.now(timezone.utc).isoformat(),"count":len(headlines),"headlines":headlines,"note":"Headlines are context only; keyword tone is not a verified macroeconomic conclusion."}
+        NEWS_CACHE=result
+        return result
+    except Exception as exc:
+        if NEWS_CACHE.get("headlines"):
+            return {**NEWS_CACHE,"status":"STALE CACHE","provider_error":str(exc)[:250]}
+        return {"status":"News temporarily unavailable","provider":"GDELT public news database","count":0,"headlines":[],"fetched_at":datetime.now(timezone.utc).isoformat(),"provider_error":str(exc)[:250],"note":"News availability depends on the public provider. No market conclusion is inferred from missing news."}
+
+@app.get("/api/fundamental")
+async def fundamental():
+    feed=await news()
+    return {"market":"Gold / XAUUSD","news":feed,"macro_watchlist":[
+      {"factor":"US Dollar Index (DXY)","why":"A stronger USD can weigh on USD-priced gold; relationship is not constant.","data_status":"Manual/external verification required"},
+      {"factor":"US Treasury yields / real yields","why":"Changes in yields can affect the opportunity cost of holding gold.","data_status":"Manual/external verification required"},
+      {"factor":"Federal Reserve policy","why":"Rate expectations and policy communication can influence gold and USD.","data_status":"Check official Fed releases"},
+      {"factor":"Inflation (CPI / PCE)","why":"Inflation data can change rate expectations and market volatility.","data_status":"Check official release calendar"},
+      {"factor":"Employment (NFP)","why":"Labour-market surprises can shift USD and rate expectations.","data_status":"Check official BLS release"},
+      {"factor":"Geopolitical risk and central-bank demand","why":"May affect safe-haven demand, but direction and persistence are uncertain.","data_status":"Verify with multiple reliable sources"}],
+      "disclaimer":"This is a research checklist, not a live macro data terminal or a directional trade call."}
+
 
 @app.post("/api/scan")
 def scan():
@@ -402,7 +465,7 @@ def report_pdf():
         from reportlab.lib.pagesizes import A4
         from reportlab.pdfgen import canvas
         b=io.BytesIO(); c=canvas.Canvas(b,pagesize=A4); y=800
-        c.setFont("Helvetica-Bold",16); c.drawString(45,y,"AI HUNTER LAB v6.6 - SIMULATION REPORT"); y-=35
+        c.setFont("Helvetica-Bold",16); c.drawString(45,y,"AI HUNTER LAB v7.0 - RESEARCH REPORT"); y-=35
         c.setFont("Helvetica",10)
         lines=[f"Generated: {REPORT['generated_at']}",f"Rows: {REPORT['data']['rows']}",
                f"Overall events: {REPORT['overall']['trades']}",f"Net total R: {REPORT['overall']['net_total_r']}",
