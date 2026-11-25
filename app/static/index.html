@@ -1,292 +1,126 @@
 <!doctype html>
-<html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AI HUNTER LAB v6.0</title><style>
-
-:root{
- color-scheme:dark;--bg:#080d18;--surface:#101a2b;--surface2:#142238;
- --line:#263752;--text:#edf4ff;--muted:#91a4c2;--blue:#69a8ff;
- --cyan:#61d5e8;--green:#43d6a0;--red:#ff7d8b;--amber:#f4c66f;
- --shadow:0 14px 40px rgba(0,0,0,.22)
-}
-*{box-sizing:border-box}
-html{scroll-behavior:smooth;scroll-padding-top:82px}
-body{margin:0;background:radial-gradient(ellipse at 12% 0%,#15294a 0,transparent 35%),var(--bg);color:var(--text);font:15px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
-header{position:sticky;top:0;z-index:20;background:rgba(8,13,24,.88);backdrop-filter:blur(16px);border-bottom:1px solid rgba(105,168,255,.18)}
-.header-inner{max-width:1200px;margin:auto;padding:15px 20px;display:flex;align-items:center;justify-content:space-between;gap:16px}
-.brand{display:flex;align-items:center;gap:12px;min-width:0}
-.brand-mark{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:linear-gradient(135deg,#1b5798,#17304f);border:1px solid #3a6fa8;font-size:21px;box-shadow:0 8px 24px #06172b}
-h1{margin:0;font-size:19px;letter-spacing:.07em;font-weight:800}
-.brand-sub{font-size:11px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
-.pill{display:inline-flex;align-items:center;padding:4px 9px;border:1px solid #31537a;border-radius:99px;background:#142b47;color:#a9d1ff;font-size:11px;font-weight:700}
-.wrap{max-width:1200px;margin:auto;padding:20px}
-.topline{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:10px 0 18px}
-.topline p{margin:0;color:var(--muted)}
-nav{display:flex;gap:7px;overflow:auto;padding:0 20px 12px;max-width:1200px;margin:auto;scrollbar-width:thin}
-nav a{white-space:nowrap;text-decoration:none;color:#a9bad3;border:1px solid transparent;border-radius:9px;padding:7px 11px;font-size:12px}
-nav a:hover{color:#fff;background:#14243a;border-color:#2b4567}
-h2{font-size:16px;letter-spacing:.01em;margin:0 0 14px}
-h3{font-size:14px;margin:18px 0 10px}
-p{margin:6px 0;color:var(--muted)}
-.panel{background:linear-gradient(145deg,rgba(17,29,48,.97),rgba(13,23,39,.97));border:1px solid var(--line);border-radius:17px;padding:19px;margin:16px 0;box-shadow:var(--shadow);scroll-margin-top:110px}
-.panel>h2{display:flex;align-items:center;gap:9px}
-.panel>h2:before{content:"";width:4px;height:18px;border-radius:4px;background:linear-gradient(var(--cyan),var(--blue))}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px;margin:14px 0}
-label{display:block;color:#a9bad3;font-size:12px;font-weight:650;margin:10px 0 6px}
-input,select,button{width:100%;min-height:43px;padding:10px 12px;border-radius:10px;border:1px solid #304561;background:#0a1424;color:var(--text);font:inherit}
-input:focus,select:focus{outline:2px solid #4b8dd7;outline-offset:1px}
-button{background:linear-gradient(135deg,#2874c9,#24559b);border:1px solid #4489d0;font-weight:700;cursor:pointer;margin-top:12px;transition:transform .15s,filter .15s}
-button:hover{filter:brightness(1.12);transform:translateY(-1px)}
-button.secondary{background:#17263b;border-color:#354d6d;color:#c8d8ee}
-button:disabled{opacity:.55;cursor:wait;transform:none}
-.actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:9px}
-.status{padding:13px 14px;border-radius:11px;background:#0a1424;border:1px solid #243b58;color:#b8c8df;overflow-wrap:anywhere;margin-top:12px}
+<html lang="hi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI HUNTER LAB v6.2</title>
+<style>
+:root{color-scheme:dark;--bg:#080d18;--surface:#101a2b;--line:#263752;--text:#edf4ff;--muted:#91a4c2;--blue:#69a8ff;--cyan:#61d5e8;--green:#43d6a0;--red:#ff7d8b;--amber:#f4c66f}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:90px}
+body{margin:0;background:radial-gradient(ellipse at 12% 0%,#15294a 0,transparent 35%),var(--bg);color:var(--text);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+header{position:sticky;top:0;z-index:10;background:rgba(8,13,24,.94);backdrop-filter:blur(14px);border-bottom:1px solid #263752}
+.header-inner{max-width:1200px;margin:auto;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1{font-size:18px;margin:0;letter-spacing:.06em}.sub,.small{font-size:11px;color:var(--muted)}
+.pill{border:1px solid #31537a;border-radius:99px;padding:4px 9px;color:#a9d1ff;font-size:11px;font-weight:700}
+nav{display:flex;gap:6px;overflow:auto;max-width:1200px;margin:auto;padding:0 14px 10px}
+nav a{white-space:nowrap;text-decoration:none;color:#a9bad3;border-radius:8px;padding:7px 10px;font-size:12px}nav a:hover{background:#14243a}
+.wrap{max-width:1200px;margin:auto;padding:16px}.topline{display:flex;justify-content:space-between;gap:12px;align-items:center}
+.panel{background:linear-gradient(145deg,#111d30,#0d1727);border:1px solid var(--line);border-radius:15px;padding:17px;margin:14px 0;scroll-margin-top:110px}
+h2{font-size:16px;margin:0 0 10px}h2:before{content:"";display:inline-block;width:4px;height:17px;background:var(--cyan);border-radius:4px;margin-right:9px;vertical-align:-3px}
+h3{font-size:13px;margin:17px 0 8px}p{color:var(--muted);margin:5px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:10px;margin:12px 0}
+label{display:block;color:#a9bad3;font-size:12px;font-weight:650;margin:8px 0 5px}
+input,select,textarea,button{width:100%;min-height:42px;padding:9px 11px;border-radius:9px;border:1px solid #304561;background:#0a1424;color:var(--text);font:inherit}
+textarea{min-height:100px}button{background:linear-gradient(135deg,#2874c9,#24559b);border-color:#4489d0;font-weight:700;cursor:pointer;margin-top:9px}
+button.secondary{background:#17263b;border-color:#354d6d}button:disabled{opacity:.55;cursor:wait}
+.actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px}
+.status{padding:12px;background:#0a1424;border:1px solid #243b58;border-radius:10px;margin-top:10px;overflow-wrap:anywhere;white-space:pre-wrap}
 .good{color:var(--green)}.bad{color:var(--red)}.warn{color:var(--amber)}
-.metric-card{background:linear-gradient(145deg,#12243a,#0c192b);padding:15px;border:1px solid #2b4564;border-radius:13px;min-height:88px}
-.metric-card p{font-size:11px;text-transform:uppercase;letter-spacing:.07em;font-weight:700}
-.metric{font-size:25px;font-weight:800;letter-spacing:-.03em;margin-top:5px;font-variant-numeric:tabular-nums}
-.tablebox{width:100%;overflow:auto;border:1px solid #263b56;border-radius:11px;margin-top:10px}
-table{width:100%;border-collapse:collapse;min-width:620px;background:#0c1727}
-th,td{padding:11px 12px;border-bottom:1px solid #21334c;text-align:left;font-size:12px;vertical-align:top}
-th{color:#bcd7f6;background:#14243a;font-weight:750;position:sticky;top:0}
-td{color:#c5d2e4}tr:last-child td{border-bottom:0}tbody tr:hover{background:#13243a}
-.small{font-size:11px;color:var(--muted)}
-.notice{padding:12px 14px;border:1px solid #66552d;background:#2a2417;border-radius:11px;margin-top:12px;font-size:12px;color:#f1d38d}
-.chart-frame{width:100%;height:490px;border:1px solid #2b405c;border-radius:13px;background:#0a1424;margin-top:10px}
-.news-feed{display:grid;gap:10px;margin-top:12px}
-.news-item{background:#0a1424;border:1px solid #263b56;border-radius:11px;padding:12px}
-.news-item h3{margin:0 0 7px;font-size:13px;line-height:1.45}
-.news-meta{font-size:11px;color:var(--muted);margin:5px 0}
-.news-item a{color:#9fc5ff;text-decoration:none;overflow-wrap:anywhere}
-.news-tone{display:inline-block;border:1px solid #405675;border-radius:20px;padding:2px 8px;font-size:10px;color:#c9d9ef}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:9px;margin:12px 0}
+.metric-card{background:#12243a;padding:13px;border:1px solid #2b4564;border-radius:11px}.metric-card p{font-size:10px;text-transform:uppercase;letter-spacing:.06em}.metric{font-size:23px;font-weight:800;margin-top:4px}
+.tablebox{overflow:auto;border:1px solid #263b56;border-radius:10px;margin-top:9px}
+table{width:100%;border-collapse:collapse;min-width:600px;background:#0c1727}th,td{padding:9px 11px;border-bottom:1px solid #21334c;text-align:left;font-size:12px;vertical-align:top}th{background:#14243a;color:#bcd7f6}td{color:#c5d2e4}
+.notice{padding:11px 13px;border:1px solid #66552d;background:#2a2417;border-radius:10px;margin-top:10px;font-size:12px;color:#f1d38d}
+.chart{width:100%;height:440px;border:1px solid #2b405c;border-radius:11px;margin-top:10px;background:#0a1424}
+.news-item{padding:11px;background:#0a1424;border:1px solid #263b56;border-radius:10px;margin:9px 0}.news-item a{color:#9fc5ff}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:0}footer{text-align:center;padding:22px;color:#7588a5;font-size:11px}
+@media(max-width:650px){.wrap{padding:10px}.panel{padding:13px}.header-inner{padding:11px}h1{font-size:15px}.chart{height:370px}.topline{align-items:flex-start;flex-direction:column}}
+</style></head>
+<body>
+<header><div class="header-inner"><div><h1>AI HUNTER LAB <span class="pill">v6.2</span></h1><div class="sub">Eight-module market research workspace</div></div><span class="pill">SIMULATION ONLY</span></div>
+<nav><a href="#m1">1 Market</a><a href="#m2">2 Chart</a><a href="#m3">3 News</a><a href="#m4">4 Risk</a><a href="#m5">5 Backtest</a><a href="#m6">6 AI Research</a><a href="#m7">7 Paper</a><a href="#m8">8 Reports</a></nav></header>
+<main class="wrap">
+<div class="topline"><div><h2>AI HUNTER LAB – Research System</h2><p>Eight modules · Historical research and paper simulation only.</p></div><span class="small">No live orders · No guaranteed returns</span></div>
 
-pre{overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
-footer{text-align:center;padding:26px 16px;color:#7588a5;font-size:11px;border-top:1px solid #1c2c43;margin-top:25px}
-.section-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.section-grid>.panel{margin:0;box-shadow:none}
-@media(max-width:700px){
- .header-inner{padding:12px 14px}.brand-mark{width:37px;height:37px}h1{font-size:16px}
- .wrap{padding:12px}.panel{padding:14px;margin:12px 0;border-radius:14px}
- .topline{align-items:flex-start;flex-direction:column}.chart-frame{height:390px}
- .section-grid{grid-template-columns:1fr}.metric{font-size:22px}
- nav{padding-left:12px;padding-right:12px}
-}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+<section class="panel" id="m1"><h2>1. Market Research & Data</h2><div id="status" class="status">Backend status checking...</div><button class="secondary" onclick="checkStatus()">Refresh Backend Status</button>
+<div class="grid"><div><label>Market</label><select id="market"><option>Stocks</option><option selected>Commodities</option><option>Forex</option><option>Crypto</option><option>Indices</option></select></div><div><label>Symbol</label><input id="symbol" value="XAU/USD"></div><div><label>Timeframe</label><select id="timeframe"><option value="5min">5 Minutes</option><option value="15min">15 Minutes</option><option value="1h">1 Hour</option><option value="4h">4 Hours</option><option value="1day" selected>1 Day</option><option value="1week">1 Week</option><option value="1month">1 Month</option></select></div><div><label>History</label><select id="history"><option value="1month">1 Month</option><option value="6months">6 Months</option><option value="1year" selected>1 Year</option><option value="5years">5 Years</option><option value="10years">10 Years</option></select></div></div>
+<div id="estimate" class="notice"></div><div class="actions"><button id="loadBtn" onclick="loadMarket()">Load Market Data</button><button class="secondary" onclick="searchSymbols()">Search Symbol</button></div><div id="loadResult" class="status">Data not loaded.</div>
+<h3>CSV Import</h3><input id="csvFile" type="file" accept=".csv,text/csv"><button id="uploadBtn" onclick="uploadCSV()">Upload CSV</button><div id="uploadResult" class="status">CSV optional.</div>
+<h3>Data Quality</h3><div id="qualityResult" class="status">Waiting for data.</div><div id="symbolResults" class="status">Symbol search results.</div></section>
 
-</style></head><body>
-<header><div class="header-inner"><div class="brand"><div class="brand-mark">⌁</div><div><h1>AI HUNTER LAB <span class="pill">v6.0</span></h1><div class="brand-sub">Eight-module market research workspace</div></div></div><span class="pill">SIMULATION ONLY</span></div>
-<nav aria-label="Main navigation"><a href="#m1">1 Market Research</a><a href="#m2">2 Technical Analysis</a><a href="#m3">3 News & Fundamentals</a><a href="#m4">4 Risk Management</a><a href="#m5">5 Backtesting</a><a href="#m6">6 AI Analysis</a><a href="#m7">7 Paper Trading</a><a href="#m8">8 Performance</a></nav></header>
-<main class="wrap"><div class="topline"><div><h2 style="margin:0">AI HUNTER LAB – Complete Research System</h2><p>Sirf aapke chune hue 8 modules. Extra sections hata diye gaye hain.</p></div><span class="small">No live orders · No guaranteed returns</span></div>
-<section class="panel" id="m1"><h2>1. Market Research & Data</h2><p>Market data load karein, CSV import karein aur backend/data quality status dekhein.</p><div id="status" class="status">Checking backend...</div><button class="secondary" onclick="checkStatus()">Refresh Backend Status</button>
-<div class="grid"><div><label>Market</label><select id="market"><option>Stocks</option><option selected>Commodities</option><option>Forex</option><option>Crypto</option><option>Indices</option></select></div><div><label>Symbol</label><input id="symbol" value="XAU/USD"></div><div><label>Timeframe</label><select id="timeframe" onchange="updateEstimate()"><option value="5min">5 Minutes</option><option value="15min">15 Minutes</option><option value="1h">1 Hour</option><option value="4h">4 Hours</option><option value="1day" selected>1 Day</option><option value="1week">1 Week</option><option value="1month">1 Month</option></select></div><div><label>History</label><select id="history" onchange="updateEstimate()"><option value="1day">1 Day</option><option value="1month">1 Month</option><option value="6months">6 Months</option><option value="1year" selected>1 Year</option><option value="5years">5 Years</option><option value="10years">10 Years</option></select></div></div><div id="estimate" class="notice"></div><div class="actions"><button id="loadBtn" onclick="loadMarket()">Load Market Data</button><button class="secondary" onclick="searchSymbols()">Search Symbol</button></div><div id="loadResult" class="status">Data not loaded.</div><h3>CSV Import</h3><input id="csvFile" type="file" accept=".csv,text/csv"><button id="uploadBtn" onclick="uploadCSV()">Upload CSV</button><div id="uploadResult" class="status">CSV optional hai.</div><h3>Data Quality</h3><div id="qualityResult" class="status">Load data ke baad quality report dikhegi.</div><div id="symbolResults" class="status">Symbol search results.</div></section>
-<section class="panel" id="m2"><h2>2. Technical Analysis & Market Chart</h2><p>TradingView chart par symbol aur timeframe dekh sakte hain. Indicators chart ke TradingView controls se add karein.</p><div class="grid"><div><label>Chart Symbol</label><input id="tvSymbol" value="OANDA:XAUUSD"></div><div><label>Chart Timeframe</label><select id="tvInterval"><option value="5">5 Minutes</option><option value="15">15 Minutes</option><option value="60" selected>1 Hour</option><option value="240">4 Hours</option><option value="D">1 Day</option><option value="W">1 Week</option></select></div></div><button onclick="loadTradingView()">Load Chart</button><iframe id="tvChart" class="chart-frame" title="TradingView chart" src="https://www.tradingview.com/widgetembed/?symbol=OANDA%3AXAUUSD&interval=60&theme=dark&style=1&timezone=Etc%2FUTC&withdateranges=1&allow_symbol_change=1&locale=en" allowfullscreen></iframe></section>
-<section class="panel" id="m3"><h2>3. News & Fundamental Research</h2><p>Gold, central banks, inflation, interest rates aur major economic headlines ka public-news review.</p><div class="notice">Source: GDELT public news database · Last 7 days. Headlines informational hain; keyword tone check AI forecast ya trading signal nahi hai.</div><div class="actions"><button id="newsLoadBtn" onclick="loadNews()">Refresh News Feed</button></div><div id="newsStatus" class="status">News load nahi hui. Refresh News Feed dabayein.</div><div id="newsFeed" class="news-feed"></div><h3>Research Notes / News Summary</h3><textarea id="newsNotes" rows="5" placeholder="News ka source, date aur short summary yahan likhein..."></textarea><button class="secondary" onclick="saveNewsNotes()">Save Notes on This Device</button><div id="newsNoteStatus" class="status">Notes isi browser ke local storage mein save honge.</div></section>
-<section class="panel" id="m4"><h2>4. Risk Management Calculator</h2><p>Yeh educational position-risk calculation hai, trade recommendation nahi.</p><div class="grid"><div><label>Account Value</label><input id="riskCapital" type="number" min="0" step="any" value="10000" oninput="calcRisk()"></div><div><label>Risk % (calculation only)</label><input id="riskPercent" type="number" min="0" max="100" step="0.1" value="1" oninput="calcRisk()"></div><div><label>Entry Price</label><input id="riskEntry" type="number" min="0" step="any" value="2000" oninput="calcRisk()"></div><div><label>Stop Price</label><input id="riskStop" type="number" min="0" step="any" value="1990" oninput="calcRisk()"></div></div><div class="grid"><div class="metric-card"><p>Amount at Risk</p><div class="metric" id="riskAmount">—</div></div><div class="metric-card"><p>Price Distance</p><div class="metric" id="riskDistance">—</div></div><div class="metric-card"><p>Illustrative Units</p><div class="metric" id="riskUnits">—</div></div></div><div id="riskMessage" class="status">Values enter karein. Fees, contract size, leverage aur broker rules included nahi hain.</div></section>
-<section class="panel" id="m5"><h2>5. Strategy Backtesting</h2><p>Loaded historical candles par existing research engine se pattern strategy tests chalayein.</p><button id="scanBtn" onclick="scanPatterns()">Run Historical Backtest</button><div id="scanResult" class="status">Backtest not run.</div><div id="patternTable" class="tablebox"></div><div class="notice">Backtest result historical simulation hai; future performance ya profit ka proof nahi.</div></section>
-<section class="panel" id="m6"><h2>6. AI Data & Pattern Analysis</h2><p>Research engine ke pattern results, in-sample / out-of-sample evidence aur sample-size checks.</p><button id="researchBtn" onclick="runResearch()">Run AI Research Analysis</button><div id="researchResult" class="status">Research not run.</div><div class="grid"><div class="metric-card"><p>Tested Setups</p><div class="metric" id="testedSetups">0</div></div><div class="metric-card"><p>Qualified Setups</p><div class="metric" id="qualifiedSetups">0</div></div><div class="metric-card"><p>In-Sample Tests</p><div class="metric" id="inSampleTests">0</div></div><div class="metric-card"><p>Out-of-Sample Tests</p><div class="metric" id="outSampleTests">0</div></div></div><div id="qualitySummary" class="status">Run research to see evidence summary.</div><div class="grid"><div class="metric-card"><p>OOS Evidence</p><div class="metric" id="qlOos">—</div></div><div class="metric-card"><p>OOS Accuracy</p><div class="metric" id="qlAccuracy">—</div></div><div class="metric-card"><p>Qualified Setups</p><div class="metric" id="qlQualified">—</div></div><div class="metric-card"><p>Evidence Status</p><div class="metric" id="qlStatus">Waiting</div></div></div><h3>Evidence Checks</h3><div id="qualityChecks" class="status">No checks yet.</div><h3>Research Notes</h3><div id="researchNotes" class="small"></div><h3>Top BUY-side Historical Patterns</h3><div id="buyTop"></div><h3>Top SELL-side Historical Patterns</h3><div id="sellTop"></div><h3>All Tested Patterns</h3><div id="allSetups" class="tablebox"></div></section>
-<section class="panel" id="m7"><h2>7. Paper Trading Simulation</h2><p>Virtual records only. No broker connection or real orders.</p><h3>Create a Paper Record</h3><div class="grid"><div><label>Symbol</label><input id="paperSymbol" value="XAU/USD"></div><div><label>Side</label><select id="paperSide"><option>BUY</option><option>SELL</option></select></div><div><label>Entry</label><input id="paperEntry" type="number" min="0" step="any"></div><div><label>Stop Loss</label><input id="paperStop" type="number" min="0" step="any"></div><div><label>Target</label><input id="paperTarget" type="number" min="0" step="any"></div><div><label>Quantity (simulation)</label><input id="paperQty" type="number" min="0.000001" step="any" value="1"></div></div><label>Notes</label><input id="paperNotes" maxlength="500" placeholder="Optional notes"><button onclick="createPaperTrade()">Save Paper Record</button><div id="paperCreateStatus" class="status">No record submitted.</div><div class="actions"><button class="secondary" onclick="loadPaperTrades()">Refresh Records</button><button class="secondary" onclick="downloadPaperCSV()">Download Paper CSV</button></div><div class="grid"><div class="metric-card"><p>Total Records</p><div class="metric" id="ptTotal">0</div></div><div class="metric-card"><p>Wins</p><div class="metric good" id="ptWins">0</div></div><div class="metric-card"><p>Losses</p><div class="metric bad" id="ptLosses">0</div></div><div class="metric-card"><p>Open Records</p><div class="metric" id="ptOpen">0</div></div><div class="metric-card"><p>Win Rate</p><div class="metric" id="ptWinRate">0%</div></div><div class="metric-card"><p>Simulated P/L</p><div class="metric" id="ptPnl">0</div></div></div><div id="paperStatus" class="status">Records not loaded.</div><div id="paperTable" class="tablebox"></div></section>
-<section class="panel" id="m8"><h2>8. Performance Monitoring & Reports</h2><p>Paper-record statistics aur historical research report ko monitor karein.</p><div class="actions"><button class="secondary" onclick="loadPaperTrades()">Refresh Performance</button><button class="secondary" onclick="getReport()">View Research Report</button><button class="secondary" onclick="downloadReport('csv')">Download Research CSV</button><button class="secondary" onclick="downloadReport('pdf')">Download Research PDF</button></div><pre id="reportOutput" class="status">Research report yahan dikhegi.</pre><div class="notice">Win rate akela profitability nahi batata. Costs, average win/loss, drawdown aur adequate sample size bhi zaroori hain.</div><p class="warn">Educational research and simulation only. Past performance future results ki guarantee nahi. News headlines GDELT public source se aati hain; risk calculator simplified hai; paper trading real broker execution nahi karta.</p></section>
-</main><footer>AI HUNTER LAB v6.0 · Exactly 8 modules · Research & Simulation Only</footer>
+<section class="panel" id="m2"><h2>2. Technical Analysis & Market Chart</h2><p>TradingView chart. Indicators chart controls se add kiye ja sakte hain.</p><div class="grid"><div><label>Chart Symbol</label><input id="tvSymbol" value="OANDA:XAUUSD"></div><div><label>Timeframe</label><select id="tvInterval"><option value="5">5 Minutes</option><option value="15">15 Minutes</option><option value="60" selected>1 Hour</option><option value="240">4 Hours</option><option value="D">1 Day</option><option value="W">1 Week</option></select></div></div><button onclick="loadTradingView()">Load Chart</button><iframe id="tvChart" class="chart" title="TradingView chart" src="https://www.tradingview.com/widgetembed/?symbol=OANDA%3AXAUUSD&interval=60&theme=dark&style=1&timezone=Etc%2FUTC&withdateranges=1&allow_symbol_change=1&locale=en" allowfullscreen></iframe></section>
+
+<section class="panel" id="m3"><h2>3. News & Fundamental Research</h2><p>Gold, central banks, inflation and economic headlines. Headlines are informational, not forecasts.</p><div class="notice">Source: GDELT public news database · Last 7 days.</div><button id="newsBtn" onclick="loadNews()">Refresh News Feed</button><div id="newsStatus" class="status">News not loaded.</div><div id="newsFeed"></div><h3>Research Notes</h3><textarea id="newsNotes" placeholder="Source, date and short summary..."></textarea><button class="secondary" onclick="saveNewsNotes()">Save Notes on This Device</button><div id="newsNoteStatus" class="status">Notes browser storage mein save honge.</div></section>
+
+<section class="panel" id="m4"><h2>4. Risk Management Calculator</h2><p>Educational arithmetic only. Not a position recommendation.</p><div class="grid"><div><label>Account Value</label><input id="riskCapital" type="number" value="10000" min="0" oninput="calcRisk()"></div><div><label>Risk % (illustrative)</label><input id="riskPercent" type="number" value="1" min="0" max="100" step=".1" oninput="calcRisk()"></div><div><label>Entry Price</label><input id="riskEntry" type="number" value="2000" min="0" oninput="calcRisk()"></div><div><label>Stop Price</label><input id="riskStop" type="number" value="1990" min="0" oninput="calcRisk()"></div></div><div class="metrics"><div class="metric-card"><p>Illustrative amount</p><div class="metric" id="riskAmount">—</div></div><div class="metric-card"><p>Price distance</p><div class="metric" id="riskDistance">—</div></div><div class="metric-card"><p>Mathematical units</p><div class="metric" id="riskUnits">—</div></div></div><div id="riskMessage" class="status">Simplified estimate. Contract size, fees, spread and leverage excluded.</div></section>
+
+<section class="panel" id="m5"><h2>5. Strategy Backtesting</h2><p>Backend historical research engine ko run karein.</p><button id="scanBtn" onclick="scanPatterns()">Run Historical Backtest</button><div id="scanResult" class="status">Backtest not run.</div><div id="patternTable"></div><div class="notice">Historical simulation future performance ka proof nahi hai.</div></section>
+
+<section class="panel" id="m6"><h2>6. AI Data & Pattern Analysis</h2><p>Historical patterns, in-sample/out-of-sample results and sample-size review.</p><button id="researchBtn" onclick="runResearch()">Run AI Research Analysis</button><div id="researchResult" class="status">Research not run.</div><div class="metrics"><div class="metric-card"><p>Patterns tested</p><div class="metric" id="testedSetups">0</div></div><div class="metric-card"><p>Qualified labels*</p><div class="metric" id="qualifiedSetups">0</div></div><div class="metric-card"><p>In-sample trades</p><div class="metric" id="inSampleTests">0</div></div><div class="metric-card"><p>OOS trades</p><div class="metric" id="outSampleTests">0</div></div></div><div id="qualitySummary" class="status">Run research to see results.</div><div class="metrics"><div class="metric-card"><p>OOS Evidence</p><div class="metric" id="qlOos">—</div></div><div class="metric-card"><p>OOS Accuracy</p><div class="metric" id="qlAccuracy">—</div></div><div class="metric-card"><p>Qualified labels</p><div class="metric" id="qlQualified">—</div></div><div class="metric-card"><p>Evidence Status</p><div class="metric" id="qlStatus">Waiting</div></div></div><h3>Evidence Checks</h3><div id="qualityChecks" class="status">No checks yet.</div><h3>Top BUY-side Historical Patterns</h3><div id="buyTop"></div><h3>Top SELL-side Historical Patterns</h3><div id="sellTop"></div><h3>All Tested Patterns</h3><div id="allSetups"></div><p class="small">*Backend ka “qualified” label configured historical criteria par aadharit hai; ise profitable strategy ya future signal na samjhein.</p></section>
+
+<section class="panel" id="m7"><h2>7. Paper Trading Simulation</h2><p>Virtual records only. No broker connection or real orders.</p><div class="grid"><div><label>Symbol</label><input id="paperSymbol" value="XAU/USD"></div><div><label>Side</label><select id="paperSide"><option>BUY</option><option>SELL</option></select></div><div><label>Entry</label><input id="paperEntry" type="number" min="0" step="any"></div><div><label>Stop Loss</label><input id="paperStop" type="number" min="0" step="any"></div><div><label>Target</label><input id="paperTarget" type="number" min="0" step="any"></div><div><label>Quantity (simulation)</label><input id="paperQty" type="number" min="0.000001" step="any" value="1"></div></div><label>Notes</label><input id="paperNotes" maxlength="500"><button onclick="createPaperTrade()">Save Paper Record</button><div id="paperCreateStatus" class="status">No record submitted.</div><div class="actions"><button class="secondary" onclick="loadPaperTrades()">Refresh Records</button><button class="secondary" onclick="downloadPaperCSV()">Download Paper CSV</button></div><div class="metrics"><div class="metric-card"><p>Total Records</p><div class="metric" id="ptTotal">0</div></div><div class="metric-card"><p>Wins</p><div class="metric" id="ptWins">0</div></div><div class="metric-card"><p>Losses</p><div class="metric" id="ptLosses">0</div></div><div class="metric-card"><p>Open</p><div class="metric" id="ptOpen">0</div></div><div class="metric-card"><p>Win Rate</p><div class="metric" id="ptWinRate">0%</div></div><div class="metric-card"><p>Simulated P/L</p><div class="metric" id="ptPnl">0</div></div></div><div id="paperStatus" class="status">Records not loaded.</div><div id="paperTable"></div></section>
+
+<section class="panel" id="m8"><h2>8. Performance Monitoring & Reports</h2><p>Historical research report and paper-record summary.</p><div class="actions"><button class="secondary" onclick="loadPaperTrades()">Refresh Performance</button><button class="secondary" onclick="getReport()">View Research Report</button><button class="secondary" onclick="downloadReport('csv')">Download Research CSV</button><button class="secondary" onclick="downloadReport('pdf')">Download Research PDF</button></div><pre id="reportOutput" class="status">Research report yahan dikhegi.</pre><div class="notice">Win rate alone profitability nahi batata. Costs, average win/loss, drawdown and adequate sample size bhi important hain.</div><p class="warn">Educational research and simulation only. Past results future outcomes ki guarantee nahi.</p></section>
+</main><footer>AI HUNTER LAB v6.2 · Exactly 8 modules · Research & Simulation Only</footer>
 <script>
 const $=id=>document.getElementById(id);
-const MAX_CANDLES=5000,MIN_CANDLES=60;
-async function api(path,options={}){
- const r=await fetch(path,options),raw=await r.text();let d;
- try{d=JSON.parse(raw)}catch{d=raw}
- if(!r.ok)throw new Error((d&&d.detail)||raw||`HTTP ${r.status}`);
- return d;
-}
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function api(path,options={}){const r=await fetch(path,options);const raw=await r.text();let d;try{d=JSON.parse(raw)}catch{d=raw}if(!r.ok)throw new Error((d&&d.detail)||raw||`HTTP ${r.status}`);return d}
 function show(id,v){$(id).textContent=typeof v==='string'?v:JSON.stringify(v,null,2)}
-function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function table(rows){
- if(!Array.isArray(rows)||!rows.length)return '<p>No historical records found.</p>';
- const cols=[...new Set(rows.flatMap(r=>Object.keys(r||{})))];
- return `<div class="tablebox"><table><thead><tr>${cols.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${cols.map(c=>`<td>${esc(typeof r[c]==='object'?JSON.stringify(r[c]):r[c])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
-}
-function qualityObject(d){
- if(!d||typeof d!=='object')return null;
- return d.data_quality||d.quality||d.report||d;
-}
-function renderQuality(d){
- const q=qualityObject(d);
- if(!q||!Object.keys(q).length){show('qualityResult','Backend ne abhi data quality details return nahi ki.');return}
- $('qualityResult').textContent=JSON.stringify(q,null,2);
-}
-function loadTradingView(){
- const s=$('tvSymbol').value.trim();if(!s)return alert('Symbol enter karein.');
- const p=new URLSearchParams({symbol:s,interval:$('tvInterval').value,theme:'dark',style:'1',timezone:'Etc/UTC',withdateranges:'1',allow_symbol_change:'1',locale:'en'});
- $('tvChart').src='https://www.tradingview.com/widgetembed/?'+p.toString();
-}
-function formatNewsDate(value){
- if(!value || value==='Date not supplied') return 'Date not supplied';
- const m=String(value).match(/^(\d{4})(\d{2})(\d{2})T?(\d{2})?(\d{2})?(\d{2})?/);
- if(!m) return esc(value);
- return `${m[1]}-${m[2]}-${m[3]} ${m[4]||'00'}:${m[5]||'00'} UTC`;
-}
-async function loadNews(){
- const btn=$('newsLoadBtn');
- if(btn) btn.disabled=true;
- show('newsStatus','Public news provider se headlines load ho rahi hain...');
- $('newsFeed').innerHTML='';
- try{
-  const d=await api('/api/news');
-  const rows=Array.isArray(d.headlines)?d.headlines:[];
-  show('newsStatus',`${d.status}. ${d.count||0} headlines · Source: ${d.provider} · Range: ${d.timespan}`);
-  if(!rows.length){$('newsFeed').innerHTML='<div class="status">Is waqt matching headlines nahi mili. Thodi der baad dobara try karein.</div>';return;}
-  $('newsFeed').innerHTML=rows.map(x=>{
-   const title=esc(x.title),source=esc(x.source),published=esc(formatNewsDate(x.published)),tone=esc(x.tone);
-   const link=x.url && /^https?:\/\//i.test(x.url)?`<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">Original source kholein</a>`:'<span class="small">Original link unavailable</span>';
-   return `<article class="news-item"><h3>${title}</h3><div class="news-meta">${source} · ${published}</div><span class="news-tone">${tone}</span><div class="news-meta">${link}</div></article>`;
-  }).join('');
-  $('newsFeed').insertAdjacentHTML('beforeend',`<div class="small">${esc(d.tone_method)}<br>${esc(d.notice)}</div>`);
- }catch(e){show('newsStatus','News feed error: '+e.message);$('newsFeed').innerHTML='<div class="notice">News provider ne request limit ki hai ya abhi unavailable hai. Thodi der baad sirf ek baar refresh karein; baar-baar button na dabayein.</div>';}
- finally{if(btn)btn.disabled=false;}
-}
-function saveNewsNotes(){
- const value=$('newsNotes').value;
- try{localStorage.setItem('ai_hunter_news_notes',value);show('newsNoteStatus','Notes is device ke browser mein save ho gaye.');}
- catch(e){show('newsNoteStatus','Browser storage unavailable. Notes ko copy karke safe jagah rakhein.');}
-}
-function restoreNewsNotes(){
- try{$('newsNotes').value=localStorage.getItem('ai_hunter_news_notes')||'';}catch(e){}
-}
-
-async function checkStatus(){
- try{
-  const d=await api('/api/status');
-  $('status').innerHTML=`<span class="good">Backend Connected</span><br>Backend Version: ${esc(d.version)}<br>Data Loaded: ${d.data_loaded?'Yes':'No'}<br>Candles: ${esc(d.data_candles)}<br>Research Available: ${d.research_available?'Yes':'No'}<br>Paper Trading: ${d.paper_trading_available?'Available':'Unavailable'}<br>Mode: ${esc(d.paper_trading_mode||'Not specified')}<br>Broker Connected: ${d.broker_connected?'Yes':'No'}<pre>${esc(JSON.stringify(d.data_info||{},null,2))}</pre>`;
-  if(d.data_quality)renderQuality(d.data_quality);
-  else if(d.data_loaded){try{renderQuality(await api('/api/data-quality'))}catch(e){show('qualityResult','Data quality endpoint: '+e.message)}}
-  else show('qualityResult','Abhi historical data load nahi hua hai.');
- }catch(e){$('status').innerHTML=`<span class="bad">Backend Error:</span> ${esc(e.message)}`}
-}
-async function loadPaperTrades(){
- show('paperStatus','Loading...');
- try{
-  const d=await api('/api/paper-trades');
-  $('ptTotal').textContent=d.total_trades??0;$('ptWins').textContent=d.wins??0;$('ptLosses').textContent=d.losses??0;$('ptOpen').textContent=d.open_trades??0;
-  $('ptWinRate').textContent=(d.win_rate_percent??0)+'%';$('ptPnl').textContent=d.simulated_total_pnl??0;
-  $('paperTable').innerHTML=table(d.trades||d.records||[]);show('paperStatus','Records loaded. Simulation only.');
- }catch(e){show('paperStatus','Error: '+e.message)}
-}
-function downloadPaperCSV(){location.href='/api/paper-trades.csv'}
-function getHistoryDays(){return {'1day':1,'1month':30,'6months':180,'1year':365,'5years':1825,'10years':3650}[$('history').value]||30}
-function getTimeframeHours(){return {'5min':5/60,'15min':.25,'1h':1,'4h':4,'1day':24,'1week':168,'1month':720}[$('timeframe').value]||24}
-function getHistoryPlan(){
- const h=getTimeframeHours(),requested=Math.ceil(getHistoryDays()*24/h),outputsize=Math.min(requested,MAX_CANDLES);
- return {requested,outputsize,belowMinimum:outputsize<MIN_CANDLES,capped:requested>MAX_CANDLES,estimatedDays:Math.floor(outputsize*h/24)};
-}
-function updateEstimate(){
- const p=getHistoryPlan();
- $('estimate').textContent=`Requested candles: ${p.requested}. API request: ${p.outputsize}. Approximate coverage at selected timeframe: ${p.estimatedDays} days.${p.capped?' Request 5000 candles par capped hai; selected full history nahi mil sakti.':''}${p.belowMinimum?' Is selection se 60 se kam candles ban rahe hain; history ya timeframe badlein.':''}`;
-}
-function dateWarning(d){
- if(!d?.end)return '';
- const t=new Date(d.end).getTime();
- return Number.isFinite(t)&&t>Date.now()+300000?' Warning: ending date future mein hai; timestamp verify karein.':'';
-}
-async function refreshQuality(){
- try{const q=await api('/api/data-quality');renderQuality(q)}
- catch(e){show('qualityResult','Data quality report load nahi hui: '+e.message)}
-}
-async function searchSymbols(){
- const s=$('symbol').value.trim();if(!s)return show('symbolResults','Enter symbol.');
- show('symbolResults','Searching...');
- try{show('symbolResults',await api('/api/market/search?symbol='+encodeURIComponent(s)))}
- catch(e){show('symbolResults','Error: '+e.message)}
-}
-async function loadMarket(){
- const symbol=$('symbol').value.trim();if(!symbol)return show('loadResult','Enter symbol.');
- const p=getHistoryPlan();if(p.belowMinimum)return show('loadResult','At least 60 candles required. History ya timeframe badlein.');
- $('loadBtn').disabled=true;show('loadResult','Loading historical data...');
- try{
-  const d=await api('/api/market/load',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({symbol,interval:$('timeframe').value,outputsize:p.outputsize})});
-  show('loadResult',{result:d,requested_candles:p.requested,requested_from_api:p.outputsize,warning:dateWarning(d)});
-  if(d.data_quality||d.quality)renderQuality(d);else await refreshQuality();
-  await checkStatus();
- }catch(e){show('loadResult','Load error: '+e.message)}
- finally{$('loadBtn').disabled=false}
-}
-async function uploadCSV(){
- const f=$('csvFile').files[0];if(!f)return show('uploadResult','Select CSV first.');
- const fd=new FormData();fd.append('file',f);$('uploadBtn').disabled=true;show('uploadResult','Uploading...');
- try{const d=await api('/api/upload',{method:'POST',body:fd});show('uploadResult',d);if(d.data_quality||d.quality)renderQuality(d);else await refreshQuality();await checkStatus()}
- catch(e){show('uploadResult','Upload error: '+e.message)}
- finally{$('uploadBtn').disabled=false}
-}
-function renderQualityLab(d, all){
- const tested=all.reduce((n,x)=>n+Number(x.trades_tested||0),0);
- const oos=all.reduce((n,x)=>n+Number(x.out_of_sample?.trades_tested||0),0);
- const oosWins=all.reduce((n,x)=>n+Number(x.out_of_sample?.wins||0),0);
- const oosLosses=all.reduce((n,x)=>n+Number(x.out_of_sample?.losses||0),0);
- const accuracy=oos ? (100*oosWins/oos) : null;
- const qualified=all.filter(x=>x.qualified===true).length;
- const dataQuality=d.data_quality?.status||'Not checked';
- const enoughOos=oos>=Number(d.minimum_oos_trades||10);
- const enoughTotal=tested>=Number(d.minimum_trades||20);
- const qualityReady=qualified>0 && enoughOos && enoughTotal;
- $('qlOos').textContent=String(oos);
- $('qlAccuracy').textContent=accuracy===null?'N/A':accuracy.toFixed(1)+'%';
- $('qlQualified').textContent=String(qualified);
- $('qlStatus').textContent=qualityReady?'Criteria met':'Evidence low';
- $('qualitySummary').textContent=`${tested} total historical tests aur ${oos} out-of-sample tests mile. OOS wins: ${oosWins}, losses: ${oosLosses}. Data quality: ${dataQuality}. Yeh summary sirf diye gaye historical sample ko describe karti hai.`;
- const checks=[
-  `Total sample: ${tested} / ${Number(d.minimum_trades||20)} minimum tests — ${enoughTotal?'count threshold met':'more observations needed'}`,
-  `Out-of-sample sample: ${oos} / ${Number(d.minimum_oos_trades||10)} minimum tests — ${enoughOos?'count threshold met':'more OOS observations needed'}`,
-  `Qualified setups: ${qualified} — ${qualified?'at least one setup passed configured criteria':'no setup passed configured criteria'}`,
-  `Data structure: ${dataQuality} — this does not validate strategy performance`,
-  `Cost sensitivity: not included in this model; spread, fees and slippage can change outcomes`
- ];
- $('qualityChecks').innerHTML=checks.map(x=>`<p>${esc(x)}</p>`).join('');
-}
-function renderResearch(d){
- const all=d.all_setups||[];
- renderQualityLab(d,all);
- $('buyTop').innerHTML=table(d.buy_top5||[]);
- $('sellTop').innerHTML=table(d.sell_top5||[]);
- $('allSetups').innerHTML=table(all);
+function rowsTable(rows){if(!Array.isArray(rows)||!rows.length)return '<div class="status">No pattern rows returned by backend.</div>';const cols=[...new Set(rows.flatMap(x=>Object.keys(x||{})))];return `<div class="tablebox"><table><thead><tr>${cols.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${rows.map(x=>`<tr>${cols.map(c=>`<td>${esc(typeof x[c]==='object'?JSON.stringify(x[c]):x[c])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`}
+function getPatterns(d){if(Array.isArray(d?.patterns))return d.patterns;if(Array.isArray(d?.all_setups))return d.all_setups;if(Array.isArray(d?.results))return d.results;if(Array.isArray(d?.report?.patterns))return d.report.patterns;return []}
+function getSideStats(x,side){const s=x?.[side]||x?.[side+'_sample']||{};return s}
+function statTrades(x){return Number(x?.trades_tested??x?.trades??0)}
+function renderResearch(d,ranker=null){
+ const all=getPatterns(d);
+ const overall=d.overall||{},ins=d.in_sample||{},oos=d.out_of_sample||{};
+ const buy=ranker?.buy_top5||ranker?.buyTop5||d.buy_top5||all.filter(x=>String(x.side||x.direction||'').toUpperCase().includes('BUY')).slice(0,5);
+ const sell=ranker?.sell_top5||ranker?.sellTop5||d.sell_top5||all.filter(x=>String(x.side||x.direction||'').toUpperCase().includes('SELL')).slice(0,5);
  $('testedSetups').textContent=all.length;
  $('qualifiedSetups').textContent=all.filter(x=>x.qualified===true).length;
- $('inSampleTests').textContent=all.reduce((n,x)=>n+Number(x.in_sample?.trades_tested||0),0);
- $('outSampleTests').textContent=all.reduce((n,x)=>n+Number(x.out_of_sample?.trades_tested||0),0);
- $('researchNotes').innerHTML=(d.research_notes||[]).map(n=>`<p>${esc(n)}</p>`).join('');
+ $('inSampleTests').textContent=statTrades(ins)||all.reduce((n,x)=>n+statTrades(x.in_sample),0);
+ $('outSampleTests').textContent=statTrades(oos)||all.reduce((n,x)=>n+statTrades(x.out_of_sample),0);
+ const totalOos=statTrades(oos)||all.reduce((n,x)=>n+statTrades(x.out_of_sample),0);
+ const wins=Number(oos.wins??all.reduce((n,x)=>n+Number(x.out_of_sample?.wins||0),0));
+ const losses=Number(oos.losses??all.reduce((n,x)=>n+Number(x.out_of_sample?.losses||0),0));
+ const acc=oos.accuracy_percent??oos.accuracy??(totalOos?100*wins/totalOos:null);
+ $('qlOos').textContent=String(totalOos);
+ $('qlAccuracy').textContent=acc==null?'N/A':Number(acc).toFixed(2)+'%';
+ $('qlQualified').textContent=String(all.filter(x=>x.qualified===true).length);
+ $('qlStatus').textContent=totalOos?'Historical sample available':'No OOS sample';
+ $('qualitySummary').textContent=`Backend report: ${overall.trades??'—'} overall trades; ${overall.accuracy_percent??overall.accuracy??'—'} accuracy; average R ${overall.average_r??'—'}. In-sample: ${ins.trades??'—'} trades. Out-of-sample: ${oos.trades??'—'} trades, ${oos.wins??'—'} wins, ${oos.losses??'—'} losses.`;
+ $('qualityChecks').innerHTML=[
+ `Pattern rows received: ${all.length}`,
+ `Overall sample trades: ${overall.trades??'not supplied'}`,
+ `Out-of-sample trades: ${oos.trades??totalOos}`,
+ `Walk-forward folds: ${Array.isArray(d.walk_forward)?d.walk_forward.length:'not supplied'}`,
+ 'Transaction costs, spread and slippage may not be included.',
+ 'A backend qualified label is not proof of profitability.'
+ ].map(x=>`<p>${esc(x)}</p>`).join('');
+ $('buyTop').innerHTML=rowsTable(buy);
+ $('sellTop').innerHTML=rowsTable(sell);
+ $('allSetups').innerHTML=rowsTable(all);
+ show('researchResult',{status:d.status||'Historical research report loaded',version:d.version||'Backend report',data_points:d.data_points??d.data_candles,overall,in_sample:ins,out_of_sample:oos,pattern_rows:all.length,warning:'Historical simulation only; not a live signal or recommendation.'});
  show('reportOutput',d);
- const c=d.criteria||{};
- show('researchResult',{
-  status:'Historical research completed',
-  version:d.version||'5.2.0',
-  candles:d.data_candles,
-  start:d.data_start,
-  end:d.data_end,
-  minimum_trades:d.minimum_trades??c.minimum_trades,
-  minimum_accuracy:d.minimum_accuracy??c.minimum_accuracy,
-  minimum_oos_trades:d.minimum_oos_trades??c.minimum_oos_trades,
-  minimum_oos_accuracy:d.minimum_oos_accuracy??c.minimum_oos_accuracy,
-  risk_reward:d.risk_reward_assumption||c.risk_reward||'1:4.0',
-  holding_horizon_candles:d.holding_horizon_candles??10,
-  qualified_setups:all.filter(x=>x.qualified===true).length,
-  warning:'Historical simulation only. Not a live signal or recommendation.'
- });
 }
-async function scanPatterns(){
- $('scanBtn').disabled=true;show('scanResult','Scanning...');
- try{const d=await api('/api/scan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({})});show('scanResult',{status:'Historical scan completed',candles:d.data_candles,setups:(d.all_setups||[]).length,qualified:(d.all_setups||[]).filter(x=>x.qualified===true).length});renderResearch(d);await checkStatus()}
- catch(e){show('scanResult','Scan error: '+e.message)}
- finally{$('scanBtn').disabled=false}
-}
-async function runResearch(){
- $('researchBtn').disabled=true;show('researchResult','Research running...');
- try{const d=await api('/api/research');renderResearch(d);await checkStatus()}
- catch(e){show('researchResult','Research error: '+e.message)}
- finally{$('researchBtn').disabled=false}
-}
-async function getReport(){try{show('reportOutput',await api('/api/report'))}catch(e){show('reportOutput','Report error: '+e.message)}}
-function downloadReport(kind){
- const a=document.createElement('a');a.href='/api/report.'+kind;a.download='ai_hunter_research.'+kind;document.body.appendChild(a);a.click();a.remove();
-}
-updateEstimate();checkStatus();loadPaperTrades();
-
-function calcRisk(){const c=Number($('riskCapital').value),p=Number($('riskPercent').value),e=Number($('riskEntry').value),s=Number($('riskStop').value);const valid=[c,p,e,s].every(Number.isFinite)&&c>0&&p>=0&&p<=100&&e>0&&s>0&&e!==s;if(!valid){$('riskAmount').textContent='—';$('riskDistance').textContent='—';$('riskUnits').textContent='—';show('riskMessage','Valid positive values enter karein; risk percentage 0–100 ke beech ho.');return}const amount=c*p/100,dist=Math.abs(e-s),units=amount/dist;$('riskAmount').textContent=amount.toFixed(2);$('riskDistance').textContent=dist.toFixed(5);$('riskUnits').textContent=units.toFixed(5);show('riskMessage','Simplified estimate only. Contract size, tick value, fees, spread, slippage and leverage are not included.');}
-function saveNewsNotes(){const v=$('newsNotes').value;try{localStorage.setItem('ai_hunter_news_notes',v);show('newsNoteStatus','Notes is device ke browser mein save ho gaye.')}catch(e){show('newsNoteStatus','Browser storage unavailable. Notes ko copy karke safe jagah rakhein.')}}
-async function createPaperTrade(){const payload={symbol:$('paperSymbol').value.trim(),side:$('paperSide').value,entry:Number($('paperEntry').value),stop_loss:Number($('paperStop').value),target:Number($('paperTarget').value),quantity:Number($('paperQty').value),notes:$('paperNotes').value};show('paperCreateStatus','Saving simulation record...');try{const d=await api('/api/paper-trades',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});show('paperCreateStatus',d);await loadPaperTrades()}catch(e){show('paperCreateStatus','Error: '+e.message)}}
-calcRisk();
-window.addEventListener('load',()=>{restoreNewsNotes();});
+async function loadTradingView(){const s=$('tvSymbol').value.trim();if(!s)return;const p=new URLSearchParams({symbol:s,interval:$('tvInterval').value,theme:'dark',style:'1',timezone:'Etc/UTC',withdateranges:'1',allow_symbol_change:'1',locale:'en'});$('tvChart').src='https://www.tradingview.com/widgetembed/?'+p}
+async function checkStatus(){try{const d=await api('/api/status');$('status').innerHTML=`<span class="good">Backend Connected</span><br>App: ${esc(d.app||'AI HUNTER LAB')}<br>Version: ${esc(d.version||'unknown')}<br>Mode: ${esc(d.mode||'Historical research / simulation')}<br>Data loaded: ${d.data_loaded?'Yes':'No'}<br>Data points: ${esc(d.data_points??'Not supplied')}<br>Timestamp: ${esc(d.timestamp||'Not supplied')}<br><span class="small">Paper-trading API and broker connection are checked separately; missing status fields are not treated as unavailable.</span>`;if(d.data_loaded){try{const q=await api('/api/data-quality');show('qualityResult',q)}catch(e){show('qualityResult','Quality endpoint: '+e.message)}}else show('qualityResult','Historical data not loaded yet.')}catch(e){$('status').innerHTML=`<span class="bad">Backend error:</span> ${esc(e.message)}`}}
+function getHistoryDays(){return {'1month':30,'6months':180,'1year':365,'5years':1825,'10years':3650}[$('history').value]||365}
+function getTfHours(){return {'5min':1/12,'15min':.25,'1h':1,'4h':4,'1day':24,'1week':168,'1month':720}[$('timeframe').value]||24}
+function updateEstimate(){const n=Math.ceil(getHistoryDays()*24/getTfHours()),out=Math.min(n,5000);$('estimate').textContent=`Approx requested candles: ${n}; API request capped at ${out}. Backend may apply its own provider limits.`}
+async function searchSymbols(){const s=$('symbol').value.trim();show('symbolResults','Searching...');try{show('symbolResults',await api('/api/market/search?symbol='+encodeURIComponent(s)))}catch(e){show('symbolResults','Search error: '+e.message)}}
+async function loadMarket(){const b=$('loadBtn');b.disabled=true;show('loadResult','Loading market data...');try{const outputsize=Math.min(5000,Math.ceil(getHistoryDays()*24/getTfHours()));const d=await api('/api/market/load',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({symbol:$('symbol').value.trim(),interval:$('timeframe').value,outputsize})});show('loadResult',d);await checkStatus()}catch(e){show('loadResult','Load error: '+e.message)}finally{b.disabled=false}}
+async function uploadCSV(){const f=$('csvFile').files[0];if(!f){show('uploadResult','Please select a CSV file.');return}const fd=new FormData();fd.append('file',f);$('uploadBtn').disabled=true;try{const d=await api('/api/upload',{method:'POST',body:fd});show('uploadResult',d);await checkStatus()}catch(e){show('uploadResult','Upload error: '+e.message)}finally{$('uploadBtn').disabled=false}}
+async function scanPatterns(){const b=$('scanBtn');b.disabled=true;show('scanResult','Running historical scan...');try{const d=await api('/api/scan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({})});let rank=null;try{rank=await api('/api/ranker')}catch(e){}renderResearch(d,rank);show('scanResult',{status:'Historical scan completed',pattern_rows:getPatterns(d).length,report_keys:Object.keys(d||{})})}catch(e){show('scanResult','Scan error: '+e.message)}finally{b.disabled=false}}
+async function runResearch(){const b=$('researchBtn');b.disabled=true;show('researchResult','Loading research report...');try{const d=await api('/api/research');let rank=null;try{rank=await api('/api/ranker')}catch(e){}renderResearch(d,rank)}catch(e){show('researchResult','Research error: '+e.message)}finally{b.disabled=false}}
+async function loadNews(){const b=$('newsBtn');b.disabled=true;show('newsStatus','Loading public headlines...');$('newsFeed').innerHTML='';try{const d=await api('/api/news'),a=Array.isArray(d.headlines)?d.headlines:[];show('newsStatus',`${d.status||'News loaded'} · ${d.count??a.length} headlines · ${d.provider||'Public news'}`);$('newsFeed').innerHTML=a.length?a.map(x=>`<article class="news-item"><b>${esc(x.title)}</b><p>${esc(x.source||'Source not supplied')} · ${esc(x.published||'Date not supplied')}</p><p>${esc(x.tone||'')}</p>${x.url&&/^https?:\/\//i.test(x.url)?`<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">Open original source</a>`:''}</article>`).join(''):'<div class="status">No matching headlines available right now. Try later.</div>'}catch(e){show('newsStatus','News temporarily unavailable: '+e.message)}finally{b.disabled=false}}
+function saveNewsNotes(){try{localStorage.setItem('ai_hunter_news_notes',$('newsNotes').value);show('newsNoteStatus','Notes saved in this browser.')}catch(e){show('newsNoteStatus','Browser storage unavailable.')}}
+function restoreNotes(){try{$('newsNotes').value=localStorage.getItem('ai_hunter_news_notes')||''}catch(e){}}
+function calcRisk(){const c=Number($('riskCapital').value),p=Number($('riskPercent').value),e=Number($('riskEntry').value),s=Number($('riskStop').value);if(!(c>0&&p>=0&&p<=100&&e>0&&s>0&&e!==s)){['riskAmount','riskDistance','riskUnits'].forEach(id=>$(id).textContent='—');show('riskMessage','Enter valid positive values.');return}const a=c*p/100,dist=Math.abs(e-s);$('riskAmount').textContent=a.toFixed(2);$('riskDistance').textContent=dist.toFixed(5);$('riskUnits').textContent=(a/dist).toFixed(5);show('riskMessage','Simplified arithmetic only; actual contract specifications and costs are excluded.')}
+async function loadPaperTrades(){show('paperStatus','Loading paper records...');try{const d=await api('/api/paper-trades');const trades=d.trades||d.records||[];$('ptTotal').textContent=d.total_trades??trades.length;$('ptWins').textContent=d.wins??0;$('ptLosses').textContent=d.losses??0;$('ptOpen').textContent=d.open_trades??0;$('ptWinRate').textContent=(d.win_rate_percent??0)+'%';$('ptPnl').textContent=d.simulated_total_pnl??0;$('paperTable').innerHTML=rowsTable(trades);show('paperStatus','Paper records loaded. Simulation only.')}catch(e){show('paperStatus','Paper records endpoint error: '+e.message+' — backend route/schema verify karna hoga.')}}
+async function createPaperTrade(){const payload={symbol:$('paperSymbol').value.trim(),side:$('paperSide').value,entry:Number($('paperEntry').value),stop_loss:Number($('paperStop').value),target:Number($('paperTarget').value),quantity:Number($('paperQty').value),notes:$('paperNotes').value};show('paperCreateStatus','Saving paper record...');try{const d=await api('/api/paper-trades',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});show('paperCreateStatus',d);await loadPaperTrades()}catch(e){show('paperCreateStatus','Save error: '+e.message)}}
+function downloadPaperCSV(){location.href='/api/paper-trades.csv'}
+async function getReport(){try{const d=await api('/api/report');show('reportOutput',d)}catch(e){show('reportOutput','Report error: '+e.message)}}
+function downloadReport(kind){const a=document.createElement('a');a.href='/api/report.'+kind;a.download='ai_hunter_research.'+kind;document.body.appendChild(a);a.click();a.remove()}
+$('timeframe').addEventListener('change',updateEstimate);$('history').addEventListener('change',updateEstimate);
+updateEstimate();calcRisk();restoreNotes();checkStatus();loadPaperTrades();
 </script></body></html>
