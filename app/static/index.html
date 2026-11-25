@@ -137,7 +137,7 @@ async function loadNews(){
    return `<article class="news-item"><h3>${title}</h3><div class="news-meta">${source} · ${published}</div><span class="news-tone">${tone}</span><div class="news-meta">${link}</div></article>`;
   }).join('');
   $('newsFeed').insertAdjacentHTML('beforeend',`<div class="small">${esc(d.tone_method)}<br>${esc(d.notice)}</div>`);
- }catch(e){show('newsStatus','News feed error: '+e.message);$('newsFeed').innerHTML='<div class="notice">Provider abhi response nahi de raha. Backend deployment aur internet access check karein.</div>';}
+ }catch(e){show('newsStatus','News feed error: '+e.message);$('newsFeed').innerHTML='<div class="notice">News provider ne request limit ki hai ya abhi unavailable hai. Thodi der baad sirf ek baar refresh karein; baar-baar button na dabayein.</div>';}
  finally{if(btn)btn.disabled=false;}
 }
 function saveNewsNotes(){
@@ -288,5 +288,5 @@ function calcRisk(){const c=Number($('riskCapital').value),p=Number($('riskPerce
 function saveNewsNotes(){const v=$('newsNotes').value;try{localStorage.setItem('ai_hunter_news_notes',v);show('newsNoteStatus','Notes is device ke browser mein save ho gaye.')}catch(e){show('newsNoteStatus','Browser storage unavailable. Notes ko copy karke safe jagah rakhein.')}}
 async function createPaperTrade(){const payload={symbol:$('paperSymbol').value.trim(),side:$('paperSide').value,entry:Number($('paperEntry').value),stop_loss:Number($('paperStop').value),target:Number($('paperTarget').value),quantity:Number($('paperQty').value),notes:$('paperNotes').value};show('paperCreateStatus','Saving simulation record...');try{const d=await api('/api/paper-trades',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});show('paperCreateStatus',d);await loadPaperTrades()}catch(e){show('paperCreateStatus','Error: '+e.message)}}
 calcRisk();
-window.addEventListener('load',()=>{restoreNewsNotes();loadNews();});
+window.addEventListener('load',()=>{restoreNewsNotes();});
 </script></body></html>
