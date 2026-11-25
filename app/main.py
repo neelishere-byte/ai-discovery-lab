@@ -1,5 +1,5 @@
 """
-AI HUNTER LAB v6.3.0
+AI HUNTER LAB v6.4.0
 Educational market-research workspace.
 Historical research and paper simulation only.
 No broker execution or live trading signals.
@@ -23,7 +23,7 @@ from fastapi.responses import HTMLResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-APP_VERSION = "6.3.0"
+APP_VERSION = "6.4.0"
 app = FastAPI(title="AI HUNTER LAB", version=APP_VERSION)
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -495,6 +495,117 @@ def run_research(frame: pd.DataFrame) -> dict[str, Any]:
     }
 
 
+# ---------------- v6.4 Evidence Quality Upgrade ----------------
+def _rank_patterns(patterns: list[dict[str, Any]], side: str) -> list[dict[str, Any]]:
+    """Return only OOS-qualified patterns; empty lists are valid outcomes."""
+    expected_side = "LONG" if str(side).upper() == "BUY" else "SHORT"
+    eligible = []
+    for item in patterns:
+        if item.get("side") != expected_side:
+            continue
+        oos = item.get("out_of_sample") or {}
+        if (
+            int(oos.get("trades", 0)) >= MIN_OOS_TRADES
+            and bool(oos.get("qualified"))
+            and float(oos.get("average_r", 0) or 0) > MIN_AVERAGE_R
+        ):
+            eligible.append(item)
+    return sorted(
+        eligible,
+        key=lambda x: (
+            float(x.get("out_of_sample", {}).get("average_r", 0) or 0),
+            int(x.get("out_of_sample", {}).get("trades", 0)),
+            float(x.get("out_of_sample", {}).get("accuracy", 0) or 0),
+        ),
+        reverse=True,
+    )[:5]
+
+
+_run_research_v63 = run_research
+
+def run_research(frame: pd.DataFrame) -> dict[str, Any]:
+    result = _run_research_v63(frame)
+    patterns = result.get("patterns", [])
+    for item in patterns:
+        oos = item.get("out_of_sample") or {}
+        n = int(oos.get("trades", 0))
+        if n < MIN_OOS_TRADES:
+            item["evidence_status"] = "INSUFFICIENT_OOS_SAMPLE"
+            item["evidence_reason"] = f"OOS sample {n}; minimum required {MIN_OOS_TRADES}."
+        elif bool(oos.get("qualified")):
+            item["evidence_status"] = "OOS_SCREEN_PASSED"
+            item["evidence_reason"] = "Configured OOS screening thresholds met; not proof of future performance."
+        else:
+            item["evidence_status"] = "OOS_SCREEN_NOT_PASSED"
+            checks = oos.get("qualification_checks") or {}
+            failed = [k for k, v in checks.items() if k.endswith("_met") and not v]
+            item["evidence_reason"] = "Failed checks: " + (", ".join(failed) if failed else "net average R / qualification criteria")
+
+    folds = result.get("walk_forward", [])
+    fold_qualified = sum(bool(f.get("qualified")) for f in folds)
+    fold_positive = sum(float(f.get("average_r", 0) or 0) > 0 for f in folds if int(f.get("trades", 0)) > 0)
+    fold_negative = sum(float(f.get("average_r", 0) or 0) < 0 for f in folds if int(f.get("trades", 0)) > 0)
+    usable_folds = sum(int(f.get("trades", 0)) > 0 for f in folds)
+    if usable_folds == 0:
+        wf_status = "INSUFFICIENT_FOLD_DATA"
+    elif fold_qualified >= 2 and fold_negative == 0:
+        wf_status = "MORE_CONSISTENT"
+    elif fold_negative >= 2:
+        wf_status = "UNSTABLE"
+    else:
+        wf_status = "MIXED"
+
+    qualified_patterns = [p for p in patterns if p.get("evidence_status") == "OOS_SCREEN_PASSED"]
+    costs_configured = TRANSACTION_COST_R > 0
+    quality = DATA_QUALITY or _inspect_raw_data(_normalize_ohlc(frame))
+    result["buy_top5"] = _rank_patterns(patterns, "BUY")
+    result["sell_top5"] = _rank_patterns(patterns, "SELL")
+    result["evidence_review"] = {
+        **(result.get("evidence_review") or {}),
+        "pattern_rows": len(patterns),
+        "oos_qualified_pattern_count": len(qualified_patterns),
+        "oos_minimum_trades_required": MIN_OOS_TRADES,
+        "oos_minimum_accuracy_required": MIN_OOS_ACCURACY,
+        "qualification_basis": "OOS sample size + OOS accuracy threshold + positive net average R",
+        "overall_status": "OOS_SCREEN_PASSED" if qualified_patterns else "INSUFFICIENT_EVIDENCE",
+        "note": "Screening status only. It does not establish profitability or predict future results.",
+    }
+    result["walk_forward_review"] = {
+        "status": wf_status,
+        "folds_total": len(folds),
+        "folds_with_trades": usable_folds,
+        "qualified_folds": fold_qualified,
+        "positive_average_r_folds": fold_positive,
+        "negative_average_r_folds": fold_negative,
+        "note": "Fold-to-fold variation is a stability warning; small fold samples are uncertain.",
+    }
+    result["cost_model"] = {
+        **(result.get("cost_model") or {}),
+        "transaction_cost_r_per_event": TRANSACTION_COST_R,
+        "status": "CONFIGURED_ABSTRACT_R_COST" if costs_configured else "NOT_CONFIGURED",
+        "broker_costs_included": False,
+        "note": "Abstract R deduction only. Broker-specific spread, commission, financing and slippage are not modeled.",
+    }
+    result["data_quality_review"] = {
+        **quality,
+        "gap_interpretation": "Gap estimate compares timestamps with the median observed interval. For daily market data, weekends and market holidays can contribute; verify expected trading sessions before treating gaps as missing candles.",
+        "status_meaning": "GOOD here means basic row-count screening only; it does not certify complete market coverage.",
+    }
+    result["research_status"] = (
+        "OOS_SCREEN_PASSED" if qualified_patterns else "INSUFFICIENT_EVIDENCE"
+    )
+    result["version"] = APP_VERSION
+    result["limitations"] = list(result.get("limitations") or []) + [
+        "Research status is a configurable historical screening label, not a live signal or profitability claim.",
+        "Walk-forward folds can disagree; review each fold rather than relying on a single aggregate.",
+        "A gap estimate based on median timestamp spacing may count expected weekends or market closures.",
+        "No broker-specific spread, commission, financing or slippage model is included."
+    ]
+    return result
+
+# ---------------- end v6.4 upgrade ----------------
+
+
 async def _fetch_news() -> dict[str, Any]:
     global NEWS_CACHE, NEWS_CACHE_TIME, NEWS_RETRY_AFTER
     now = time.time()
@@ -521,7 +632,7 @@ async def _fetch_news() -> dict[str, Any]:
         }
         try:
             async with httpx.AsyncClient(
-                timeout=12, headers={"User-Agent": "AI-HUNTER-LAB/6.3"}
+                timeout=12, headers={"User-Agent": "AI-HUNTER-LAB/6.4"}
             ) as client:
                 response = await client.get(
                     "https://api.gdeltproject.org/api/v2/doc/doc", params=params
@@ -607,7 +718,10 @@ async def api_status():
         "status": "online", "app": "AI HUNTER LAB", "version": APP_VERSION,
         "mode": "SIMULATION ONLY", "data_loaded": DATA is not None,
         "data_points": int(len(DATA)) if DATA is not None else 0,
-        "timestamp": _now_iso()
+        "timestamp": _now_iso(),
+        "research_available": bool(REPORT),
+        "research_status": REPORT.get("research_status", "NOT_RUN") if REPORT else "NOT_RUN",
+        "data_quality_status": DATA_QUALITY.get("status", "NO_DATA") if DATA_QUALITY else "NO_DATA"
     }
 
 
