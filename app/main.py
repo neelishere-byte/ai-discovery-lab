@@ -1,3 +1,5 @@
+import asyncio
+import time
 import os
 import io
 import csv
@@ -38,7 +40,15 @@ WALK_FORWARD_FOLDS = 3
 
 TWELVE_DATA_KEY = os.getenv("TWELVE_DATA_API_KEY", "").strip()
 TWELVE_DATA_URL = "https://api.twelvedata.com"
+# News feed cache and rate-limit protection
+NEWS_CACHE = None
+NEWS_CACHE_TIME = 0
+NEWS_RETRY_AFTER = 0
+NEWS_LOCK = asyncio.Lock()
 
+NEWS_CACHE_TTL = 600
+NEWS_STALE_TTL = 86400
+NEWS_ERROR_COOLDOWN = 60
 
 class LoadRequest(BaseModel):
     symbol: str = "XAU/USD"
@@ -620,48 +630,175 @@ async def market_load(req: LoadRequest):
 
 @app.get("/api/news")
 async def news_feed(query: str = "gold OR XAUUSD OR \"Federal Reserve\" OR inflation"):
-    """Recent public news headlines. Tone is a transparent keyword heuristic, not an AI forecast."""
+    global NEWS_CACHE, NEWS_CACHE_TIME, NEWS_RETRY_AFTER
+
     clean_query = (query or "").strip()[:180]
     if not clean_query:
         clean_query = "gold OR XAUUSD OR \"Federal Reserve\" OR inflation"
-    params = {
-        "query": clean_query,
-        "mode": "ArtList",
-        "format": "json",
-        "maxrecords": 20,
-        "timespan": "7d",
-        "sort": "HybridRel",
-    }
-    try:
-        async with httpx.AsyncClient(timeout=25, follow_redirects=True) as client:
-            response = await client.get(
-                "https://api.gdeltproject.org/api/v2/doc/doc", params=params
-            )
-            response.raise_for_status()
-            payload = response.json()
-    except (httpx.HTTPError, ValueError) as exc:
-        raise HTTPException(502, f"News provider request failed: {exc}")
 
-    articles = payload.get("articles", []) if isinstance(payload, dict) else []
-    positive_words = {"rise", "rises", "rising", "gain", "gains", "surge", "surges", "record high", "eases", "easing", "cuts", "cut"}
-    negative_words = {"fall", "falls", "falling", "drop", "drops", "decline", "declines", "slump", "slumps", "crisis", "war", "sanction", "sanctions", "inflation surge"}
-    headlines = []
-    for item in articles[:20]:
-        title = str(item.get("title") or "").strip()
-        if not title:
-            continue
-        low = title.lower()
-        pos = sum(1 for word in positive_words if word in low)
-        neg = sum(1 for word in negative_words if word in low)
-        tone = "Positive wording" if pos > neg else "Negative wording" if neg > pos else "Neutral / mixed wording"
-        headlines.append({
-            "title": title[:500],
-            "url": str(item.get("url") or ""),
-            "source": str(item.get("domain") or item.get("sourcecountry") or "Unknown source"),
-            "published": str(item.get("seendate") or "Date not supplied"),
-            "language": str(item.get("language") or ""),
-            "tone": tone,
-        })
+    now = time.time()
+
+    def unavailable(reason):
+        if NEWS_CACHE and NEWS_CACHE.get("query") == clean_query:
+            if now - NEWS_CACHE_TIME <= NEWS_STALE_TTL:
+                result = dict(NEWS_CACHE)
+                result["status"] = "Showing cached news"
+                result["cache"] = "STALE"
+                result["provider_error"] = reason
+                return result
+
+        return {
+            "status": "News temporarily unavailable",
+            "provider": "GDELT public news database",
+            "query": clean_query,
+            "timespan": "Last 7 days",
+            "fetched_at": datetime.now(timezone.utc).isoformat(),
+            "count": 0,
+            "headlines": [],
+            "cache": "EMPTY",
+            "provider_error": reason,
+            "notice": "News provider temporarily unavailable. Other modules remain available."
+        }
+
+    if (NEWS_CACHE
+            and NEWS_CACHE.get("query") == clean_query
+            and now - NEWS_CACHE_TIME < NEWS_CACHE_TTL):
+        result = dict(NEWS_CACHE)
+        result["cache"] = "FRESH"
+        return result
+
+    if now < NEWS_RETRY_AFTER:
+        return unavailable("Provider cooldown active")
+
+    async with NEWS_LOCK:
+        now = time.time()
+
+        if (NEWS_CACHE
+                and NEWS_CACHE.get("query") == clean_query
+                and now - NEWS_CACHE_TIME < NEWS_CACHE_TTL):
+            result = dict(NEWS_CACHE)
+            result["cache"] = "FRESH"
+            return result
+
+        if now < NEWS_RETRY_AFTER:
+            return unavailable("Provider cooldown active")
+
+        params = {
+            "query": clean_query,
+            "mode": "ArtList",
+            "format": "json",
+            "maxrecords": 10,
+            "timespan": "7d",
+            "sort": "HybridRel"
+        }
+
+        try:
+            async with httpx.AsyncClient(
+                timeout=12,
+                follow_redirects=True
+            ) as client:
+
+                response = await client.get(
+                    "https://api.gdeltproject.org/api/v2/doc/doc",
+                    params=params
+                )
+
+                if response.status_code == 429:
+                    retry = response.headers.get("Retry-After", "300")
+                    try:
+                        delay = min(max(int(retry), 60), 900)
+                    except ValueError:
+                        delay = 300
+
+                    NEWS_RETRY_AFTER = time.time() + delay
+                    return unavailable("GDELT rate limit: HTTP 429")
+
+                response.raise_for_status()
+                payload = response.json()
+
+            if not isinstance(payload, dict):
+                raise ValueError("Invalid news response")
+
+            articles = payload.get("articles", [])
+
+            positive_words = {
+                "rise", "rises", "rising", "gain", "gains",
+                "surge", "surges", "eases", "easing", "cuts", "cut"
+            }
+
+            negative_words = {
+                "fall", "falls", "falling", "drop", "drops",
+                "decline", "declines", "slump", "slumps",
+                "crisis", "war", "sanction", "sanctions"
+            }
+
+            headlines = []
+
+            for item in articles[:10]:
+                title = str(item.get("title") or "").strip()
+
+                if not title:
+                    continue
+
+                low = title.lower()
+                pos = sum(word in low for word in positive_words)
+                neg = sum(word in low for word in negative_words)
+
+                tone = (
+                    "Positive wording" if pos > neg else
+                    "Negative wording" if neg > pos else
+                    "Neutral / mixed wording"
+                )
+
+                headlines.append({
+                    "title": title[:500],
+                    "url": str(item.get("url") or ""),
+                    "source": str(
+                        item.get("domain")
+                        or item.get("sourcecountry")
+                        or "Unknown source"
+                    ),
+                    "published": str(
+                        item.get("seendate") or "Date not supplied"
+                    ),
+                    "language": str(item.get("language") or ""),
+                    "tone": tone
+                })
+
+            result = {
+                "status": (
+                    "News loaded" if headlines
+                    else "No matching headlines returned"
+                ),
+                "provider": "GDELT public news database",
+                "query": clean_query,
+                "timespan": "Last 7 days",
+                "fetched_at": datetime.now(timezone.utc).isoformat(),
+                "count": len(headlines),
+                "tone_method": (
+                    "Experimental keyword check of headline wording only; "
+                    "not AI, not market sentiment, and not a forecast."
+                ),
+                "headlines": headlines,
+                "cache": "FRESH",
+                "notice": (
+                    "Headlines may be incomplete or duplicated. "
+                    "Verify original sources."
+                )
+            }
+
+            NEWS_CACHE = result
+            NEWS_CACHE_TIME = time.time()
+            NEWS_RETRY_AFTER = 0
+
+            return result
+
+        except (httpx.HTTPError, ValueError) as exc:
+            NEWS_RETRY_AFTER = time.time() + NEWS_ERROR_COOLDOWN
+            return unavailable(
+                f"News provider request failed: {str(exc)[:250]}"
+            )
+
     return {
         "status": "News loaded" if headlines else "No matching headlines returned",
         "provider": "GDELT public news database",
