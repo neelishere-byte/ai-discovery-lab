@@ -714,7 +714,15 @@ async def news_feed(query: str = "gold OR XAUUSD OR \"Federal Reserve\" OR infla
                     return unavailable("GDELT rate limit: HTTP 429")
 
                 response.raise_for_status()
-                payload = response.json()
+                if not response.text.strip():
+    raise ValueError("GDELT returned an empty response")
+
+try:
+    payload = response.json()
+except ValueError:
+    raise ValueError(
+        f"GDELT returned invalid JSON: {response.text[:200]}"
+    )
 
             if not isinstance(payload, dict):
                 raise ValueError("Invalid news response")
