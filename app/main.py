@@ -715,7 +715,7 @@ async def news_feed(query: str = "gold OR XAUUSD OR \"Federal Reserve\" OR infla
 
                 response.raise_for_status()
                 if not response.text.strip():
-    raise ValueError("GDELT returned an empty response")
+                    raise ValueError("GDELT returned an empty response")
 
 try:
     payload = response.json()
