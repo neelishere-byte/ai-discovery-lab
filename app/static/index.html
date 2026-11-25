@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AI HUNTER LAB v6.5</title>
+<title>AI HUNTER LAB v6.6</title>
 <style>
 :root{color-scheme:dark;--bg:#080d18;--panel:#101a2b;--panel2:#142238;--line:#263752;--text:#edf4ff;--muted:#9aabc4;--accent:#65b8ff;--good:#62d6a3;--warn:#ffd27a}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui,Arial}header{padding:20px 16px;background:#0d1728;border-bottom:1px solid var(--line)}h1{margin:0;font-size:24px}header p{color:var(--muted);margin:6px 0 0}.wrap{max-width:1100px;margin:auto;padding:14px}.status{padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel);margin-bottom:14px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:15px;margin-bottom:12px}.card h2{font-size:18px;margin:0 0 12px}.muted{color:var(--muted)}label{display:block;color:var(--muted);font-size:13px;margin:9px 0 5px}input,select,textarea{width:100%;padding:11px;border-radius:8px;border:1px solid var(--line);background:#091321;color:var(--text)}button,.btn{border:0;border-radius:9px;padding:11px 14px;background:#1d6095;color:white;font-weight:650;margin:8px 6px 0 0;cursor:pointer}button.secondary{background:#293a52}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#091321;padding:12px;border-radius:9px;color:#d9e8ff;max-height:420px;overflow:auto}.pill{display:inline-block;padding:4px 8px;border-radius:20px;background:#20344d;color:#bcdcff;font-size:12px}.module{scroll-margin-top:12px}.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1;min-width:130px}.notice{border-left:3px solid var(--warn);padding:8px 11px;background:#211d17;color:#f6dfb7;border-radius:5px;margin:10px 0}a{color:var(--accent)}.nav{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.nav a{padding:7px 9px;background:var(--panel2);border-radius:8px;text-decoration:none;font-size:13px}
 </style></head><body>
-<header><div class="wrap"><h1>⌁ AI HUNTER LAB v6.5</h1><p>Eight-module evidence-quality research workspace · <b>SIMULATION ONLY</b></p></div></header>
+<header><div class="wrap"><h1>⌁ AI HUNTER LAB v6.6</h1><p>Eight-module evidence-quality research workspace · <b>SIMULATION ONLY</b></p></div></header>
 <main class="wrap">
 <div class="status"><b id="conn">Checking backend…</b><div class="muted" id="statusDetail">No live orders or broker connection.</div></div>
 <nav class="nav"><a href="#m1">1 Market</a><a href="#m2">2 Chart</a><a href="#m3">3 News</a><a href="#m4">4 Risk</a><a href="#m5">5 Backtest</a><a href="#m6">6 AI Research</a><a href="#m7">7 Paper Simulation</a><a href="#m8">8 Reports</a></nav>
@@ -30,7 +30,7 @@
 
 <section class="card module" id="m5"><h2>5 · Strategy Backtesting</h2><p class="muted">Historical rule-based simulation. No future prediction.</p><button onclick="runScan()">Run historical backtest</button><pre id="backtestOut">Load data, then run backtest.</pre></section>
 
-<section class="card module" id="m6"><h2>6 · AI Data & Pattern Analysis</h2><button onclick="loadResearch()">Run / view research report</button><pre id="researchOut">Research report not generated.</pre></section>
+<section class="card module" id="m6"><h2>6 · AI Data & Pattern Analysis</h2><p class="muted">Top 10 historical candidates · out-of-sample evidence · SIMULATION ONLY</p><button onclick="loadResearch()">Run / view research report</button><button onclick="loadTop10()">Show Top 10 candidates</button><pre id="top10Out">Load data and run the historical research to rank candidates.</pre><pre id="researchOut">Research report not generated.</pre></section>
 
 <section class="card module" id="m7"><h2>7 · Paper Trading Simulation</h2><p class="muted">Virtual records only. No broker connection or real orders.</p>
 <div class="row"><div><label>Symbol</label><input id="pSymbol" value="XAU/USD"></div><div><label>Side</label><select id="pSide"><option>BUY</option><option>SELL</option></select></div><div><label>Entry price</label><input id="pEntry" type="number" step=".01"></div></div>
@@ -52,6 +52,7 @@ function calcRisk(){let a=Number(account.value),p=Number(riskPct.value),s=Number
 async function saveCosts(){try{let body={spread_cost_r:Number(spreadCost.value),commission_cost_r:Number(commissionCost.value),slippage_cost_r:Number(slippageCost.value)};let d=await api('/api/settings/costs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});show('costOut',d);show('backtestOut','Costs saved. Run the historical backtest again to apply them.')}catch(e){show('costOut','Save error: '+e.message)}}
 async function runScan(){try{let d=await api('/api/scan',{method:'POST'});show('backtestOut',d)}catch(e){show('backtestOut','Backtest error: '+e.message)}}
 async function loadResearch(){try{show('researchOut',await api('/api/research'))}catch(e){show('researchOut',e.message)}}
+async function loadTop10(){try{let d=await api('/api/ranker');show('top10Out',d)}catch(e){show('top10Out','Ranking error: '+e.message)}}
 async function addPaper(){try{let body={symbol:pSymbol.value,side:pSide.value,entry:Number(pEntry.value),stop:pStop.value?Number(pStop.value):null,target:pTarget.value?Number(pTarget.value):null,quantity:Number(pQty.value),notes:pNotes.value};show('paperOut',await api('/api/paper-trades',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}));loadPaper()}catch(e){show('paperOut','Error: '+e.message)}}
 async function loadPaper(){try{show('paperOut',await api('/api/paper-trades'))}catch(e){show('paperOut',e.message)}}
 async function loadReport(){try{show('reportOut',await api('/api/report'))}catch(e){show('reportOut',e.message)}}
