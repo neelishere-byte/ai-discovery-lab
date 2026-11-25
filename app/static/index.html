@@ -16,7 +16,18 @@
 <section class="card" id="m8"><h2>8 · Research Reports</h2><button onclick="loadReport()">Generate Report</button><a class="btn" href="/api/report.csv">Download CSV</a><a class="btn" href="/api/report.pdf">Download PDF</a><pre id="reportOut">Report not generated.</pre></section>
 <div class="notice">Important: educational historical research only. Not financial advice, not a forecast, and not a live trading system. No amount of capital can guarantee profit. Historical results may not repeat; data quality, spread, fees, slippage, and market conditions matter.</div></main>
 <script>
-async function api(url,opts={}){const r=await fetch(url,opts);let d;try{d=await r.json()}catch(e){d={error:await r.text()}}if(!r.ok)throw new Error(d.detail||d.error||r.statusText);return d}
+async function api(url,opts={}) {
+  const r = await fetch(url,opts);
+  const body = await r.text();
+  let d;
+  try {
+    d = body ? JSON.parse(body) : {};
+  } catch(e) {
+    d = {error: body || r.statusText};
+  }
+  if (!r.ok) throw new Error(d.detail || d.error || r.statusText);
+  return d;
+}if(!r.ok)throw new Error(d.detail||d.error||r.statusText);return d}
 function show(id,d){document.getElementById(id).textContent=typeof d==='string'?d:JSON.stringify(d,null,2)}
 async function refreshStatus(){try{let d=await api('/api/status');document.getElementById('conn').textContent='Backend Connected · v'+d.backend_version;document.getElementById('statusDetail').textContent=d.mode+' · '+(d.data_loaded?d.data_rows+' candles loaded':'No market data loaded')}catch(e){document.getElementById('conn').textContent='Backend connection error';show('statusDetail',e.message)}}
 async function loadMarket(){try{show('marketOut',await api('/api/market/load',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({symbol:symbol.value,interval:interval.value,outputsize:Number(history.value)})}));refreshStatus()}catch(e){show('marketOut','Error: '+e.message)}}
