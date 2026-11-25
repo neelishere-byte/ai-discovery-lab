@@ -26,7 +26,7 @@ APP_VERSION = "6.2.0"
 app = FastAPI(title="AI HUNTER LAB", version=APP_VERSION)
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-STATIC_DIR = os.path.join(os.path.dirname(BASE_DIR), "static")
+STATIC_DIR = os.path.join(os.path.join(BASE_DIR), "static")
 DB_PATH = os.getenv("PAPER_DB_PATH", os.path.join(BASE_DIR, "paper_trades.db"))
 TWELVE_DATA_API_KEY = os.getenv("TWELVE_DATA_API_KEY", "").strip()
 TWELVE_DATA_URL = "https://api.twelvedata.com"
