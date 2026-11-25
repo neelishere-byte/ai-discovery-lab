@@ -890,6 +890,151 @@ async def news_feed(query: str = "gold OR XAUUSD OR \"Federal Reserve\" OR infla
 
                 title = str(item.get("title") or "").strip()
 
+
+
+@app.get("/api/news")
+async def news_feed(query: str = 'gold OR XAUUSD OR "Federal Reserve" OR inflation'):
+    global NEWS_CACHE, NEWS_CACHE_TIME, NEWS_RETRY_AFTER
+
+    clean_query = (query or "").strip()[:180]
+    if not clean_query:
+        clean_query = 'gold OR XAUUSD OR "Federal Reserve" OR inflation'
+
+    def unavailable(reason):
+        current_time = time.time()
+
+        if NEWS_CACHE and NEWS_CACHE.get("query") == clean_query:
+            if current_time - NEWS_CACHE_TIME <= NEWS_STALE_TTL:
+                result = dict(NEWS_CACHE)
+                result["status"] = "Showing cached news"
+                result["cache"] = "STALE"
+                result["provider_error"] = reason
+                return result
+
+        return {
+            "status": "News temporarily unavailable",
+            "provider": "GDELT public news database",
+            "query": clean_query,
+            "timespan": "Last 7 days",
+            "fetched_at": datetime.now(timezone.utc).isoformat(),
+            "count": 0,
+            "headlines": [],
+            "cache": "EMPTY",
+            "provider_error": reason,
+            "notice": "News provider temporarily unavailable. Other modules remain available."
+        }
+
+    now = time.time()
+
+    # Return fresh cache when available
+    if (
+        NEWS_CACHE
+        and NEWS_CACHE.get("query") == clean_query
+        and now - NEWS_CACHE_TIME < NEWS_CACHE_TTL
+    ):
+        result = dict(NEWS_CACHE)
+        result["cache"] = "FRESH"
+        return result
+
+    if now < NEWS_RETRY_AFTER:
+        return unavailable("Provider cooldown active. Please wait before retrying.")
+
+    async with NEWS_LOCK:
+        now = time.time()
+
+        # Check cache again after acquiring lock
+        if (
+            NEWS_CACHE
+            and NEWS_CACHE.get("query") == clean_query
+            and now - NEWS_CACHE_TIME < NEWS_CACHE_TTL
+        ):
+            result = dict(NEWS_CACHE)
+            result["cache"] = "FRESH"
+            return result
+
+        if now < NEWS_RETRY_AFTER:
+            return unavailable("Provider cooldown active. Please wait before retrying.")
+
+        params = {
+            "query": clean_query,
+            "mode": "ArtList",
+            "format": "json",
+            "maxrecords": 10,
+            "timespan": "7d",
+            "sort": "HybridRel"
+        }
+
+        try:
+            async with httpx.AsyncClient(
+                timeout=20,
+                follow_redirects=True
+            ) as client:
+                response = await client.get(
+                    "https://api.gdeltproject.org/api/v2/doc/doc",
+                    params=params
+                )
+
+            # Handle rate limiting separately
+            if response.status_code == 429:
+                retry = response.headers.get("Retry-After", "300")
+
+                try:
+                    delay = min(max(int(retry), 60), 900)
+                except (TypeError, ValueError):
+                    delay = 300
+
+                NEWS_RETRY_AFTER = time.time() + delay
+
+                return unavailable(
+                    f"GDELT rate limit: HTTP 429. Retry after approximately {delay} seconds."
+                )
+
+            # Show useful HTTP error details
+            if response.status_code >= 400:
+                NEWS_RETRY_AFTER = time.time() + NEWS_ERROR_COOLDOWN
+                body = response.text[:200].strip()
+
+                return unavailable(
+                    f"GDELT HTTP {response.status_code}: {body or 'No response details'}"
+                )
+
+            if not response.text.strip():
+                raise ValueError("GDELT returned an empty response.")
+
+            try:
+                payload = response.json()
+            except ValueError:
+                raise ValueError(
+                    "GDELT returned invalid JSON: " + response.text[:200]
+                )
+
+            if not isinstance(payload, dict):
+                raise ValueError("GDELT response is not a valid JSON object.")
+
+            articles = payload.get("articles", [])
+
+            if not isinstance(articles, list):
+                raise ValueError("GDELT articles field has an invalid format.")
+
+            positive_words = {
+                "rise", "rises", "rising", "gain", "gains",
+                "surge", "surges", "eases", "easing", "cuts", "cut"
+            }
+
+            negative_words = {
+                "fall", "falls", "falling", "drop", "drops",
+                "decline", "declines", "slump", "slumps",
+                "crisis", "war", "sanction", "sanctions"
+            }
+
+            headlines = []
+
+            for item in articles[:10]:
+                if not isinstance(item, dict):
+                    continue
+
+                title = str(item.get("title") or "").strip()
+
                 if not title:
                     continue
 
@@ -946,13 +1091,26 @@ async def news_feed(query: str = "gold OR XAUUSD OR \"Federal Reserve\" OR infla
 
             return result
 
-        except (httpx.HTTPError, ValueError) as exc:
+        except httpx.HTTPError as exc:
             NEWS_RETRY_AFTER = time.time() + NEWS_ERROR_COOLDOWN
 
             return unavailable(
-                f"News provider request failed: {str(exc)[:250]}"
+                f"Network error ({type(exc).__name__}): {str(exc) or repr(exc)}"
             )
 
+        except ValueError as exc:
+            NEWS_RETRY_AFTER = time.time() + NEWS_ERROR_COOLDOWN
+
+            return unavailable(
+                f"News response error: {str(exc)}"
+            )
+
+        except Exception as exc:
+            NEWS_RETRY_AFTER = time.time() + NEWS_ERROR_COOLDOWN
+
+            return unavailable(
+                f"Unexpected news error ({type(exc).__name__}): {str(exc) or repr(exc)}"
+            )
 
 @app.get("/api/data-quality")
 def data_quality():
