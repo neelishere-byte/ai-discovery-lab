@@ -8,7 +8,7 @@ from fastapi.responses import HTMLResponse, StreamingResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-APP_VERSION = "6.5.0"
+APP_VERSION = "6.6.0"
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 STATIC_DIR = os.path.join(BASE_DIR, "static")
 DB_PATH = os.environ.get("DATABASE_PATH", os.path.join(BASE_DIR, "ai_hunter_lab.db"))
@@ -133,38 +133,41 @@ def enrich(df):
     x["atr"]=tr.rolling(14).mean()
     return x
 
+
 def detect_events(df):
-    x=enrich(df)
-    events=[]
+    """Create non-repeating event entries; RSI fires only on threshold crossing."""
+    x = enrich(df)
+    events = []
     for i in range(50, len(x)-12):
         r=x.iloc[i]; p=x.iloc[i-1]
         found=[]
-        if pd.notna(r.ma20) and pd.notna(r.ma50):
+        if pd.notna(r.ma20) and pd.notna(r.ma50) and pd.notna(p.ma20) and pd.notna(p.ma50):
             if r.ma20 > r.ma50 and p.ma20 <= p.ma50: found.append(("MA20/MA50 Bullish","LONG"))
             if r.ma20 < r.ma50 and p.ma20 >= p.ma50: found.append(("MA20/MA50 Bearish","SHORT"))
-        if pd.notna(r.rsi):
-            if r.rsi < 30: found.append(("RSI Oversold","LONG"))
-            if r.rsi > 70: found.append(("RSI Overbought","SHORT"))
-        body=abs(r.close-r.open); rng=max(r.high-r.low, 1e-12)
+        if pd.notna(r.rsi) and pd.notna(p.rsi):
+            if r.rsi < 30 and p.rsi >= 30: found.append(("RSI Oversold Cross","LONG"))
+            if r.rsi > 70 and p.rsi <= 70: found.append(("RSI Overbought Cross","SHORT"))
+        body=abs(r.close-r.open); rng=max(r.high-r.low,1e-12)
         lower=min(r.open,r.close)-r.low
         upper=r.high-max(r.open,r.close)
         if lower > body*2 and upper < body*0.8: found.append(("Hammer","LONG"))
         if upper > body*2 and lower < body*0.8: found.append(("Shooting Star","SHORT"))
-        if r.close>r.open and p.close<p.open and r.close>=p.open and r.open<=p.close: found.append(("Bullish Engulfing","LONG"))
-        if r.close<r.open and p.close>p.open and r.open>=p.close and r.close<=p.open: found.append(("Bearish Engulfing","SHORT"))
-        for name,side in found: events.append({"index":i,"pattern":name,"side":side})
+        if r.close>r.open and p.close<p.open and r.close>=p.open and r.open<=p.close:
+            found.append(("Bullish Engulfing","LONG"))
+        if r.close<r.open and p.close>p.open and r.open>=p.close and r.close<=p.open:
+            found.append(("Bearish Engulfing","SHORT"))
+        for name,side in found:
+            events.append({"index":i,"pattern":name,"side":side})
     return events
 
 def test_event(df, event, costs):
     i=event["index"]; row=df.iloc[i]
     atr=row.atr if "atr" in row and pd.notna(row.atr) and row.atr>0 else row.close*0.005
-    risk=float(atr)
-    entry=float(row.close)
-    side=event["side"]
+    risk=float(atr); entry=float(row.close); side=event["side"]
     stop=entry-risk if side=="LONG" else entry+risk
     target=entry+4*risk if side=="LONG" else entry-4*risk
-    outcome=0.0; reason="HORIZON_EXIT"
-    for j in range(i+1, min(i+11,len(df))):
+    outcome=0.0; reason="TIMEOUT"
+    for j in range(i+1,min(i+11,len(df))):
         z=df.iloc[j]
         stop_hit=(z.low<=stop) if side=="LONG" else (z.high>=stop)
         target_hit=(z.high>=target) if side=="LONG" else (z.low<=target)
@@ -172,29 +175,35 @@ def test_event(df, event, costs):
             outcome=-1.0; reason="STOP_FIRST" if target_hit else "STOP"; break
         if target_hit:
             outcome=4.0; reason="TARGET"; break
-    gross=outcome
     cost=costs["total_cost_r"]
-    return {**event,"entry_index":i,"entry":entry,"gross_pnl_r":gross,"cost_r":cost,
-            "pnl_r":gross-cost,"result":reason}
+    return {**event,"entry_index":i,"entry":entry,"gross_pnl_r":outcome,
+            "cost_r":cost,"pnl_r":outcome-cost,"result":reason}
 
 def stats(rows):
     n=len(rows)
-    wins=sum(1 for x in rows if x["gross_pnl_r"]>0)
-    net=sum(x["pnl_r"] for x in rows)
-    gross=sum(x["gross_pnl_r"] for x in rows)
+    wins=sum(1 for x in rows if x["result"]=="TARGET")
+    losses=sum(1 for x in rows if x["result"] in ("STOP","STOP_FIRST"))
+    timeouts=sum(1 for x in rows if x["result"]=="TIMEOUT")
+    unresolved=sum(1 for x in rows if x["result"]=="UNRESOLVED")
+    resolved=wins+losses
+    net=sum(x["pnl_r"] for x in rows); gross=sum(x["gross_pnl_r"] for x in rows)
+    acc=100*wins/resolved if resolved else 0
     avg=net/n if n else 0
-    acc=100*wins/n if n else 0
-    # Wilson 95% interval for win rate
-    if n:
-        z=1.96; p=wins/n; den=1+z*z/n
-        center=(p+z*z/(2*n))/den
-        half=z*math.sqrt((p*(1-p)/n)+(z*z/(4*n*n)))/den
+    # Wilson interval uses only resolved stop/target outcomes, not timeouts.
+    if resolved:
+        z=1.96; p=wins/resolved; den=1+z*z/resolved
+        center=(p+z*z/(2*resolved))/den
+        half=z*math.sqrt((p*(1-p)/resolved)+(z*z/(4*resolved*resolved)))/den
         ci=[round(max(0,center-half)*100,2),round(min(1,center+half)*100,2)]
     else: ci=[0,0]
-    return {"trades":n,"wins":wins,"losses":n-wins,"accuracy_pct":round(acc,2),
-            "average_r":round(avg,3),"gross_total_r":round(gross,3),"net_total_r":round(net,3),
+    return {"events":n,"trades":resolved,"wins":wins,"losses":losses,
+            "timeouts":timeouts,"unresolved":unresolved,
+            "accuracy_pct":round(acc,2),"average_r":round(avg,3),
+            "gross_total_r":round(gross,3),"net_total_r":round(net,3),
             "average_cost_r":round(sum(x["cost_r"] for x in rows)/n,3) if n else 0,
-            "accuracy_95_ci_pct":ci}
+            "accuracy_95_ci_pct":ci,
+            "win_rate_denominator":"wins + losses; timeouts excluded"}
+
 
 def run_analysis():
     global REPORT
@@ -206,15 +215,52 @@ def run_analysis():
     n=len(DATA); split=int(n*.7)
     ins=[t for t in tested if t["index"]+10 < split]
     oos=[t for t in tested if t["index"] >= split and t["index"]+10 < n]
+    names=sorted(set(t["pattern"] for t in tested))
     patterns={}
-    for name in sorted(set(t["pattern"] for t in tested)):
+    for name in names:
         allp=[t for t in tested if t["pattern"]==name]
         ip=[t for t in ins if t["pattern"]==name]
         op=[t for t in oos if t["pattern"]==name]
-        patterns[name]={"overall":stats(allp),"in_sample":stats(ip),"out_of_sample":stats(op),
-                        "screen_passed":len(op)>=20 and stats(op)["accuracy_pct"]>=30 and stats(op)["average_r"]>0}
-    # Chronological evaluation: warm-up first 40%, then 3 sequential test blocks.
-    start=int(n*.4); edges=[start, start+(n-start)//3, start+2*(n-start)//3, n]
+        so=stats(op)
+        passed=(so["trades"]>=20 and so["average_r"]>0 and so["net_total_r"]>0)
+        patterns[name]={"overall":stats(allp),"in_sample":stats(ip),
+                        "out_of_sample":so,"screen_passed":passed}
+
+    # Ten transparent candidate variants; filters are evaluated only from the signal candle.
+    candidate_specs = [
+        ("MA crossover", "MA20/MA50 Bullish", "LONG", "All valid crossover events"),
+        ("MA crossover short", "MA20/MA50 Bearish", "SHORT", "All valid crossover events"),
+        ("RSI oversold reversal", "RSI Oversold Cross", "LONG", "RSI crosses upward from below 30"),
+        ("RSI overbought reversal", "RSI Overbought Cross", "SHORT", "RSI crosses downward from above 70"),
+        ("Hammer reversal", "Hammer", "LONG", "Hammer candle condition"),
+        ("Shooting-star reversal", "Shooting Star", "SHORT", "Shooting-star candle condition"),
+        ("Bullish engulfing", "Bullish Engulfing", "LONG", "Bullish engulfing candle"),
+        ("Bearish engulfing", "Bearish Engulfing", "SHORT", "Bearish engulfing candle"),
+        ("Trend-filtered hammer", "Hammer", "LONG", "Hammer with close above MA50"),
+        ("Trend-filtered shooting star", "Shooting Star", "SHORT", "Shooting star with close below MA50"),
+    ]
+    enriched= df
+    candidates=[]
+    for label,pattern,side,rule in candidate_specs:
+        base=[t for t in tested if t["pattern"]==pattern and t["side"]==side]
+        if label=="Trend-filtered hammer":
+            base=[t for t in base if pd.notna(enriched.iloc[t["index"]].ma50) and enriched.iloc[t["index"]].close>enriched.iloc[t["index"]].ma50]
+        elif label=="Trend-filtered shooting star":
+            base=[t for t in base if pd.notna(enriched.iloc[t["index"]].ma50) and enriched.iloc[t["index"]].close<enriched.iloc[t["index"]].ma50]
+        candidate_oos=[t for t in base if t["index"]>=split and t["index"]+10<n]
+        candidate_ins=[t for t in base if t["index"]+10<split]
+        so=stats(candidate_oos); si=stats(candidate_ins); sa=stats(base)
+        # Ranking is descriptive, not a claim of predictive quality.
+        qualified=(so["trades"]>=20 and so["net_total_r"]>0 and so["average_r"]>0)
+        candidates.append({"name":label,"rule":rule,"overall":sa,"in_sample":si,
+                           "out_of_sample":so,"qualified":qualified,
+                           "status":"RESEARCH_PASS" if qualified else "NOT_QUALIFIED"})
+    # Stable ranking: qualification first, then OOS net R, average R, and sample size.
+    candidates.sort(key=lambda x:(x["qualified"],x["out_of_sample"]["net_total_r"],
+                                  x["out_of_sample"]["average_r"],x["out_of_sample"]["trades"]),reverse=True)
+    for rank,item in enumerate(candidates,1): item["rank"]=rank
+
+    start=int(n*.4); edges=[start,start+(n-start)//3,start+2*(n-start)//3,n]
     folds=[]
     for k in range(3):
         lo,hi=edges[k],edges[k+1]
@@ -226,12 +272,19 @@ def run_analysis():
     REPORT={"version":APP_VERSION,"generated_at":datetime.now(timezone.utc).isoformat(),
             "data":{"rows":n,"start":str(DATA.timestamp.min()),"end":str(DATA.timestamp.max())},
             "overall":stats(tested),"in_sample":stats(ins),"out_of_sample":stats(oos),
-            "patterns":patterns,"walk_forward":{"method":"Chronological, full-history test blocks after 40% warm-up; fixed rule patterns, not machine-learning training.","folds":folds,"qualified_folds":sum(x["status"]=="REVIEW_ONLY" for x in folds)},
-            "cost_model":costs,"limitations":["Historical simulation only; not a forecast or recommendation.",
+            "patterns":patterns,"top_10_candidates":candidates[:10],
+            "ranking_method":"Qualification first; then OOS net R, average R, and resolved sample size. This ranks tested candidates only and does not imply future performance.",
+            "walk_forward":{"method":"Chronological, full-history test blocks after 40% warm-up; fixed rule patterns, not machine-learning training.",
+                            "folds":folds,"qualified_folds":sum(x["status"]=="REVIEW_ONLY" for x in folds)},
+            "cost_model":costs,
+            "limitations":["Historical simulation only; not a forecast, recommendation, or live signal.",
+            "Timeouts are reported separately and excluded from win-rate denominator; timeout P&L is 0R before costs.",
             "Costs are abstract user-entered R deductions, not broker-specific fee calculations.",
-            "No broker connection or live order execution.","OHLC bars cannot reveal intrabar sequence; stop is assumed first if both stop and target are touched.",
-            "Pattern events may overlap. Small samples have substantial uncertainty.",
-            "Chronological folds evaluate fixed rules; they do not represent model training or proof of future performance."]}
+            "No broker connection or live order execution.",
+            "OHLC bars cannot reveal intrabar sequence; stop is assumed first if both stop and target are touched.",
+            "Events can overlap across different pattern families; candidate comparisons are exploratory.",
+            "Only ten pre-defined rule candidates are tested; this is not an exhaustive search or machine-learning model.",
+            "A minimum of 20 resolved OOS events is required for a research pass; insufficient samples are not ranked as proven strategies."]}
     return REPORT
 
 @app.get("/", response_class=HTMLResponse)
@@ -320,10 +373,7 @@ def research():
 @app.get("/api/ranker")
 def ranker():
     if not REPORT: run_analysis()
-    rows=[]
-    for name,p in REPORT["patterns"].items():
-        rows.append({"pattern":name,**p["out_of_sample"],"screen_passed":p["screen_passed"]})
-    return {"patterns":sorted(rows,key=lambda x:x["average_r"],reverse=True)}
+    return {"ranking_method":REPORT.get("ranking_method"),"top_10":REPORT.get("top_10_candidates",[])}
 
 @app.get("/api/signals")
 def signals():
@@ -352,7 +402,7 @@ def report_pdf():
         from reportlab.lib.pagesizes import A4
         from reportlab.pdfgen import canvas
         b=io.BytesIO(); c=canvas.Canvas(b,pagesize=A4); y=800
-        c.setFont("Helvetica-Bold",16); c.drawString(45,y,"AI HUNTER LAB v6.5 - SIMULATION REPORT"); y-=35
+        c.setFont("Helvetica-Bold",16); c.drawString(45,y,"AI HUNTER LAB v6.6 - SIMULATION REPORT"); y-=35
         c.setFont("Helvetica",10)
         lines=[f"Generated: {REPORT['generated_at']}",f"Rows: {REPORT['data']['rows']}",
                f"Overall events: {REPORT['overall']['trades']}",f"Net total R: {REPORT['overall']['net_total_r']}",
