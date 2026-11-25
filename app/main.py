@@ -618,6 +618,63 @@ async def market_load(req: LoadRequest):
             "history_note": "Actual dates and candle count show the history received; provider limits may restrict history."}
 
 
+@app.get("/api/news")
+async def news_feed(query: str = "gold OR XAUUSD OR \"Federal Reserve\" OR inflation"):
+    """Recent public news headlines. Tone is a transparent keyword heuristic, not an AI forecast."""
+    clean_query = (query or "").strip()[:180]
+    if not clean_query:
+        clean_query = "gold OR XAUUSD OR \"Federal Reserve\" OR inflation"
+    params = {
+        "query": clean_query,
+        "mode": "ArtList",
+        "format": "json",
+        "maxrecords": 20,
+        "timespan": "7d",
+        "sort": "HybridRel",
+    }
+    try:
+        async with httpx.AsyncClient(timeout=25, follow_redirects=True) as client:
+            response = await client.get(
+                "https://api.gdeltproject.org/api/v2/doc/doc", params=params
+            )
+            response.raise_for_status()
+            payload = response.json()
+    except (httpx.HTTPError, ValueError) as exc:
+        raise HTTPException(502, f"News provider request failed: {exc}")
+
+    articles = payload.get("articles", []) if isinstance(payload, dict) else []
+    positive_words = {"rise", "rises", "rising", "gain", "gains", "surge", "surges", "record high", "eases", "easing", "cuts", "cut"}
+    negative_words = {"fall", "falls", "falling", "drop", "drops", "decline", "declines", "slump", "slumps", "crisis", "war", "sanction", "sanctions", "inflation surge"}
+    headlines = []
+    for item in articles[:20]:
+        title = str(item.get("title") or "").strip()
+        if not title:
+            continue
+        low = title.lower()
+        pos = sum(1 for word in positive_words if word in low)
+        neg = sum(1 for word in negative_words if word in low)
+        tone = "Positive wording" if pos > neg else "Negative wording" if neg > pos else "Neutral / mixed wording"
+        headlines.append({
+            "title": title[:500],
+            "url": str(item.get("url") or ""),
+            "source": str(item.get("domain") or item.get("sourcecountry") or "Unknown source"),
+            "published": str(item.get("seendate") or "Date not supplied"),
+            "language": str(item.get("language") or ""),
+            "tone": tone,
+        })
+    return {
+        "status": "News loaded" if headlines else "No matching headlines returned",
+        "provider": "GDELT public news database",
+        "query": clean_query,
+        "timespan": "Last 7 days",
+        "fetched_at": datetime.now(timezone.utc).isoformat(),
+        "count": len(headlines),
+        "tone_method": "Experimental keyword check of headline wording only; not AI, not market sentiment, and not a forecast.",
+        "headlines": headlines,
+        "notice": "Headlines may be incomplete or duplicated. Open the original source to verify details. Educational information only.",
+    }
+
+
 @app.get("/api/data-quality")
 def data_quality():
     if DATA_QUALITY is None:
