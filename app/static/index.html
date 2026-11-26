@@ -4,779 +4,453 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#080d18">
-<title>AI HUNTER LAB v7.1</title>
-
+<title>AI HUNTER LAB</title>
 <style>
 :root{
   color-scheme:dark;
-  --bg:#080d18;
-  --panel:#101a2b;
-  --panel2:#142238;
-  --line:#263752;
-  --text:#edf4ff;
-  --muted:#94a8c2;
-  --blue:#69aaff;
-  --green:#35c995;
-  --red:#ff737d;
-  --yellow:#e9bd69;
+  --bg:#080d18;--panel:#111c2e;--panel2:#17263b;
+  --line:#293c57;--text:#edf4ff;--muted:#9aabc2;
+  --blue:#65aaff;--green:#50c99a;--red:#f07878;
+  --yellow:#e9bd70;
 }
 *{box-sizing:border-box}
-body{
-  margin:0;background:var(--bg);color:var(--text);
-  font:14px system-ui,Arial,sans-serif;
-}
+body{margin:0;background:var(--bg);color:var(--text);
+font:14px system-ui,Arial,sans-serif}
 .wrap{max-width:1150px;margin:auto;padding:16px}
-header{
-  background:linear-gradient(120deg,#102541,#101a2b);
-  border-bottom:1px solid var(--line);
-}
-h1{font-size:22px;margin:0}
-h2{font-size:17px;margin:0}
-h3{font-size:14px;margin:0 0 10px}
+header{border-bottom:1px solid var(--line);background:#0d1727}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1{font-size:21px;margin:0}
+h2{font-size:17px;margin:0 0 14px}
+h3{font-size:13px;color:var(--muted);margin:0 0 8px}
 p{line-height:1.5}
-small,.muted{color:var(--muted)}
-.topline{display:flex;justify-content:space-between;align-items:center;gap:10px}
-.subtitle{color:var(--muted);margin:7px 0 0}
-.pill,.badge{
-  display:inline-block;border-radius:30px;padding:4px 9px;
-  font-size:11px;border:1px solid var(--line);
-}
-.pill{color:#a9d0ff;background:#142a44}
-.badge.good{color:var(--green);border-color:#24694f;background:#102b25}
-.badge.bad{color:var(--red);border-color:#71333d;background:#301820}
-.badge.warn{color:var(--yellow);border-color:#6e5730;background:#2c2417}
-.statusbar{
-  background:var(--panel);border:1px solid var(--line);
-  padding:13px;border-radius:12px;margin:15px 0;
-}
-.statusdot{
-  display:inline-block;width:9px;height:9px;border-radius:50%;
-  background:var(--yellow);margin-right:7px;
-}
-.statusdot.online{background:var(--green)}
-.nav{
-  display:flex;gap:8px;overflow-x:auto;padding:4px 0 13px;
-  scrollbar-width:thin;
-}
-.nav a{
-  white-space:nowrap;text-decoration:none;color:#b9d7ff;
-  background:var(--panel2);border:1px solid var(--line);
-  padding:9px 12px;border-radius:9px;font-size:12px;
-}
-.nav a:hover{background:#203b5e}
-.section{margin:22px 0;scroll-margin-top:12px}
-.section-head{
-  display:flex;justify-content:space-between;align-items:center;
-  gap:10px;margin-bottom:12px;flex-wrap:wrap;
-}
-.grid{
-  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;
-}
-.grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
-.card{
-  background:var(--panel);border:1px solid var(--line);
-  border-radius:14px;padding:15px;min-width:0;
-}
-.metric-label{color:var(--muted);font-size:12px}
-.metric-value{font-size:24px;font-weight:750;margin:8px 0 3px}
-.metric-note{font-size:11px;color:var(--muted)}
-.metric-card{min-height:108px}
-.blue{color:var(--blue)}
-.green{color:var(--green)}
-.red{color:var(--red)}
-.yellow{color:var(--yellow)}
-button,.btn{
-  border:0;border-radius:9px;padding:11px 14px;
-  background:#2864a1;color:white;cursor:pointer;
-  font-weight:650;font-size:12px;text-decoration:none;
-  display:inline-block;margin:7px 5px 3px 0;
-}
+.muted{color:var(--muted)}
+.small{font-size:11px;color:var(--muted)}
+.pill{border:1px solid var(--line);border-radius:30px;
+padding:5px 9px;font-size:11px;color:var(--blue)}
+.status-dot{display:inline-block;width:8px;height:8px;
+border-radius:50%;background:var(--yellow);margin-right:6px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.panel{background:var(--panel);border:1px solid var(--line);
+border-radius:14px;padding:15px;margin:13px 0}
+.metric{background:var(--panel2);border:1px solid var(--line);
+border-radius:11px;padding:13px;min-width:0}
+.metric .value{font-size:20px;font-weight:700;margin-top:5px;
+overflow-wrap:anywhere}
+.metric .label{font-size:11px;color:var(--muted)}
+.good{color:var(--green)}.bad{color:var(--red)}
+.warn{color:var(--yellow)}.blue{color:var(--blue)}
+label{display:block;color:var(--muted);font-size:12px;margin:8px 0 5px}
+input,select{width:100%;padding:11px;border:1px solid var(--line);
+border-radius:9px;background:#091322;color:var(--text)}
+button,.btn{border:0;border-radius:9px;padding:10px 14px;
+background:#2865a1;color:white;cursor:pointer;
+font-weight:600;text-decoration:none;display:inline-block;margin:5px 5px 5px 0}
 button.secondary,.btn.secondary{background:#263b56}
-button:disabled{opacity:.55;cursor:wait}
-input,select{
-  width:100%;padding:11px;border:1px solid #3a506e;
-  border-radius:9px;background:#091322;color:var(--text);
-}
-label{display:block;font-size:12px;color:var(--muted);margin:10px 0 5px}
-.row{display:flex;gap:12px;flex-wrap:wrap}
-.row>div{flex:1;min-width:140px}
-.progress{
-  height:8px;background:#26364c;border-radius:10px;overflow:hidden;
-  margin:9px 0;
-}
-.progress span{display:block;height:100%;background:var(--blue);border-radius:10px}
-table{width:100%;border-collapse:collapse;font-size:12px}
-th,td{text-align:left;padding:11px 8px;border-bottom:1px solid var(--line)}
-th{color:var(--muted);font-weight:600}
+button:disabled{opacity:.5;cursor:wait}
+.controls{display:grid;grid-template-columns:1.2fr 1fr 1fr auto;
+gap:10px;align-items:end}
+.section-head{display:flex;justify-content:space-between;
+align-items:center;gap:10px;flex-wrap:wrap}
+.kv{display:flex;justify-content:space-between;gap:10px;
+padding:8px 0;border-bottom:1px solid var(--line)}
+.kv:last-child{border:0}
+.kv span:first-child{color:var(--muted)}
 .table-wrap{overflow-x:auto}
-.news-item{padding:12px 0;border-bottom:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;min-width:600px}
+th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);
+font-size:12px}
+th{color:var(--muted);font-weight:600}
+.tag{display:inline-block;padding:4px 8px;border-radius:20px;
+font-size:10px;background:#263b56;color:#c6dcfa}
+.tag.pass{background:#123b32;color:#8ee2c1}
+.tag.fail{background:#482727;color:#ffaaaa}
+.news-item{padding:10px 0;border-bottom:1px solid var(--line)}
 .news-item:last-child{border:0}
-.news-item a{color:#9bcaff;text-decoration:none;font-weight:650}
-.news-item small{display:block;margin-top:5px}
-.factor{
-  padding:11px;background:var(--panel2);border-radius:9px;margin:7px 0;
-}
-.factor b{display:block;margin-bottom:4px}
-.chartbox{
-  background:#0b1422;border:1px solid var(--line);
-  border-radius:12px;padding:14px;min-height:160px;
-}
-.bars{display:flex;align-items:end;gap:12px;height:125px;margin-top:12px}
-.baritem{flex:1;text-align:center;min-width:0}
-.bar{
-  background:linear-gradient(180deg,#65b1ff,#285b91);
-  border-radius:6px 6px 0 0;min-height:3px;margin:auto;width:65%;
-}
-.barlabel{font-size:10px;color:var(--muted);margin-top:7px}
-.notice{
-  border-left:3px solid var(--yellow);padding:12px;
-  background:#211d17;color:#f6dfb7;border-radius:7px;
-  margin:14px 0;font-size:12px;line-height:1.6;
-}
-.output{
-  margin-top:12px;padding:12px;border-radius:10px;
-  background:#0b1422;border:1px solid var(--line);
-}
-details{margin-top:12px}
-summary{cursor:pointer;color:#9bcaff;font-size:12px}
-pre{
-  white-space:pre-wrap;overflow-wrap:anywhere;
-  font-size:11px;color:#b9cbe0;max-height:420px;overflow:auto;
-}
-.empty{color:var(--muted);font-size:12px;padding:14px 0}
-.footer{text-align:center;color:var(--muted);font-size:11px;padding:25px 5px}
-#tv_chart{height:390px;width:100%;margin-top:12px}
-@media(max-width:800px){
+.news-item a{color:#b7d6ff;text-decoration:none}
+#reportPanel[hidden]{display:none}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;
+background:#091322;padding:12px;border-radius:9px;
+max-height:400px;overflow:auto;font-size:11px}
+.notice{padding:11px;border-left:3px solid var(--yellow);
+background:#211d17;color:#f3dfbd;border-radius:7px;
+font-size:11px;line-height:1.5;margin:14px 0}
+.empty{color:var(--muted);padding:18px;text-align:center}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:18px}
+@media(max-width:760px){
  .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
- .wrap{padding:11px}
+ .controls{grid-template-columns:1fr 1fr}
+ .controls button{grid-column:1/-1}
 }
-@media(max-width:430px){
- .grid{gap:8px}
- .card{padding:12px}
- .metric-value{font-size:21px}
- h1{font-size:18px}
- #tv_chart{height:320px}
- th,td{padding:9px 6px}
+@media(max-width:420px){
+ .wrap{padding:9px}.panel{padding:12px}
+ h1{font-size:17px}.metric .value{font-size:17px}
+ .grid2{grid-template-columns:1fr}
+ .controls{grid-template-columns:1fr}
 }
 </style>
 </head>
-
 <body>
 
 <header>
-<div class="wrap">
- <div class="topline">
-  <h1>⌁ AI HUNTER LAB</h1>
-  <span class="pill">v7.1</span>
+ <div class="wrap top">
+  <div>
+   <h1>⌁ AI HUNTER LAB</h1>
+   <div class="small">Technical & Fundamental Research</div>
+  </div>
+  <span class="pill">SIMULATION ONLY</span>
  </div>
- <p class="subtitle">Professional Gold Research Dashboard · XAU/USD</p>
- <p><span class="badge warn">SIMULATION ONLY</span></p>
-</div>
 </header>
 
 <main class="wrap">
 
-<div class="statusbar">
- <div><span class="statusdot" id="statusDot"></span><b id="conn">Connecting...</b></div>
- <div class="muted" id="statusDetail">Checking research server</div>
-</div>
-
-<nav class="nav">
- <a href="#m1">Overview</a>
- <a href="#m2">Market Data</a>
- <a href="#m3">Technical</a>
- <a href="#m4">Fundamental</a>
- <a href="#m5">Strategy Ranking</a>
- <a href="#m6">Combined Review</a>
- <a href="#m7">Data Quality</a>
- <a href="#m8">Reports</a>
-</nav>
-
-<!-- OVERVIEW -->
-<section class="section" id="m1">
+<section class="panel">
  <div class="section-head">
-  <h2>Market Overview</h2>
-  <span class="badge">Research workspace</span>
+  <div>
+   <b><span class="status-dot" id="statusDot"></span><span id="connection">Connecting...</span></b>
+   <div class="small" id="statusDetail">Checking research server</div>
+  </div>
+  <button class="secondary" onclick="refreshStatus()">Refresh</button>
+ </div>
+</section>
+
+<section class="panel">
+ <h2>Market Data</h2>
+ <div class="controls">
+  <div>
+   <label>Symbol</label>
+   <input id="symbol" value="XAU/USD">
+  </div>
+  <div>
+   <label>Timeframe</label>
+   <select id="interval">
+    <option value="1day">Daily</option>
+    <option value="4h">4 Hours</option>
+    <option value="1h">1 Hour</option>
+    <option value="15min">15 Minutes</option>
+   </select>
+  </div>
+  <div>
+   <label>History rows</label>
+   <input id="history" type="number" min="60" max="5000" value="365">
+  </div>
+  <button id="loadBtn" onclick="loadMarket()">Load Data</button>
+ </div>
+ <div id="marketMessage" class="small">No new data request yet.</div>
+</section>
+
+<section class="panel">
+ <div class="section-head">
+  <div>
+   <h2>Research Dashboard</h2>
+   <div class="small">Latest available historical data</div>
+  </div>
+  <button id="researchBtn" onclick="runResearch()">Run Research</button>
  </div>
 
+ <h3>Technical Overview</h3>
  <div class="grid">
-  <div class="card metric-card">
-   <div class="metric-label">Latest Close</div>
-   <div class="metric-value" id="vClose">--</div>
-   <div class="metric-note">XAU/USD historical data</div>
+  <div class="metric"><div class="label">Latest Close</div><div class="value" id="close">—</div></div>
+  <div class="metric"><div class="label">Trend</div><div class="value" id="trend">—</div></div>
+  <div class="metric"><div class="label">RSI (14)</div><div class="value" id="rsi">—</div></div>
+  <div class="metric"><div class="label">MACD Momentum</div><div class="value" id="macd">—</div></div>
+ </div>
+
+ <div class="grid2" style="margin-top:12px">
+  <div class="metric">
+   <h3>Moving Averages</h3>
+   <div class="kv"><span>EMA 20</span><b id="ema20">—</b></div>
+   <div class="kv"><span>EMA 50</span><b id="ema50">—</b></div>
+   <div class="kv"><span>EMA 200</span><b id="ema200">—</b></div>
   </div>
-  <div class="card metric-card">
-   <div class="metric-label">Market Trend</div>
-   <div class="metric-value" id="vTrend">--</div>
-   <div class="metric-note">EMA comparison</div>
-  </div>
-  <div class="card metric-card">
-   <div class="metric-label">RSI 14</div>
-   <div class="metric-value" id="vRsi">--</div>
-   <div class="metric-note" id="vRsiNote">Momentum indicator</div>
-  </div>
-  <div class="card metric-card">
-   <div class="metric-label">MACD Momentum</div>
-   <div class="metric-value" id="vMacd">--</div>
-   <div class="metric-note">MACD vs signal</div>
+  <div class="metric">
+   <h3>Market Range</h3>
+   <div class="kv"><span>ATR 14</span><b id="atr">—</b></div>
+   <div class="kv"><span>20-bar Support</span><b id="support">—</b></div>
+   <div class="kv"><span>20-bar Resistance</span><b id="resistance">—</b></div>
   </div>
  </div>
 
- <div class="grid two" style="margin-top:12px">
-  <div class="card">
-   <h3>Market Data Status</h3>
-   <div class="metric-value" id="vRows">--</div>
-   <div class="metric-note">Historical candles loaded</div>
-   <div id="vDataStatus" class="muted">Waiting for data</div>
-  </div>
-  <div class="card">
-   <h3>Research Status</h3>
-   <div class="metric-value" id="vResearch">Ready</div>
-   <div class="metric-note">Research modules</div>
-   <div class="muted">No live orders or trading instructions</div>
-  </div>
+ <h3 style="margin-top:18px">Fundamental Overview</h3>
+ <div class="grid">
+  <div class="metric"><div class="label">News Provider</div><div class="value" style="font-size:15px" id="newsProvider">—</div></div>
+  <div class="metric"><div class="label">Headlines Found</div><div class="value" id="newsCount">—</div></div>
+  <div class="metric"><div class="label">News Status</div><div class="value" style="font-size:15px" id="newsStatus">—</div></div>
+  <div class="metric"><div class="label">Data Quality</div><div class="value" style="font-size:15px" id="qualityStatus">—</div></div>
  </div>
- <div class="notice">
-  Dashboard values describe historical data. They are not forecasts,
-  financial advice or instructions to place trades.
+ <div id="newsList" class="small" style="margin-top:10px">Run research to load news.</div>
+ <div class="notice">Technical indicators and headlines are research information only. Missing or delayed news is not a market conclusion.</div>
+</section>
+
+<section class="panel">
+ <div class="section-head">
+  <div>
+   <h2>Strategy Research · Top 10</h2>
+   <div class="small">Historical candidate comparison, not a future prediction</div>
+  </div>
+  <button class="secondary" onclick="loadTop10()">Refresh Ranking</button>
+ </div>
+ <div id="rankingSummary" class="small">Run research to load strategy results.</div>
+ <div class="table-wrap">
+  <table>
+   <thead><tr>
+    <th>Rank</th><th>Strategy</th><th>Status</th>
+    <th>OOS Net R</th><th>OOS Trades</th><th>Overall Win %</th>
+   </tr></thead>
+   <tbody id="rankingBody">
+    <tr><td colspan="6" class="empty">No ranking loaded</td></tr>
+   </tbody>
+  </table>
  </div>
 </section>
 
-<!-- MARKET DATA -->
-<section class="section" id="m2">
+<section class="panel">
  <div class="section-head">
-  <h2>Market Data</h2>
-  <span class="badge">Module 1</span>
- </div>
- <div class="card">
-  <div class="row">
-   <div><label>Symbol</label><input id="symbol" value="XAU/USD"></div>
-   <div><label>Interval</label>
-    <select id="interval">
-     <option value="1day">Daily</option>
-     <option value="4h">4 Hours</option>
-     <option value="1h">1 Hour</option>
-     <option value="15min">15 Minutes</option>
-    </select>
-   </div>
-   <div><label>History rows</label><input id="history" type="number" value="365" min="60" max="5000"></div>
+  <div>
+   <h2>Combined Review</h2>
+   <div class="small">Technical and fundamental evidence together</div>
   </div>
-  <button id="loadMarketBtn" onclick="loadMarket()">Load Market Data</button>
-  <hr style="border-color:var(--line);margin:17px 0">
-  <label>Or upload OHLC CSV/XLSX</label>
-  <input type="file" id="csvfile" accept=".csv,.xlsx,.xls">
-  <button class="secondary" id="uploadBtn" onclick="uploadData()">Upload Data</button>
-  <div class="output" id="marketView"><div class="empty">Load historical candles to begin.</div></div>
-  <details><summary>View raw market response</summary><pre id="marketRaw">No response yet.</pre></details>
+  <button class="secondary" onclick="loadCombined()">Refresh Review</button>
  </div>
+ <div id="combinedSummary" class="empty">Run research to generate combined review.</div>
 </section>
 
-<!-- TECHNICAL -->
-<section class="section" id="m3">
+<section class="panel">
  <div class="section-head">
-  <h2>Technical Analysis</h2>
-  <span class="badge">Module 2</span>
+  <div>
+   <h2>Research Reports</h2>
+   <div class="small">Open report only when needed</div>
+  </div>
+  <button id="reportToggle" onclick="toggleReport()">Show Report</button>
  </div>
- <div class="card">
-  <p class="muted">EMA 20/50/200 · RSI · MACD · ATR · Support / Resistance</p>
-  <button id="technicalBtn" onclick="loadTechnical()">Run Technical Analysis</button>
-  <div class="grid" style="margin-top:12px">
-   <div class="card metric-card"><div class="metric-label">EMA 20</div><div class="metric-value" id="ema20">--</div></div>
-   <div class="card metric-card"><div class="metric-label">EMA 50</div><div class="metric-value" id="ema50">--</div></div>
-   <div class="card metric-card"><div class="metric-label">EMA 200</div><div class="metric-value" id="ema200">--</div></div>
-   <div class="card metric-card"><div class="metric-label">ATR 14</div><div class="metric-value" id="atr14">--</div></div>
-  </div>
-  <div class="chartbox" style="margin-top:12px">
-   <b>EMA Comparison</b>
-   <div id="emaChart" class="bars"><div class="empty">Run technical analysis to display chart.</div></div>
-  </div>
-  <div class="grid two" style="margin-top:12px">
-   <div class="card">
-    <div class="metric-label">Support · 20 bars</div>
-    <div class="metric-value green" id="support">--</div>
-   </div>
-   <div class="card">
-    <div class="metric-label">Resistance · 20 bars</div>
-    <div class="metric-value red" id="resistance">--</div>
+ <div id="reportPanel" hidden>
+  <div class="section-head">
+   <b>Latest Research Report</b>
+   <div>
+    <a class="btn secondary" href="/api/report.csv">CSV</a>
+    <a class="btn secondary" href="/api/report.pdf">PDF</a>
    </div>
   </div>
-  <div class="output" id="technicalView"><div class="empty">Technical analysis not loaded.</div></div>
-  <details><summary>View raw technical response</summary><pre id="technicalRaw">No response yet.</pre></details>
-  <div id="tv_chart"></div>
+  <div id="reportVisual" class="grid" style="margin-top:10px"></div>
+  <pre id="reportRaw">Generate a report to see details.</pre>
  </div>
-</section>
-
-<!-- FUNDAMENTAL -->
-<section class="section" id="m4">
- <div class="section-head">
-  <h2>Fundamental Research</h2>
-  <span class="badge">Module 3</span>
- </div>
- <div class="card">
-  <p class="muted">Gold news and macro watchlist</p>
-  <button id="fundamentalBtn" onclick="loadFundamental()">Refresh Fundamental Research</button>
-  <div class="grid two" style="margin-top:12px">
-   <div class="card">
-    <div class="metric-label">News Provider</div>
-    <div class="metric-value" style="font-size:18px" id="newsProvider">--</div>
-    <div class="metric-note" id="newsStatus">Not loaded</div>
-   </div>
-   <div class="card">
-    <div class="metric-label">Headlines Received</div>
-    <div class="metric-value" id="newsCount">--</div>
-    <div class="metric-note">Returned news items</div>
-   </div>
-  </div>
-  <h3 style="margin-top:18px">Latest Headlines</h3>
-  <div id="newsList" class="output"><div class="empty">Fundamental research not loaded.</div></div>
-  <h3 style="margin-top:18px">Macro Watchlist</h3>
-  <div id="macroList"></div>
-  <details><summary>View raw fundamental response</summary><pre id="fundamentalRaw">No response yet.</pre></details>
- </div>
-</section>
-
-<!-- STRATEGY -->
-<section class="section" id="m5">
- <div class="section-head">
-  <h2>Strategy Ranking · Top 10</h2>
-  <span class="badge">Module 5</span>
- </div>
- <div class="card">
-  <p class="muted">Historical rule comparison. Ranking does not imply future performance.</p>
-  <button id="scanBtn" onclick="runScan()">Run Historical Research</button>
-  <button class="secondary" id="rankBtn" onclick="loadTop10()">Show Top 10</button>
-  <div class="grid two" style="margin-top:12px">
-   <div class="card">
-    <div class="metric-label">Strategies Evaluated</div>
-    <div class="metric-value" id="strategyCount">--</div>
-   </div>
-   <div class="card">
-    <div class="metric-label">Qualified Strategies</div>
-    <div class="metric-value" id="qualifiedCount">--</div>
-   </div>
-  </div>
-  <div class="table-wrap output">
-   <table>
-    <thead><tr>
-     <th>Rank</th><th>Strategy</th><th>Net R</th><th>OOS Net R</th><th>Trades</th><th>Status</th>
-    </tr></thead>
-    <tbody id="strategyTable">
-     <tr><td colspan="6" class="empty">Load ranking to begin.</td></tr>
-    </tbody>
-   </table>
-  </div>
-  <details><summary>View complete ranking data</summary><pre id="top10Raw">No response yet.</pre></details>
- </div>
-</section>
-
-<!-- COMBINED -->
-<section class="section" id="m6">
- <div class="section-head">
-  <h2>Combined Technical + Fundamental</h2>
-  <span class="badge">Module 6</span>
- </div>
- <div class="card">
-  <p class="muted">Side-by-side research context. No BUY/SELL instructions.</p>
-  <button id="combinedBtn" onclick="combinedReview()">Generate Combined Review</button>
-  <div class="grid two" style="margin-top:12px">
-   <div class="card">
-    <h3>Technical Summary</h3>
-    <div class="metric-label">Trend</div><div class="metric-value" id="combinedTrend">--</div>
-    <div class="metric-label">RSI</div><div class="metric-value" id="combinedRsi">--</div>
-    <div class="metric-label">MACD Momentum</div><div id="combinedMacd">--</div>
-   </div>
-   <div class="card">
-    <h3>Fundamental Summary</h3>
-    <div class="metric-label">News Status</div><div class="metric-value" style="font-size:17px" id="combinedNews">--</div>
-    <div class="metric-label">Headlines</div><div class="metric-value" id="combinedCount">--</div>
-    <div class="metric-label">Macro Factors</div><div class="metric-value" id="combinedFactors">--</div>
-   </div>
-  </div>
-  <div class="output" id="combinedView"><div class="empty">Generate combined review to begin.</div></div>
-  <details><summary>View raw combined response</summary><pre id="combinedRaw">No response yet.</pre></details>
- </div>
-</section>
-
-<!-- DATA QUALITY -->
-<section class="section" id="m7">
- <div class="section-head">
-  <h2>Research Notes & Data Quality</h2>
-  <span class="badge">Module 7</span>
- </div>
- <div class="card">
-  <button id="qualityBtn" onclick="showQuality()">Check Data Quality</button>
-  <div class="grid" style="margin-top:12px">
-   <div class="card"><div class="metric-label">Data Rows</div><div class="metric-value" id="qRows">--</div></div>
-   <div class="card"><div class="metric-label">Missing Values</div><div class="metric-value" id="qMissing">--</div></div>
-   <div class="card"><div class="metric-label">Duplicate Times</div><div class="metric-value" id="qDuplicates">--</div></div>
-   <div class="card"><div class="metric-label">Quality Status</div><div class="metric-value" style="font-size:16px" id="qStatus">--</div></div>
-  </div>
-  <div class="output" id="qualityView"><div class="empty">Data quality not checked.</div></div>
-  <details><summary>View raw quality response</summary><pre id="qualityRaw">No response yet.</pre></details>
-  <div class="notice">
-   Record the date, interval, data source and limitations when reviewing historical research.
-   Missing data must remain missing, not be treated as confirmation.
-  </div>
- </div>
-</section>
-
-<!-- REPORTS -->
-<section class="section" id="m8">
- <div class="section-head">
-  <h2>Research Reports</h2>
-  <span class="badge">Module 8</span>
- </div>
- <div class="card">
-  <button id="reportBtn" onclick="loadReport()">Generate Report</button>
-  <a class="btn secondary" href="/api/report.csv">Download CSV</a>
-  <a class="btn secondary" href="/api/report.pdf">Download PDF</a>
-  <div class="output" id="reportView"><div class="empty">Report not generated.</div></div>
-  <details><summary>View raw report response</summary><pre id="reportRaw">No response yet.</pre></details>
- </div>
-</section>
-
-<!-- VIRTUAL CALCULATOR -->
-<section class="section" id="m9">
- <div class="section-head">
-  <h2>Virtual Risk Concepts</h2>
-  <span class="badge">Educational example</span>
- </div>
- <div class="card">
-  <p class="muted">Simple arithmetic demonstration using hypothetical values only.</p>
-  <div class="row">
-   <div><label>Virtual account amount</label><input id="account" type="number" value="10000"></div>
-   <div><label>Hypothetical percentage</label><input id="riskPct" type="number" value="1" step="0.1"></div>
-  </div>
-  <button onclick="calcRisk()">Calculate Example</button>
-  <div class="output" id="riskView">No calculation yet.</div>
- </div>
+ <button class="secondary" onclick="generateReport()">Generate Report</button>
 </section>
 
 <div class="notice">
- Educational historical research only. Not financial advice, not a forecast,
- and not a live trading system. Historical results may not repeat.
- No amount of capital can guarantee profit.
+Educational historical research only. No live orders, no BUY/SELL instructions, and no guarantee of profit. Historical results may not repeat. Data providers may be delayed or unavailable.
 </div>
 
-<div class="footer">AI HUNTER LAB v7.1 · Research & Simulation Workspace</div>
+<footer>AI HUNTER LAB · Research Workspace · Simulation Only</footer>
 </main>
 
 <script>
 "use strict";
+const $=id=>document.getElementById(id);
+let latestTechnical=null,latestFundamental=null,latestRanking=null;
 
-const $ = id => document.getElementById(id);
-let lastTechnical = null;
-let lastFundamental = null;
-
-function fmt(value,digits=2){
- if(value===null||value===undefined||!Number.isFinite(Number(value)))return "--";
- return Number(value).toLocaleString("en-US",{maximumFractionDigits:digits});
-}
-function esc(value){
- return String(value??"").replace(/[&<>"']/g,c=>({
+function esc(v){
+ return String(v??"").replace(/[&<>"']/g,c=>({
   "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
  }[c]));
 }
-function raw(id,data){
- $(id).textContent=typeof data==="string"?data:JSON.stringify(data,null,2);
+function fmt(v,d=2){
+ if(v===null||v===undefined||v==="")return "—";
+ const n=Number(v);
+ return Number.isFinite(n)?n.toLocaleString("en-US",{maximumFractionDigits:d}):String(v);
 }
-function message(id,text){
- $(id).innerHTML='<div class="empty">'+esc(text)+'</div>';
-}
-function busy(id,on,text){
- const b=$(id);if(!b)return;
- b.disabled=on;
- if(on){b.dataset.original=b.textContent;b.textContent=text||"Loading...";}
- else{b.textContent=b.dataset.original||b.textContent;}
-}
-function badge(status){
- const s=String(status||"UNKNOWN").toUpperCase();
- const cls=/PASS|CONNECTED|OK|READY|LOADED/.test(s)?"good":
-  /ERROR|FAIL|NOT_QUALIFIED/.test(s)?"bad":"warn";
- return '<span class="badge '+cls+'">'+esc(s)+'</span>';
-}
+function setText(id,v){$(id).textContent=v??"—";}
+function showError(id,msg){$(id).textContent="Error: "+msg;}
+
 async function api(url,opts={}){
- const response=await fetch(url,{cache:"no-store",...opts});
- const body=await response.text();
+ const r=await fetch(url,{cache:"no-store",...opts});
+ const body=await r.text();
  let data={};
- try{data=body?JSON.parse(body):{};}
- catch(e){data={error:body||response.statusText};}
- if(!response.ok){
-  const detail=data.detail||data.error||response.statusText||"Request failed";
-  throw new Error(typeof detail==="string"?detail:JSON.stringify(detail));
+ try{data=body?JSON.parse(body):{};}catch(e){data={error:body};}
+ if(!r.ok){
+  const m=data.detail||data.error||r.statusText;
+  throw new Error(typeof m==="string"?m:JSON.stringify(m));
  }
  return data;
 }
 
-/* BACKEND STATUS */
 async function refreshStatus(){
  try{
   const d=await api("/api/status");
-  const online=d.status==="connected";
-  $("conn").textContent=online?"Backend Connected · v"+(d.backend_version||"?"):"Backend unavailable";
-  $("statusDot").className="statusdot "+(online?"online":"");
-  $("statusDetail").textContent=(d.mode||"SIMULATION ONLY")+" · "+
-   (d.data_loaded?fmt(d.data_rows,0)+" historical candles loaded":"No market data loaded");
-  $("vRows").textContent=d.data_loaded?fmt(d.data_rows,0):"0";
-  $("vDataStatus").textContent=d.data_loaded?"Historical data loaded":"Waiting for market data";
-  $("vResearch").textContent=online?"Connected":"Offline";
+  const ok=d.status==="connected";
+  setText("connection",ok?"Backend Connected":"Backend Unavailable");
+  setText("statusDetail","Version "+(d.backend_version||"—")+" · "+
+   (d.data_loaded?(d.data_rows+" candles loaded"):"No market data loaded"));
+  $("statusDot").style.background=ok?"#50c99a":"#f07878";
   return d;
  }catch(e){
-  $("conn").textContent="Backend connection error";
-  $("statusDetail").textContent=e.message;
-  $("statusDot").className="statusdot";
-  return null;
+  setText("connection","Connection Error");
+  setText("statusDetail",e.message);
+  $("statusDot").style.background="#f07878";
  }
 }
 
-/* MARKET DATA */
 async function loadMarket(){
+ const b=$("loadBtn");
  const symbol=$("symbol").value.trim();
- const interval=$("interval").value;
  const history=Number($("history").value);
  if(!symbol||!Number.isInteger(history)||history<60||history>5000){
-  message("marketView","Enter a symbol and history between 60 and 5000.");return;
+  setText("marketMessage","Enter a symbol and history between 60 and 5000.");
+  return;
  }
- busy("loadMarketBtn",true,"Loading...");
- message("marketView","Requesting historical market data...");
+ b.disabled=true;b.textContent="Loading...";
+ setText("marketMessage","Loading historical market data...");
  try{
   const d=await api("/api/market/load",{
    method:"POST",headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({symbol,interval,outputsize:history})
+   body:JSON.stringify({symbol,interval:$("interval").value,outputsize:history})
   });
-  raw("marketRaw",d);
-  $("marketView").innerHTML=
-   '<div class="grid two">'+
-   '<div><div class="metric-label">Loaded rows</div><div class="metric-value">'+fmt(d.rows,0)+'</div></div>'+
-   '<div><div class="metric-label">Data status</div>'+badge(d.loaded?"LOADED":"NOT LOADED")+'</div></div>'+
-   '<p class="muted">Symbol: '+esc(d.data_info?.symbol||symbol)+
-   ' · Provider: '+esc(d.data_info?.provider||"Not supplied")+'</p>'+
-   '<p>Data quality: '+badge(d.data_quality?.status||"CHECK NOT PROVIDED")+'</p>';
+  setText("marketMessage",(d.loaded?"Data loaded: ":"Response: ")+
+   (d.rows??"")+" rows · "+(d.data_info?.provider||"Provider"));
   await refreshStatus();
- }catch(e){message("marketView","Market Data Error: "+e.message);}
- finally{busy("loadMarketBtn",false);}
-}
-async function uploadData(){
- const file=$("csvfile").files[0];
- if(!file){message("marketView","Please select a CSV/XLSX file.");return;}
- busy("uploadBtn",true,"Uploading...");
- const fd=new FormData();fd.append("file",file);
- try{
-  const d=await api("/api/upload",{method:"POST",body:fd});
-  raw("marketRaw",d);
-  $("marketView").innerHTML='<div class="metric-value">'+fmt(d.rows,0)+
-   '</div><p>Uploaded records</p>'+badge(d.loaded?"LOADED":"CHECK RESULT");
-  await refreshStatus();
- }catch(e){message("marketView","Upload Error: "+e.message);}
- finally{busy("uploadBtn",false);}
+ }catch(e){setText("marketMessage","Load error: "+e.message);}
+ finally{b.disabled=false;b.textContent="Load Data";}
 }
 
-/* TECHNICAL */
-function emaBars(d){
- const vals=[["EMA 20",d.ema20],["EMA 50",d.ema50],["EMA 200",d.ema200]];
- const max=Math.max(...vals.map(x=>Number(x[1])||0),1);
- $("emaChart").innerHTML=vals.map(([name,v])=>{
-  const height=Math.max(3,(Number(v)||0)/max*100);
-  return '<div class="baritem"><div class="bar" style="height:'+height+'px"></div>'+
-   '<div class="barlabel">'+name+'<br>'+fmt(v,1)+'</div></div>';
- }).join("");
-}
-function updateTechnical(d){
- lastTechnical=d;
- $("vClose").textContent=fmt(d.close);
- $("vTrend").textContent=d.trend_state||"--";
- $("vTrend").className="metric-value "+(d.trend_state==="BEARISH"?"red":d.trend_state==="BULLISH"?"green":"");
- $("vRsi").textContent=fmt(d.rsi14);
- $("vRsiNote").textContent=d.rsi_state||"";
- $("vMacd").textContent=d.macd_momentum||"--";
- $("vMacd").className="metric-value "+(d.macd_momentum==="BEARISH"?"red":"green");
- $("ema20").textContent=fmt(d.ema20);
- $("ema50").textContent=fmt(d.ema50);
- $("ema200").textContent=fmt(d.ema200);
- $("atr14").textContent=fmt(d.atr14);
- $("support").textContent=fmt(d.support_20_bar);
- $("resistance").textContent=fmt(d.resistance_20_bar);
- emaBars(d);
- $("technicalView").innerHTML=
-  '<div class="grid two">'+
-  '<div><div class="metric-label">Trend state</div><h3>'+esc(d.trend_state||"--")+'</h3></div>'+
-  '<div><div class="metric-label">RSI state</div><h3>'+esc(d.rsi_state||"--")+'</h3></div>'+
-  '<div><div class="metric-label">MACD</div><h3>'+fmt(d.macd)+'</h3></div>'+
-  '<div><div class="metric-label">MACD Signal</div><h3>'+fmt(d.macd_signal)+'</h3></div></div>'+
-  '<p class="muted">'+esc(d.note||"Historical indicator snapshot.")+'</p>';
-}
-async function loadTechnical(){
- busy("technicalBtn",true,"Calculating...");
- message("technicalView","Running technical analysis...");
- try{
-  const d=await api("/api/technical");
-  raw("technicalRaw",d);updateTechnical(d);
- }catch(e){message("technicalView","Technical Error: "+e.message);}
- finally{busy("technicalBtn",false);}
+function renderTechnical(d){
+ latestTechnical=d;
+ setText("close",fmt(d.close));
+ setText("trend",d.trend_state||"—");
+ setText("rsi",fmt(d.rsi14));
+ setText("macd",d.macd_momentum||"—");
+ setText("ema20",fmt(d.ema20));
+ setText("ema50",fmt(d.ema50));
+ setText("ema200",fmt(d.ema200));
+ setText("atr",fmt(d.atr14));
+ setText("support",fmt(d.support_20_bar));
+ setText("resistance",fmt(d.resistance_20_bar));
+ $("trend").className="value "+(d.trend_state==="BULLISH"?"good":d.trend_state==="BEARISH"?"bad":"warn");
+ $("macd").className="value "+(d.macd_momentum==="BULLISH"?"good":d.macd_momentum==="BEARISH"?"bad":"warn");
 }
 
-/* FUNDAMENTAL */
 function renderFundamental(d){
- lastFundamental=d;
+ latestFundamental=d;
  const n=d.news||{};
- $("newsProvider").textContent=n.provider||"--";
- $("newsStatus").textContent=n.status||"--";
- $("newsCount").textContent=fmt(n.count,0);
+ setText("newsProvider",n.provider||"Unavailable");
+ setText("newsCount",fmt(n.count??(n.headlines||[]).length,0));
+ setText("newsStatus",n.status||"Unavailable");
  const headlines=n.headlines||[];
- $("newsList").innerHTML=headlines.length?headlines.map(h=>
-  '<div class="news-item"><a href="'+esc(h.url||"#")+'" target="_blank" rel="noopener">'+
-  esc(h.title||"Untitled headline")+'</a><small>'+
-  esc(h.source||"Unknown source")+' · '+esc(h.published||"Publication time unavailable")+
-  '</small></div>'
- ).join(""):'<div class="empty">No headlines available. Provider may be delayed or rate-limited.</div>';
- const factors=d.macro_watchlist||[];
- $("macroList").innerHTML=factors.length?factors.map(f=>
-  '<div class="factor"><b>'+esc(f.factor)+'</b><span class="muted">'+
-  esc(f.why)+'</span><br>'+badge(f.data_status)+'</div>'
- ).join(""):'<div class="empty">No macro watchlist returned.</div>';
-}
-async function loadFundamental(){
- busy("fundamentalBtn",true,"Refreshing...");
- message("newsList","Loading news...");
- try{
-  const d=await api("/api/fundamental");
-  raw("fundamentalRaw",d);renderFundamental(d);
- }catch(e){message("newsList","Fundamental Error: "+e.message);}
- finally{busy("fundamentalBtn",false);}
+ $("newsList").innerHTML=headlines.length?headlines.slice(0,5).map(x=>{
+  let url="#";
+  try{const u=new URL(x.url);if(u.protocol==="https:"||u.protocol==="http:")url=u.href;}catch(e){}
+  return '<div class="news-item"><a href="'+esc(url)+'" target="_blank" rel="noopener">'+
+   esc(x.title)+'</a><div class="small">'+esc(x.source||"")+" · "+esc(x.published||"")+'</div></div>';
+ }).join(""):'<div class="empty">News unavailable. Check again later.</div>';
 }
 
-/* STRATEGY RANKING */
-function renderRanking(data){
- let list=data.top_10||data.top_10_candidates||data.ranking||[];
- if(data.report)list=data.report.top_10_candidates||list;
- if(!Array.isArray(list))list=[];
- $("strategyCount").textContent=list.length;
- $("qualifiedCount").textContent=list.filter(x=>x.qualified===true).length;
- $("strategyTable").innerHTML=list.length?list.map((x,i)=>{
-  const overall=x.overall||{};
-  const oos=x.out_of_sample||{};
-  return '<tr><td>'+esc(x.rank??i+1)+'</td><td><b>'+esc(x.name||"Unnamed")+'</b></td>'+
-   '<td>'+fmt(overall.net_total_r)+'</td><td>'+fmt(oos.net_total_r)+'</td>'+
-   '<td>'+fmt(overall.trades,0)+'</td><td>'+badge(x.status||"UNKNOWN")+'</td></tr>';
- }).join(""):'<tr><td colspan="6" class="empty">No strategy results returned.</td></tr>';
-}
-async function runScan(){
- busy("scanBtn",true,"Research running...");
- try{
-  const d=await api("/api/scan",{method:"POST"});
-  raw("top10Raw",d);renderRanking(d);
- }catch(e){message("top10Raw","Research Error: "+e.message);}
- finally{busy("scanBtn",false);}
-}
-async function loadTop10(){
- busy("rankBtn",true,"Loading...");
- try{
-  const d=await api("/api/ranker");
-  raw("top10Raw",d);renderRanking(d);
- }catch(e){message("top10Raw","Ranking Error: "+e.message);}
- finally{busy("rankBtn",false);}
+function renderQuality(d){
+ const q=d.data_quality||d;
+ setText("qualityStatus",q.status||"Checked");
+ $("qualityStatus").className="value "+(q.status==="BASIC_CHECK_PASSED"?"good":"warn");
 }
 
-/* COMBINED REVIEW */
-async function combinedReview(){
- busy("combinedBtn",true,"Generating...");
- message("combinedView","Generating combined review...");
+function renderRanking(d){
+ latestRanking=d;
+ const rows=d.top_10||d.top_10_candidates||[];
+ $("rankingSummary").textContent=d.ranking_method||"Historical strategy comparison";
+ $("rankingBody").innerHTML=rows.length?rows.map(x=>{
+  const o=x.overall||{},s=x.out_of_sample||{};
+  const pass=x.qualified===true;
+  return "<tr>"+
+   "<td>"+esc(x.rank??"—")+"</td>"+
+   "<td><b>"+esc(x.name||"Unnamed")+"</b><div class='small'>"+esc(x.rule||"")+"</div></td>"+
+   "<td><span class='tag "+(pass?"pass":"fail")+"'>"+esc(x.status||"NOT_QUALIFIED")+"</span></td>"+
+   "<td>"+fmt(s.net_total_r)+"</td>"+
+   "<td>"+fmt(s.trades,0)+"</td>"+
+   "<td>"+fmt(o.accuracy_pct)+"%</td></tr>";
+ }).join(""):'<tr><td colspan="6" class="empty">No strategy results available.</td></tr>';
+}
+
+async function runResearch(){
+ const b=$("researchBtn");b.disabled=true;b.textContent="Research Running...";
  try{
   const results=await Promise.all([
+   api("/api/technical"),
+   api("/api/fundamental"),
+   api("/api/scan",{method:"POST"}),
+   api("/api/data-quality")
+  ]);
+  renderTechnical(results[0]);
+  renderFundamental(results[1]);
+  renderQuality(results[3]);
+  await loadTop10();
+  await loadCombined();
+ }catch(e){
+  setText("marketMessage","Research error: "+e.message);
+ }finally{b.disabled=false;b.textContent="Run Research";}
+}
+
+async function loadTop10(){
+ try{
+  const d=await api("/api/ranker");
+  renderRanking(d);
+ }catch(e){
+  $("rankingSummary").textContent="Ranking error: "+e.message;
+ }
+}
+
+async function loadCombined(){
+ const el=$("combinedSummary");
+ el.textContent="Preparing review...";
+ try{
+  const [t,f]=await Promise.all([
    api("/api/technical"),api("/api/fundamental")
   ]);
-  const t=results[0],f=results[1],n=f.news||{};
-  raw("combinedRaw",{technical_snapshot:t,fundamental_context:f});
-  updateTechnical(t);renderFundamental(f);
-  $("combinedTrend").textContent=t.trend_state||"--";
-  $("combinedRsi").textContent=fmt(t.rsi14);
-  $("combinedMacd").textContent=t.macd_momentum||"--";
-  $("combinedNews").textContent=n.status||"--";
-  $("combinedCount").textContent=fmt(n.count,0);
-  $("combinedFactors").textContent=(f.macro_watchlist||[]).length;
-  $("combinedView").innerHTML=
-   '<h3>Technical context</h3><p>Trend: '+esc(t.trend_state||"--")+
-   ' · RSI: '+fmt(t.rsi14)+' · MACD: '+esc(t.macd_momentum||"--")+
-   '</p><h3>Fundamental context</h3><p>News: '+esc(n.status||"--")+
-   ' · Headlines: '+fmt(n.count,0)+'</p>'+
-   '<p class="muted">Compare independent evidence. Missing information remains missing. No trade direction is issued.</p>';
- }catch(e){message("combinedView","Combined Review Error: "+e.message);}
- finally{busy("combinedBtn",false);}
+  renderTechnical(t);renderFundamental(f);
+  const trend=t.trend_state||"Unavailable";
+  const news=f.news||{};
+  el.innerHTML=
+   '<div class="grid2">'+
+   '<div class="metric"><h3>Technical Context</h3><div class="value">'+esc(trend)+'</div>'+
+   '<div class="small">RSI '+esc(fmt(t.rsi14))+' · MACD '+esc(t.macd_momentum||"—")+'</div></div>'+
+   '<div class="metric"><h3>Fundamental Context</h3><div class="value">'+esc(news.status||"Unavailable")+'</div>'+
+   '<div class="small">'+esc(news.count??0)+' headlines received</div></div></div>'+
+   '<p class="small">Evidence may be mixed or incomplete. No market direction or trade instruction is issued.</p>';
+ }catch(e){el.textContent="Review error: "+e.message;}
 }
 
-/* DATA QUALITY */
-async function showQuality(){
- busy("qualityBtn",true,"Checking...");
- try{
-  const d=await api("/api/data-quality");
-  raw("qualityRaw",d);
-  $("qRows").textContent=fmt(d.rows,0);
-  $("qMissing").textContent=fmt(d.missing_values,0);
-  $("qDuplicates").textContent=fmt(d.duplicate_timestamps,0);
-  $("qStatus").textContent=d.status||"--";
-  $("qualityView").innerHTML=
-   '<p>Quality: '+badge(d.status)+'</p>'+
-   '<p>Possible missing business days: '+fmt(d.possible_missing_business_days,0)+'</p>'+
-   '<p>Interval: '+esc(d.interval||"--")+'</p>'+
-   '<p class="muted">'+esc(d.caveat||"Review the complete data-quality details.")+'</p>';
- }catch(e){message("qualityView","Data Quality Error: "+e.message);}
- finally{busy("qualityBtn",false);}
-}
-
-/* REPORT */
-async function loadReport(){
- busy("reportBtn",true,"Generating...");
+async function generateReport(){
+ const panel=$("reportPanel");
+ panel.hidden=false;
+ $("reportToggle").textContent="Hide Report";
+ $("reportRaw").textContent="Generating report...";
  try{
   const d=await api("/api/report");
-  raw("reportRaw",d);
+  $("reportRaw").textContent=JSON.stringify(d,null,2);
   const data=d.data||d;
-  $("reportView").innerHTML=
-   '<div class="grid two">'+
-   '<div><div class="metric-label">Report version</div><h3>'+esc(d.version||"--")+'</h3></div>'+
-   '<div><div class="metric-label">Data rows</div><h3>'+fmt(data.rows,0)+'</h3></div>'+
-   '<div><div class="metric-label">Start date</div><h3>'+esc(data.start||"--")+'</h3></div>'+
-   '<div><div class="metric-label">End date</div><h3>'+esc(data.end||"--")+'</h3></div>'+
-   '</div><p class="muted">Use Download CSV or Download PDF to save the report.</p>';
- }catch(e){message("reportView","Report Error: "+e.message);}
- finally{busy("reportBtn",false);}
-}
-
-/* VIRTUAL ARITHMETIC EXAMPLE */
-function calcRisk(){
- const account=Number($("account").value);
- const pct=Number($("riskPct").value);
- if(!Number.isFinite(account)||!Number.isFinite(pct)||account<=0||pct<0||pct>100){
-  message("riskView","Enter a positive virtual amount and percentage from 0 to 100.");return;
+  const overall=data.overall||{};
+  const oos=data.out_of_sample||data.oos||{};
+  const items=[
+   ["Report Version",d.version||"—"],
+   ["Data Rows",data.rows??data.data_rows??"—"],
+   ["Overall Events",overall.events??"—"],
+   ["OOS Events",oos.events??"—"]
+  ];
+  $("reportVisual").innerHTML=items.map(x=>
+   '<div class="metric"><div class="label">'+esc(x[0])+
+   '</div><div class="value">'+esc(x[1])+'</div></div>'
+  ).join("");
+ }catch(e){
+  $("reportRaw").textContent="Report error: "+e.message;
+  $("reportVisual").innerHTML="";
  }
- const amount=account*pct/100;
- $("riskView").innerHTML=
-  '<div class="metric-label">Illustrative amount in virtual units</div>'+
-  '<div class="metric-value">'+fmt(amount)+'</div>'+
-  '<p class="muted">Hypothetical percentage: '+fmt(pct)+'% of virtual amount '+fmt(account)+
-  '. This is arithmetic only, not a real-world position-size or trading recommendation.</p>';
 }
 
-/* START */
-document.addEventListener("DOMContentLoaded",()=>{
- refreshStatus();
-});
-</script>
+function toggleReport(){
+ const p=$("reportPanel");
+ p.hidden=!p.hidden;
+ $("reportToggle").textContent=p.hidden?"Show Report":"Hide Report";
+ if(!p.hidden&&$("reportRaw").textContent==="Generate a report to see details."){
+  generateReport();
+ }
+}
 
-<script src="https://s3.tradingview.com/tv.js"></script>
-<script>
-(function(){
- if(!window.TradingView)return;
- try{
-  new TradingView.widget({
-   autosize:true,symbol:"OANDA:XAUUSD",interval:"D",
-   timezone:"Etc/UTC",theme:"dark",style:"1",locale:"en",
-   container_id:"tv_chart",hide_top_toolbar:false,
-   allow_symbol_change:true
-  });
- }catch(e){console.error("Chart error",e);}
-})();
+document.addEventListener("DOMContentLoaded",refreshStatus);
 </script>
-
 </body>
 </html>
