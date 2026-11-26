@@ -324,7 +324,7 @@ async def market_load(payload:dict):
     global DATA,DATA_INFO,DATA_QUALITY,REPORT
     symbol=str(payload.get("symbol","XAU/USD")).upper()
     interval=str(payload.get("interval","1day"))
-    outputsize=int(payload.get("outputsize",payload.get("history",365)))
+    outputsize=int(payload.get("outputsize") or payload.get("history") or 365)
     outputsize=max(60,min(outputsize,5000))
     if not API_KEY: raise HTTPException(400,"TWELVE_DATA_API_KEY is not configured on the server.")
     url="https://api.twelvedata.com/time_series"
