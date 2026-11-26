@@ -1,45 +1,685 @@
-<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AI HUNTER LAB v7.0</title>
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI HUNTER LAB v7.0</title>
+
 <style>
-:root{color-scheme:dark;--bg:#080d18;--panel:#101a2b;--panel2:#142238;--line:#263752;--text:#edf4ff;--muted:#9aabc2;--accent:#8bbcff;--warn:#e5bd72}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px system-ui,Arial}.wrap{max-width:1100px;margin:auto;padding:16px}header{background:#0d1727;border-bottom:1px solid var(--line)}h1{font-size:21px;margin:4px 0}h2{font-size:17px;margin:0 0 12px}h3{font-size:14px;margin:18px 0 8px}.muted,small{color:var(--muted)}.status,.card{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:15px;margin:13px 0}.row{display:flex;gap:12px;flex-wrap:wrap}.row>div{flex:1;min-width:145px}label{display:block;color:var(--muted);font-size:12px;margin:9px 0 5px}input,select{width:100%;padding:10px;border-radius:8px;border:1px solid #3a506e;background:#091322;color:var(--text)}button,.btn{display:inline-block;border:0;border-radius:8px;padding:10px 13px;background:#285b91;color:white;margin:9px 7px 4px 0;text-decoration:none;cursor:pointer}.secondary{background:#263b56}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#091322;border:1px solid #263752;padding:12px;border-radius:9px;margin:10px 0;max-height:550px;overflow:auto}.nav{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.nav a{padding:7px 9px;background:var(--panel2);border-radius:8px;text-decoration:none;color:var(--accent);font-size:12px}.notice{border-left:3px solid var(--warn);padding:10px 12px;background:#211d17;color:#f6dfb7;border-radius:5px;margin:10px 0;font-size:12px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.chart{height:360px}.pill{display:inline-block;padding:3px 8px;border:1px solid #46617f;border-radius:20px;color:#b9d8ff;font-size:11px}@media(max-width:650px){.wrap{padding:10px}.card{padding:12px}.grid{grid-template-columns:1fr}h1{font-size:17px}}
-</style></head><body>
-<header><div class="wrap"><h1>⌁ AI HUNTER LAB <span class="pill">v7.0</span></h1><p class="muted">Technical + Fundamental Research · Top 10 Strategy Ranking · <b>SIMULATION ONLY</b></p></div></header>
-<main class="wrap"><div class="status"><b id="conn">Checking backend…</b><div id="statusDetail" class="muted">Research workspace only. No live orders.</div></div>
-<nav class="nav"><a href="#m1">1 Market Data</a><a href="#m2">2 Technical</a><a href="#m3">3 Fundamental</a><a href="#m4">4 Risk Calculator</a><a href="#m5">5 Top 10 Rank</a><a href="#m6">6 Combined Review</a><a href="#m7">7 Research Notes</a><a href="#m8">8 Reports</a></nav>
-<section class="card" id="m1"><h2>1 · Market Data</h2><div class="row"><div><label>Symbol</label><input id="symbol" value="XAU/USD"></div><div><label>Interval</label><select id="interval"><option value="1day">Daily</option><option value="4h">4 Hours</option><option value="1h">1 Hour</option><option value="15min">15 Minutes</option></select></div><div><label>History rows (60–5000)</label><input id="history" type="number" value="365" min="60" max="5000"></div></div><button onclick="loadMarket()">Load Market Data</button><label>Or upload OHLC CSV/XLSX</label><input type="file" id="csvfile" accept=".csv,.xlsx,.xls"><button class="secondary" onclick="uploadData()">Upload Data</button><pre id="marketOut">Load historical candles to begin.</pre></section>
-<section class="card" id="m2"><h2>2 · Technical Analysis</h2><p class="muted">EMA 20/50/200 · RSI 14 · MACD · ATR · recent 20-candle support/resistance</p><button onclick="loadTechnical()">Run Technical Analysis</button><div id="tv_chart" class="chart"></div><pre id="technicalOut">Load data, then run technical analysis.</pre></section>
-<section class="card" id="m3"><h2>3 · Fundamental Analysis</h2><p class="muted">Gold news and macro watchlist. Provider news may be delayed or unavailable.</p><button onclick="loadFundamental()">Refresh Fundamental Research</button><pre id="fundamentalOut">Fundamental research not loaded.</pre></section>
-<section class="card" id="m4"><h2>4 · Virtual Risk / Position-Size Calculator</h2><p class="muted">Arithmetic demonstration only. Do not use as a real trade-size instruction.</p><div class="row"><div><label>Virtual account amount</label><input id="account" type="number" value="10000"></div><div><label>Hypothetical risk %</label><input id="riskPct" type="number" value="1" step="0.1"></div><div><label>Stop distance (price units)</label><input id="stopDist" type="number" value="10" step="0.1"></div></div><button onclick="calcRisk()">Calculate Example</button><pre id="riskOut">No calculation yet.</pre></section>
-<section class="card" id="m5"><h2>5 · Strategy Rank – Top 10</h2><p class="muted">Ranks fixed historical rule candidates by out-of-sample evidence. Ranking is not a future-profit prediction.</p><button onclick="runScan()">Run Historical Research</button><button class="secondary" onclick="loadTop10()">Show Top 10</button><pre id="top10Out">Load data and run research.</pre></section>
-<section class="card" id="m6"><h2>6 · Combined Technical + Fundamental Review</h2><p class="muted">Displays technical snapshot beside macro context. It does not produce BUY/SELL instructions.</p><button onclick="combinedReview()">Generate Combined Review</button><pre id="combinedOut">Run both research sections to compare their context.</pre></section>
-<section class="card" id="m7"><h2>7 · Research Notes & Data Quality</h2><button onclick="showQuality()">Check Data Quality</button><pre id="qualityOut">Data quality not checked.</pre><div class="notice">Record what you observe: trend, momentum, volatility, news source, publication time, and any conflicting evidence. Do not treat a single indicator or headline as proof.</div></section>
-<section class="card" id="m8"><h2>8 · Research Reports</h2><button onclick="loadReport()">Generate Report</button><a class="btn" href="/api/report.csv">Download CSV</a><a class="btn" href="/api/report.pdf">Download PDF</a><pre id="reportOut">Report not generated.</pre></section>
-<div class="notice">Important: educational historical research only. Not financial advice, not a forecast, and not a live trading system. No amount of capital can guarantee profit. Historical results may not repeat; data quality, spread, fees, slippage, and market conditions matter.</div></main>
+:root {
+  color-scheme: dark;
+  --bg:#080d18;
+  --panel:#101a2b;
+  --panel2:#142238;
+  --line:#263752;
+  --text:#edf4ff;
+  --muted:#9aabc2;
+  --accent:#8bbcff;
+  --warn:#e5bd72;
+}
+* { box-sizing:border-box }
+body {
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font:14px system-ui,Arial,sans-serif;
+}
+.wrap { max-width:1100px;margin:auto;padding:16px }
+header { background:#0d1727;border-bottom:1px solid var(--line) }
+h1 { font-size:21px;margin:4px 0 }
+h2 { font-size:17px;margin:0 0 12px }
+h3 { font-size:14px;margin:18px 0 8px }
+p { line-height:1.5 }
+.muted,small { color:var(--muted) }
+.status,.card {
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:13px;
+  padding:15px;
+  margin:13px 0;
+}
+.row { display:flex;gap:12px;flex-wrap:wrap }
+.row>div { flex:1;min-width:145px }
+label {
+  display:block;
+  color:var(--muted);
+  font-size:12px;
+  margin:9px 0 5px;
+}
+input,select {
+  width:100%;
+  padding:10px;
+  border-radius:8px;
+  border:1px solid #3a506e;
+  background:#091322;
+  color:var(--text);
+}
+button,.btn {
+  display:inline-block;
+  border:0;
+  border-radius:8px;
+  padding:10px 13px;
+  background:#285b91;
+  color:white;
+  margin:9px 7px 4px 0;
+  text-decoration:none;
+  cursor:pointer;
+}
+button:disabled { opacity:.55;cursor:wait }
+.secondary { background:#263b56 }
+pre {
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  background:#091322;
+  border:1px solid #263752;
+  padding:12px;
+  border-radius:9px;
+  margin:10px 0;
+  max-height:550px;
+  overflow:auto;
+}
+.nav {
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+  margin:12px 0;
+}
+.nav a {
+  padding:7px 9px;
+  background:var(--panel2);
+  border-radius:8px;
+  text-decoration:none;
+  color:var(--accent);
+  font-size:12px;
+}
+.notice {
+  border-left:3px solid var(--warn);
+  padding:10px 12px;
+  background:#211d17;
+  color:#f6dfb7;
+  border-radius:5px;
+  margin:10px 0;
+  font-size:12px;
+}
+.chart { height:360px;width:100% }
+.pill {
+  display:inline-block;
+  padding:3px 8px;
+  border:1px solid #46617f;
+  border-radius:20px;
+  color:#b9d8ff;
+  font-size:11px;
+}
+@media(max-width:650px) {
+  .wrap { padding:10px }
+  .card { padding:12px }
+  h1 { font-size:17px }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<div class="wrap">
+<h1>⌁ AI HUNTER LAB <span class="pill">v7.0</span></h1>
+<p class="muted">
+Technical + Fundamental Research · Top 10 Strategy Ranking ·
+<b>SIMULATION ONLY</b>
+</p>
+</div>
+</header>
+
+<main class="wrap">
+
+<div class="status">
+  <b id="conn">Checking backend…</b>
+  <div id="statusDetail" class="muted">
+    Research workspace only. No live orders.
+  </div>
+</div>
+
+<nav class="nav">
+<a href="#m1">1 Market Data</a>
+<a href="#m2">2 Technical</a>
+<a href="#m3">3 Fundamental</a>
+<a href="#m4">4 Risk Calculator</a>
+<a href="#m5">5 Top 10 Rank</a>
+<a href="#m6">6 Combined Review</a>
+<a href="#m7">7 Research Notes</a>
+<a href="#m8">8 Reports</a>
+</nav>
+
+<!-- MODULE 1 -->
+<section class="card" id="m1">
+<h2>1 · Market Data</h2>
+
+<div class="row">
+<div>
+<label>Symbol</label>
+<input id="symbol" value="XAU/USD">
+</div>
+
+<div>
+<label>Interval</label>
+<select id="interval">
+<option value="1day">Daily</option>
+<option value="4h">4 Hours</option>
+<option value="1h">1 Hour</option>
+<option value="15min">15 Minutes</option>
+</select>
+</div>
+
+<div>
+<label>History rows (60–5000)</label>
+<input id="history" type="number" value="365" min="60" max="5000">
+</div>
+</div>
+
+<button id="loadMarketBtn" onclick="loadMarket()">Load Market Data</button>
+
+<label>Or upload OHLC CSV/XLSX</label>
+<input type="file" id="csvfile" accept=".csv,.xlsx,.xls">
+
+<button class="secondary" id="uploadBtn" onclick="uploadData()">Upload Data</button>
+
+<pre id="marketOut">Load historical candles to begin.</pre>
+</section>
+
+<!-- MODULE 2 -->
+<section class="card" id="m2">
+<h2>2 · Technical Analysis</h2>
+
+<p class="muted">
+EMA 20/50/200 · RSI 14 · MACD · ATR · recent 20-candle support/resistance
+</p>
+
+<button onclick="loadTechnical()">Run Technical Analysis</button>
+
+<div id="tv_chart" class="chart"></div>
+
+<pre id="technicalOut">Load data, then run technical analysis.</pre>
+</section>
+
+<!-- MODULE 3 -->
+<section class="card" id="m3">
+<h2>3 · Fundamental Analysis</h2>
+
+<p class="muted">
+Gold news and macro watchlist. Provider news may be delayed or unavailable.
+</p>
+
+<button onclick="loadFundamental()">Refresh Fundamental Research</button>
+
+<pre id="fundamentalOut">Fundamental research not loaded.</pre>
+</section>
+
+<!-- MODULE 4 -->
+<section class="card" id="m4">
+<h2>4 · Virtual Risk / Position-Size Calculator</h2>
+
+<p class="muted">
+Arithmetic demonstration only. Do not use as a real trade-size instruction.
+</p>
+
+<div class="row">
+<div>
+<label>Virtual account amount</label>
+<input id="account" type="number" value="10000">
+</div>
+
+<div>
+<label>Hypothetical risk %</label>
+<input id="riskPct" type="number" value="1" step="0.1">
+</div>
+
+<div>
+<label>Stop distance (price units)</label>
+<input id="stopDist" type="number" value="10" step="0.1">
+</div>
+</div>
+
+<button onclick="calcRisk()">Calculate Example</button>
+
+<pre id="riskOut">No calculation yet.</pre>
+</section>
+
+<!-- MODULE 5 -->
+<section class="card" id="m5">
+<h2>5 · Strategy Rank – Top 10</h2>
+
+<p class="muted">
+Ranks fixed historical rule candidates by out-of-sample evidence.
+Ranking is not a future-profit prediction.
+</p>
+
+<button onclick="runScan()">Run Historical Research</button>
+<button class="secondary" onclick="loadTop10()">Show Top 10</button>
+
+<pre id="top10Out">Load data and run research.</pre>
+</section>
+
+<!-- MODULE 6 -->
+<section class="card" id="m6">
+<h2>6 · Combined Technical + Fundamental Review</h2>
+
+<p class="muted">
+Displays technical snapshot beside macro context.
+It does not produce BUY/SELL instructions.
+</p>
+
+<button onclick="combinedReview()">Generate Combined Review</button>
+
+<pre id="combinedOut">
+Run both research sections to compare their context.
+</pre>
+</section>
+
+<!-- MODULE 7 -->
+<section class="card" id="m7">
+<h2>7 · Research Notes & Data Quality</h2>
+
+<button onclick="showQuality()">Check Data Quality</button>
+
+<pre id="qualityOut">Data quality not checked.</pre>
+
+<div class="notice">
+Record what you observe: trend, momentum, volatility, news source,
+publication time, and any conflicting evidence.
+Do not treat a single indicator or headline as proof.
+</div>
+</section>
+
+<!-- MODULE 8 -->
+<section class="card" id="m8">
+<h2>8 · Research Reports</h2>
+
+<button onclick="loadReport()">Generate Report</button>
+
+<a class="btn" href="/api/report.csv">Download CSV</a>
+<a class="btn" href="/api/report.pdf">Download PDF</a>
+
+<pre id="reportOut">Report not generated.</pre>
+</section>
+
+<div class="notice">
+Important: educational historical research only.
+Not financial advice, not a forecast, and not a live trading system.
+No amount of capital can guarantee profit.
+Historical results may not repeat; data quality, spread, fees,
+slippage, and market conditions matter.
+</div>
+
+</main>
+
 <script>
-async function api(url,opts={}) {
-  const r = await fetch(url,opts);
-  const body = await r.text();
-  let d;
-  try {
-    d = body ? JSON.parse(body) : {};
-  } catch(e) {
-    d = {error: body || r.statusText};
+"use strict";
+
+/* BASIC HELPERS */
+
+const $ = id => document.getElementById(id);
+
+function show(id, data) {
+  const el = $(id);
+  if (!el) return;
+
+  el.textContent =
+    typeof data === "string"
+      ? data
+      : JSON.stringify(data, null, 2);
+}
+
+function setBusy(id, busy, busyText) {
+  const el = $(id);
+  if (!el) return;
+
+  el.disabled = busy;
+
+  if (busy && busyText) {
+    el.textContent = busyText;
   }
-  if (!r.ok) throw new Error(d.detail || d.error || r.statusText);
-  return d;
-}if(!r.ok)throw new Error(d.detail||d.error||r.statusText);return d}
-function show(id,d){document.getElementById(id).textContent=typeof d==='string'?d:JSON.stringify(d,null,2)}
-async function refreshStatus(){try{let d=await api('/api/status');document.getElementById('conn').textContent='Backend Connected · v'+d.backend_version;document.getElementById('statusDetail').textContent=d.mode+' · '+(d.data_loaded?d.data_rows+' candles loaded':'No market data loaded')}catch(e){document.getElementById('conn').textContent='Backend connection error';show('statusDetail',e.message)}}
-async function loadMarket(){try{show('marketOut',await api('/api/market/load',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({symbol:symbol.value,interval:interval.value,outputsize:Number(history.value)})}));refreshStatus()}catch(e){show('marketOut','Error: '+e.message)}}
-async function uploadData(){let f=csvfile.files[0];if(!f){show('marketOut','Please select a CSV/XLSX file.');return}let fd=new FormData();fd.append('file',f);try{show('marketOut',await api('/api/upload',{method:'POST',body:fd}));refreshStatus()}catch(e){show('marketOut','Upload error: '+e.message)}}
-async function loadTechnical(){try{show('technicalOut',await api('/api/technical'))}catch(e){show('technicalOut',e.message)}}
-async function loadFundamental(){try{show('fundamentalOut',await api('/api/fundamental'))}catch(e){show('fundamentalOut',e.message)}}
-function calcRisk(){let a=Number(account.value),p=Number(riskPct.value),s=Number(stopDist.value);if(a<=0||p<0||p>100||s<=0){show('riskOut','Enter positive virtual account, risk 0–100%, and stop distance.');return}let amount=a*p/100;show('riskOut',{virtual_account_amount:a,hypothetical_risk_percent:p,illustrative_amount_at_risk:amount,stop_distance:s,arithmetic_units:amount/s,note:'Pure arithmetic example; excludes contract size, currency conversion, margin, spread, fees and slippage. Not a real-world trade-size recommendation.'})}
-async function runScan(){try{let d=await api('/api/scan',{method:'POST'});show('top10Out',d.report.top_10_candidates||d)}catch(e){show('top10Out','Research error: '+e.message)}}
-async function loadTop10(){try{show('top10Out',await api('/api/ranker'))}catch(e){show('top10Out',e.message)}}
-async function combinedReview(){try{let [t,f]=await Promise.all([api('/api/technical'),api('/api/fundamental')]);show('combinedOut',{technical_snapshot:t,fundamental_context:f,interpretation:'Compare the independent evidence. Mixed or missing data should remain mixed or missing; no trade direction is issued.'})}catch(e){show('combinedOut',e.message)}}
-async function showQuality(){try{show('qualityOut',await api('/api/data-quality'))}catch(e){show('qualityOut',e.message)}}
-async function loadReport(){try{show('reportOut',await api('/api/report'))}catch(e){show('reportOut',e.message)}}
-refreshStatus();
+}
+
+/* CENTRAL API FUNCTION */
+
+async function api(url, opts = {}) {
+  const response = await fetch(url, {
+    cache: "no-store",
+    ...opts
+  });
+
+  const body = await response.text();
+
+  let data = {};
+
+  try {
+    data = body ? JSON.parse(body) : {};
+  } catch (error) {
+    data = {
+      error: body || response.statusText
+    };
+  }
+
+  if (!response.ok) {
+    const message =
+      data.detail ||
+      data.error ||
+      response.statusText ||
+      "Request failed";
+
+    throw new Error(
+      typeof message === "string"
+        ? message
+        : JSON.stringify(message)
+    );
+  }
+
+  return data;
+}
+
+/* BACKEND STATUS */
+
+async function refreshStatus() {
+  const conn = $("conn");
+  const detail = $("statusDetail");
+
+  conn.textContent = "Checking backend…";
+  detail.textContent = "Connecting to research server...";
+
+  try {
+    const data = await api("/api/status");
+
+    if (data.status === "connected") {
+      conn.textContent =
+        "Backend Connected · v" +
+        (data.backend_version || "unknown");
+
+      detail.textContent =
+        (data.mode || "SIMULATION ONLY") +
+        " · " +
+        (
+          data.data_loaded
+            ? data.data_rows + " candles loaded"
+            : "No market data loaded"
+        );
+
+      return data;
+    }
+
+    conn.textContent = "Backend status unavailable";
+    detail.textContent = JSON.stringify(data);
+
+    return data;
+
+  } catch (error) {
+    conn.textContent = "Backend connection error";
+    detail.textContent = error.message;
+
+    return null;
+  }
+}
+
+/* MARKET DATA */
+
+async function loadMarket() {
+  const button = $("loadMarketBtn");
+
+  const symbol = $("symbol").value.trim();
+  const interval = $("interval").value;
+  const history = Number($("history").value);
+
+  if (!symbol) {
+    show("marketOut", "Please enter a symbol.");
+    return;
+  }
+
+  if (!Number.isInteger(history) || history < 60 || history > 5000) {
+    show("marketOut", "History must be between 60 and 5000.");
+    return;
+  }
+
+  setBusy("loadMarketBtn", true, "Loading Market Data...");
+
+  show("marketOut", "Requesting historical market data...");
+
+  try {
+    const result = await api("/api/market/load", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        symbol: symbol,
+        interval: interval,
+        outputsize: history
+      })
+    });
+
+    show("marketOut", result);
+
+    await refreshStatus();
+
+  } catch (error) {
+    show("marketOut", "Market Data Error: " + error.message);
+  } finally {
+    button.disabled = false;
+    button.textContent = "Load Market Data";
+  }
+}
+
+/* CSV / XLSX UPLOAD */
+
+async function uploadData() {
+  const file = $("csvfile").files[0];
+
+  if (!file) {
+    show("marketOut", "Please select a CSV/XLSX file.");
+    return;
+  }
+
+  const button = $("uploadBtn");
+
+  const formData = new FormData();
+  formData.append("file", file);
+
+  setBusy("uploadBtn", true, "Uploading...");
+
+  try {
+    const result = await api("/api/upload", {
+      method: "POST",
+      body: formData
+    });
+
+    show("marketOut", result);
+
+    await refreshStatus();
+
+  } catch (error) {
+    show("marketOut", "Upload Error: " + error.message);
+  } finally {
+    button.disabled = false;
+    button.textContent = "Upload Data";
+  }
+}
+
+/* TECHNICAL ANALYSIS */
+
+async function loadTechnical() {
+  show("technicalOut", "Running technical analysis...");
+
+  try {
+    const result = await api("/api/technical");
+    show("technicalOut", result);
+  } catch (error) {
+    show("technicalOut", "Technical Error: " + error.message);
+  }
+}
+
+/* FUNDAMENTAL ANALYSIS */
+
+async function loadFundamental() {
+  show("fundamentalOut", "Loading fundamental research...");
+
+  try {
+    const result = await api("/api/fundamental");
+    show("fundamentalOut", result);
+  } catch (error) {
+    show("fundamentalOut", "Fundamental Error: " + error.message);
+  }
+}
+
+/* VIRTUAL RISK CALCULATOR */
+
+function calcRisk() {
+  const account = Number($("account").value);
+  const riskPercent = Number($("riskPct").value);
+  const stopDistance = Number($("stopDist").value);
+
+  if (
+    !Number.isFinite(account) ||
+    !Number.isFinite(riskPercent) ||
+    !Number.isFinite(stopDistance) ||
+    account <= 0 ||
+    riskPercent < 0 ||
+    riskPercent > 100 ||
+    stopDistance <= 0
+  ) {
+    show(
+      "riskOut",
+      "Enter a positive virtual account, risk 0–100%, and positive stop distance."
+    );
+    return;
+  }
+
+  const amount = account * riskPercent / 100;
+
+  show("riskOut", {
+    virtual_account_amount: account,
+    hypothetical_risk_percent: riskPercent,
+    illustrative_amount_at_risk: amount,
+    stop_distance: stopDistance,
+    arithmetic_units: amount / stopDistance,
+    note:
+      "Pure arithmetic example; excludes contract size, currency conversion, margin, spread, fees and slippage. Not a real-world trade-size recommendation."
+  });
+}
+
+/* HISTORICAL RESEARCH */
+
+async function runScan() {
+  show("top10Out", "Running historical research...");
+
+  try {
+    const result = await api("/api/scan", {
+      method: "POST"
+    });
+
+    show(
+      "top10Out",
+      result.report && result.report.top_10_candidates
+        ? result.report.top_10_candidates
+        : result
+    );
+
+  } catch (error) {
+    show("top10Out", "Research Error: " + error.message);
+  }
+}
+
+/* TOP 10 RANKING */
+
+async function loadTop10() {
+  show("top10Out", "Loading strategy ranking...");
+
+  try {
+    const result = await api("/api/ranker");
+    show("top10Out", result);
+  } catch (error) {
+    show("top10Out", "Ranking Error: " + error.message);
+  }
+}
+
+/* COMBINED REVIEW */
+
+async function combinedReview() {
+  show("combinedOut", "Generating combined review...");
+
+  try {
+    const results = await Promise.all([
+      api("/api/technical"),
+      api("/api/fundamental")
+    ]);
+
+    show("combinedOut", {
+      technical_snapshot: results[0],
+      fundamental_context: results[1],
+      interpretation:
+        "Compare independent evidence. Mixed or missing data should remain mixed or missing. No trade direction is issued."
+    });
+
+  } catch (error) {
+    show("combinedOut", "Combined Review Error: " + error.message);
+  }
+}
+
+/* DATA QUALITY */
+
+async function showQuality() {
+  show("qualityOut", "Checking data quality...");
+
+  try {
+    const result = await api("/api/data-quality");
+    show("qualityOut", result);
+  } catch (error) {
+    show("qualityOut", "Data Quality Error: " + error.message);
+  }
+}
+
+/* REPORT */
+
+async function loadReport() {
+  show("reportOut", "Generating research report...");
+
+  try {
+    const result = await api("/api/report");
+    show("reportOut", result);
+  } catch (error) {
+    show("reportOut", "Report Error: " + error.message);
+  }
+}
+
+/* STARTUP */
+
+document.addEventListener("DOMContentLoaded", () => {
+  refreshStatus();
+});
 </script>
-<script src="https://s3.tradingview.com/tv.js"></script><script>if(window.TradingView){new TradingView.widget({autosize:true,symbol:'OANDA:XAUUSD',interval:'D',timezone:'Etc/UTC',theme:'dark',style:'1',locale:'en',container_id:'tv_chart',hide_top_toolbar:false,allow_symbol_change:true});}</script></body></html>
+
+<script src="https://s3.tradingview.com/tv.js"></script>
+
+<script>
+(function () {
+  if (!window.TradingView) return;
+
+  try {
+    new TradingView.widget({
+      autosize: true,
+      symbol: "OANDA:XAUUSD",
+      interval: "D",
+      timezone: "Etc/UTC",
+      theme: "dark",
+      style: "1",
+      locale: "en",
+      container_id: "tv_chart",
+      hide_top_toolbar: false,
+      allow_symbol_change: true
+    });
+  } catch (error) {
+    console.error("TradingView chart error:", error);
+  }
+})();
+</script>
+
+</body>
+</html>
