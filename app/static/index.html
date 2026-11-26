@@ -20,6 +20,24 @@ button{box-shadow:0 5px 18px #0c8b5b30;transition:transform .15s,filter .15s}but
 @media(max-width:520px){.indicator-visual,.insight-grid{grid-template-columns:1fr}.report-hero{flex-direction:column}.report-hero h2{font-size:17px}}
 @media(max-width:900px){.shell{grid-template-columns:1fr}.side{position:relative;height:auto;padding:13px 15px;border-right:0;border-bottom:1px solid var(--line)}.side nav{display:flex;overflow:auto;margin-top:12px}.side nav a{white-space:nowrap;padding:8px}.sidefoot{display:none}.main{padding:16px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:1fr}.three,.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.main{padding:12px}.top{align-items:flex-start;flex-direction:column}.top h1{font-size:21px}.stats{gap:9px}.panel{padding:13px}.statvalue{font-size:20px}.fields{grid-template-columns:1fr 1fr}.fields>div:first-child{grid-column:span 2}.three,.cards{grid-template-columns:1fr}.barrow{grid-template-columns:92px 1fr 38px}.sectionhead{align-items:flex-start;flex-direction:column}}
+
+/* Light / dark appearance switch */
+body.light{color-scheme:light;--bg:#f2f6f8;--panel:#ffffff;--panel2:#edf3f6;--line:#d6e0e6;--text:#172a35;--muted:#647985;--green:#087f5b;--cyan:#087f91;--amber:#9a6500;--red:#c23d4b;--blue:#2767b0;background:radial-gradient(ellipse at 85% 0%,#d8f4e9 0,transparent 38%),#f2f6f8;color:var(--text)}
+body.light .side{background:#ffffffed;border-color:#d6e0e6}body.light .side nav a{color:#526875}body.light .side nav a:hover,body.light .side nav a.active{background:#e2f4ed;color:#075d45}
+body.light .panel{background:linear-gradient(150deg,#fff,#f7fafb);border-color:#d7e2e8;box-shadow:0 8px 24px #1b35400d}
+body.light .stats .panel:nth-child(2),body.light .stats .panel:nth-child(3),body.light .stats .panel:nth-child(4){background:linear-gradient(145deg,#fff,#f3f8fa)}
+body.light .status{background:#eaf5f1;border-color:#cfe4db;color:#315c4b}body.light .notice{background:#fff8e9;border-color:#e8d6a9;color:#71521a}
+body.light input,body.light select{background:#fff;border-color:#cbd8df;color:#172a35}
+body.light .ghost{background:#edf3f6;border-color:#d1dde4;color:#29404c}
+body.light .metric{border-color:#e1e8ec}body.light th{color:#526d7b}body.light td{color:#233d49}body.light th,body.light td{border-color:#e1e8ec}
+body.light .track,body.light .comparetrack{background:#e2eaed}body.light .viz-card,body.light .mini,body.light .insight{background:#f7fafb;border-color:#d7e3e8}
+body.light .chartbox{background:#f4f8fa;border-color:#d7e3e8}body.light .headline{background:#f7fafb;border-color:#dce6ea}body.light .headline a{color:#08785a}
+body.light .chip{background:#e5f5ee;color:#087451;border-color:#b9e2d1}body.light .chip.warn{background:#fff4dc;color:#8b5c00;border-color:#ead39c}body.light .chip.bad{background:#ffeaec;color:#b52f40;border-color:#f0c4ca}
+body.light .report-hero{background:radial-gradient(ellipse at 90% 0%,#d6f4e7,transparent 55%),linear-gradient(120deg,#f0faf5,#eef4fb);border-color:#c9e3d7}
+body.light .report-hero h2,body.light .insight b{color:#145b45}body.light .empty{border-color:#cbdbe2;color:#607784}
+body.light .gauge{box-shadow:inset 0 0 0 1px #c7d5d9}body.light .footer{color:#718691}
+body.light .sidefoot{color:#718691}
+
 </style>
 </head>
 <body>
@@ -32,7 +50,7 @@ button{box-shadow:0 5px 18px #0c8b5b30;transition:transform .15s,filter .15s}but
   <div class="sidefoot">SIMULATION ONLY<br>Research workspace · No live orders</div>
 </aside>
 <main class="main">
-  <div class="top"><div><div class="eyebrow">Gold research workspace</div><h1>Research Dashboard</h1><div class="muted small">Technical + fundamental context in one clean view</div></div><div style="display:flex;gap:9px;align-items:center;flex-wrap:wrap"><button class="ghost" onclick="refreshWorkspace()">↻ Refresh workspace</button><div class="status"><i class="dot" id="statusDot"></i><span id="conn">Connecting…</span></div></div></div>
+  <div class="top"><div><div class="eyebrow">Gold research workspace</div><h1>Research Dashboard</h1><div class="muted small">Technical + fundamental context in one clean view</div></div><div style="display:flex;gap:9px;align-items:center;flex-wrap:wrap"><button class="ghost" id="themeToggle" onclick="toggleTheme()" aria-label="Switch colour theme">☀️ Light mode</button><button class="ghost" onclick="refreshWorkspace()">↻ Refresh workspace</button><div class="status"><i class="dot" id="statusDot"></i><span id="conn">Connecting…</span></div></div></div>
   <div class="notice">Educational historical research only. No BUY/SELL calls, no live orders, and no guaranteed outcomes. Treat missing or delayed data as unavailable—not as a market conclusion.</div>
 
   <section id="overview">
@@ -151,6 +169,21 @@ $("reportInsights").innerHTML=insights.map(([h,t])=>`<div class="insight"><b>${s
 async function refreshWorkspace(){await status();await technical();await fundamental();await ranker();await quality();}
 
 async function combined(){ $("combinedBox").textContent="Generating combined review…";try{const [t,f]=await Promise.all([api("/api/technical"),api("/api/fundamental")]);renderTechnical(t);renderFundamental(f);$("combinedBox").innerHTML=`<div class="cards">${card("Technical trend",t.trend_state||"—")}${card("Momentum",t.macd_momentum||"—")}${card("RSI",fmt(t.rsi14,1),t.rsi_state||"")}${card("News status",f.news?.status||"—")}${card("Headlines",fmt(f.news?.count??0,0))}${card("Macro factors",fmt(f.macro_watchlist?.length??0,0))}</div><p class="small muted" style="margin-top:12px">Compare independent evidence. Missing or mixed data remains missing or mixed. No trade direction is issued.</p>`}catch(e){$("combinedBox").textContent="Review error: "+e.message}}
+
+function applyTheme(theme){
+  const light=theme==='light';
+  document.body.classList.toggle('light',light);
+  const btn=document.getElementById('themeToggle');
+  if(btn){btn.textContent=light?'🌙 Dark mode':'☀️ Light mode';btn.setAttribute('aria-pressed',String(light));}
+  const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=light?'#f2f6f8':'#07120f';
+  try{localStorage.setItem('aiHunterTheme',light?'light':'dark')}catch(e){}
+  // Keep the embedded chart aligned with the selected appearance.
+  const frame=document.querySelector('.chartbox iframe');
+  if(frame&&frame.src){const next=frame.src.replace(/theme=(dark|light)/,'theme='+(light?'light':'dark'));if(next!==frame.src)frame.src=next;}
+}
+function toggleTheme(){applyTheme(document.body.classList.contains('light')?'dark':'light')}
+(function initTheme(){let saved='dark';try{saved=localStorage.getItem('aiHunterTheme')||'dark'}catch(e){}applyTheme(saved)})();
+
 status();
 </script>
 </body></html>
