@@ -44,6 +44,10 @@ body.light .report-hero h2,body.light .insight b{color:#145b45}body.light .empty
 body.light .gauge{box-shadow:inset 0 0 0 1px #c7d5d9}body.light .footer{color:#718691}
 body.light .sidefoot{color:#718691}
 
+
+.membership-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.plan-card{border:1px solid var(--line);border-radius:14px;padding:17px;background:linear-gradient(150deg,#102720,#0b171b);display:flex;flex-direction:column;min-width:0}.plan-card h2{font-size:21px;margin:12px 0 3px}.plan-price{font-size:23px;font-weight:850;margin:8px 0 12px}.plan-price small{font-size:11px;color:var(--muted);font-weight:500}.plan-card ul{padding-left:18px;line-height:1.9;color:var(--muted);font-size:12px;flex:1}.plan-btn{width:100%;margin-top:10px}.featured-plan{border-color:#39e6a0;box-shadow:0 0 0 1px #39e6a033,0 12px 30px #0003}.light .plan-card{background:#fff;border-color:#d7e2e6}.light .plan-card ul{color:#526875}
+@media(max-width:900px){.membership-grid{grid-template-columns:1fr 1fr}}@media(max-width:520px){.membership-grid{grid-template-columns:1fr}}
+
 </style>
 </head>
 <body>
@@ -51,7 +55,7 @@ body.light .sidefoot{color:#718691}
 <aside class="side">
   <div class="brand">⌁ AI HUNTER <b>LAB</b></div><div class="tag">RESEARCH STUDIO · v7.2</div>
   <nav>
-    <a href="#overview" class="active">◈ Overview</a><a href="#market">◉ Market data</a><a href="#technical">⌁ Technical</a><a href="#fundamental">◎ Fundamental</a><a href="#ranking">▤ Strategy research</a><a href="#reports">▣ Reports</a>
+    <a href="#overview" class="active">◈ Overview</a><a href="#market">◉ Market data</a><a href="#technical">⌁ Technical</a><a href="#fundamental">◎ Fundamental</a><a href="#ranking">▤ Strategy research</a><a href="#reports">▣ Reports</a><a href="#membership">♢ Membership</a>
   </nav>
   <div class="sidefoot">SIMULATION ONLY<br>Research workspace · No live orders</div>
 </aside>
@@ -136,6 +140,30 @@ body.light .sidefoot{color:#718691}
       <div id="combinedBox" class="empty">Generate to compare independent evidence. Missing news stays marked unavailable.</div>
     </div>
   </section>
+  <section class="section" id="membership">
+    <div class="panel">
+      <div class="sectionhead"><div><h2>Membership plans</h2><p>Preview of planned access levels. No payment is collected on this page.</p></div><span class="chip warn">PREVIEW · NOT FOR SALE</span></div>
+      <div class="grid three membership-grid">
+        <div class="plan-card">
+          <div class="eyebrow">STARTER</div><h2>Free</h2><div class="plan-price">₹0 <small>/ forever</small></div>
+          <ul><li>Gold research dashboard</li><li>Basic technical snapshot</li><li>Limited historical reports</li><li>Hindi explanations</li></ul>
+          <button class="ghost plan-btn" onclick="selectDemoPlan('Free')">Preview Free</button>
+        </div>
+        <div class="plan-card featured-plan">
+          <span class="chip">PLANNED PRO</span><h2>Pro</h2><div class="plan-price">Price TBD <small>/ month</small></div>
+          <ul><li>Expanded research history</li><li>Detailed strategy evidence</li><li>Visual PDF/CSV reports</li><li>Technical + fundamental comparison</li></ul>
+          <button class="plan-btn" onclick="selectDemoPlan('Pro')">Preview Pro</button>
+        </div>
+        <div class="plan-card">
+          <div class="eyebrow">ADVANCED</div><h2>Elite</h2><div class="plan-price">Price TBD <small>/ month</small></div>
+          <ul><li>Multi-market research (when data feeds exist)</li><li>Sector/momentum comparison (when supported)</li><li>Extended research reports</li><li>Advanced historical comparisons</li></ul>
+          <button class="ghost plan-btn" onclick="selectDemoPlan('Elite')">Preview Elite</button>
+        </div>
+      </div>
+      <div id="planPreviewMsg" class="explainbox" style="margin-top:12px">Choose a plan to preview its proposed features. This is a local demo only; it does not activate paid access.</div>
+      <div class="notice" style="margin:14px 0 0">Important: plan names and features are proposals, not active subscriptions. Payment processing, user accounts, secure access control, tax/legal review, and age/eligibility requirements have not been implemented. No payment details should be entered. No strategy is represented as profitable or verified.</div>
+    </div>
+  </section>
   <div class="footer">AI HUNTER LAB · SIMULATION ONLY · No live trading or financial advice.<br>Historical data and provider headlines may be delayed, incomplete, or inaccurate.</div>
 </main>
 </div>
@@ -194,6 +222,17 @@ $("reportInsights").innerHTML=insights.map(([h,t])=>`<div class="insight"><b>${s
 async function refreshWorkspace(){await status();await technical();await fundamental();await ranker();await quality();}
 
 async function combined(){ $("combinedBox").textContent="Generating combined review…";try{const [t,f]=await Promise.all([api("/api/technical"),api("/api/fundamental")]);renderTechnical(t);renderFundamental(f);$("combinedBox").innerHTML=`<div class="cards">${card("Technical trend",t.trend_state||"—")}${card("Momentum",t.macd_momentum||"—")}${card("RSI",fmt(t.rsi14,1),t.rsi_state||"")}${card("News status",f.news?.status||"—")}${card("Headlines",fmt(f.news?.count??0,0))}${card("Macro factors",fmt(f.macro_watchlist?.length??0,0))}</div><p class="small muted" style="margin-top:12px">Compare independent evidence. Missing or mixed data remains missing or mixed. No trade direction is issued.</p>`}catch(e){$("combinedBox").textContent="Review error: "+e.message}}
+
+
+function selectDemoPlan(plan){
+ const notes={
+  Free:'Free preview selected. Basic dashboard and educational explanations are proposed for this tier.',
+  Pro:'Pro preview selected. Expanded historical research and reports are proposed; these features are not access-controlled yet.',
+  Elite:'Elite preview selected. Multi-market and sector research depend on adding reliable data feeds first.'
+ };
+ const el=$("planPreviewMsg");
+ if(el)el.innerHTML=`<b>${safe(plan)} plan preview</b><br>${safe(notes[plan])}<br><span class="small muted">Demo selection only — no account, payment, or subscription has been created.</span>`;
+}
 
 function applyTheme(theme){
   const light=theme==='light';
