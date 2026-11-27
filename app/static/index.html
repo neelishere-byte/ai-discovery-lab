@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#07120f">
-<title>AI HUNTER LAB · Research Studio v7.2</title>
+<title>AI HUNTER LAB · Research Studio v7.4</title>
 <style>
 :root{color-scheme:dark;--bg:#06100e;--panel:#0d1c19;--panel2:#102520;--line:#1d4037;--text:#e9fff6;--muted:#8eaaa0;--green:#39e6a0;--cyan:#55d9d0;--amber:#f5c66c;--red:#ff777d;--blue:#81baff}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at 85% 0%,#10392b 0,transparent 34%),var(--bg);color:var(--text);font:14px Inter,system-ui,Arial,sans-serif}
@@ -53,7 +53,7 @@ body.light .sidefoot{color:#718691}
 <body>
 <div class="shell">
 <aside class="side">
-  <div class="brand">⌁ AI HUNTER <b>LAB</b></div><div class="tag">RESEARCH STUDIO · v7.2</div>
+  <div class="brand">⌁ AI HUNTER <b>LAB</b></div><div class="tag">RESEARCH STUDIO · v7.4</div>
   <nav>
     <a href="#overview" class="active">◈ Overview</a><a href="#market">◉ Market data</a><a href="#technical">⌁ Technical</a><a href="#fundamental">◎ Fundamental</a><a href="#ranking">▤ Strategy research</a><a href="#reports">▣ Reports</a><a href="#membership">♢ Membership</a>
   </nav>
@@ -117,8 +117,9 @@ body.light .sidefoot{color:#718691}
 
   <section class="section" id="ranking">
     <div class="panel">
-      <div class="sectionhead"><div><h2>Strategy research ranking</h2><p>Historical candidate comparison. Ranking does not imply future performance.</p></div><div class="reportbar"><button onclick="scan()">Run research</button><button class="ghost" onclick="ranker()">Show top 10</button></div></div>
-      <div id="rankSummary" class="small muted">Run historical research after loading data.</div>
+      <div class="sectionhead"><div><h2>Strategy research</h2><p>Sabhi strategies dekhein ya top 10 paper-research candidates. Historical results only.</p></div><div class="reportbar"><button onclick="scan()">Run research</button><button class="ghost" onclick="ranker('top10')">Top 10</button><button class="ghost" onclick="ranker('all')">All strategies</button></div></div>
+      <div class="notice" style="margin:8px 0 12px">PAPER SIMULATION ONLY · Yeh research watchlist hai, live BUY/SELL signal nahi. Chhote sample ya negative results ko profitable strategy nahi maana jayega.</div>
+      <div id="rankSummary" class="small muted">Data load karke research run karein.</div>
       <div id="firstStrategySpotlight" class="spotlight" style="margin-top:13px"><div class="spothead"><div><div class="eyebrow">TOP RANKED RESEARCH CANDIDATE</div><h2 style="margin:5px 0">MA crossover</h2><div class="small muted">Waiting for ranking data…</div></div><span class="chip warn">NOT YET VERIFIED</span></div></div>
       <div class="tablewrap" id="rankTable" style="margin-top:12px"><div class="empty">No ranking loaded.</div></div>
     </div>
@@ -197,21 +198,43 @@ function renderTechnical(d){
 async function fundamental(){msg("newsBox","Loading news…");try{const d=await api("/api/fundamental");renderFundamental(d)}catch(e){$("newsBox").innerHTML=`<div class="empty">${safe(e.message)}</div>`}}
 function renderFundamental(d){const n=obj(d.news),items=n.headlines||[];$("newsBox").innerHTML=`<div class="metric"><span>Provider</span><strong>${safe(n.provider||"—")}</strong></div><div class="metric"><span>Status</span><strong>${safe(n.status||"—")}</strong></div><div class="metric"><span>Headlines found</span><strong>${fmt(n.count??items.length,0)}</strong></div>${items.length?items.slice(0,12).map(x=>`<div class="headline"><a href="${safe(x.url)}" target="_blank" rel="noopener">${safe(x.title)}</a><small>${safe(x.source)} · ${safe(x.published)}</small></div>`).join(""):`<div class="empty">News currently unavailable. This is not a market signal.</div>`}<p class="small muted">${safe(n.note||"Headlines are context only.")}</p>`;
 $("macroBox").innerHTML=(d.macro_watchlist||[]).map(x=>`<div class="metric"><span>${safe(x.factor)}<br><small>${safe(x.why)}</small></span><strong class="amber">${safe(x.data_status)}</strong></div>`).join("")||`<div class="empty">No macro items returned.</div>`}
-function rowsTable(arr){if(!arr.length)return `<div class="empty">No strategy results returned.</div>`;return `<table><thead><tr><th>#</th><th>Strategy</th><th>Status</th><th>OOS trades</th><th>OOS net R</th><th>Average R</th></tr></thead><tbody>${arr.map(x=>`<tr><td>${safe(x.rank)}</td><td><b>${safe(x.name)}</b><br><small class="muted">${safe(x.rule||"")}</small></td><td><span class="chip ${x.qualified?"":"warn"}">${safe(x.status||"NOT_QUALIFIED")}</span></td><td>${fmt(x.out_of_sample?.trades,0)}</td><td class="${Number(x.out_of_sample?.net_total_r)<0?"red":"green"}">${fmt(x.out_of_sample?.net_total_r,2)}</td><td>${fmt(x.out_of_sample?.average_r,2)}</td></tr>`).join("")}</tbody></table>`}
-function renderFirstStrategy(a){
-  const box=$("firstStrategySpotlight");if(!box)return;
-  const x=a&&a.length?a[0]:null;
-  if(!x){box.innerHTML=`<div class="empty">No ranked strategy data returned yet.</div>`;return;}
-  const o=obj(x.overall),s=obj(x.out_of_sample),qualified=!!x.qualified;
-  const status=qualified?"QUALIFIED FOR FURTHER REVIEW":"NOT QUALIFIED";
-  const tone=qualified?"":"warn";
-  const explanation=qualified
-    ?"This candidate passed the system's current historical qualification checks. It still needs independent review, larger samples and paper-only monitoring; qualification is not a forecast."
-    :`This is rank #${safe(x.rank)} by the research ranking method, but it has not passed qualification. The supplied sample shows ${fmt(o.events,0)} total event(s), ${fmt(o.trades,0)} resolved trade(s), ${fmt(o.timeouts,0)} timeout(s), and ${fmt(s.trades,0)} out-of-sample resolved trade(s). That is not enough evidence to treat it as a validated strategy.`;
-  box.innerHTML=`<div class="spothead"><div><div class="eyebrow">TOP RANKED RESEARCH CANDIDATE · #${safe(x.rank)}</div><h2 style="margin:5px 0">${safe(x.name)}</h2><div class="small muted">${safe(x.rule||"Historical rule candidate")}</div></div><span class="chip ${tone}">${status}</span></div><div class="spotmetrics"><div class="spotmetric"><span>Overall events</span><b>${fmt(o.events,0)}</b></div><div class="spotmetric"><span>Resolved trades</span><b>${fmt(o.trades,0)}</b></div><div class="spotmetric"><span>Timeouts</span><b>${fmt(o.timeouts,0)}</b></div><div class="spotmetric"><span>OOS net R</span><b class="${Number(s.net_total_r)<0?"red":"amber"}">${fmt(s.net_total_r,2)}</b></div></div><div class="explainbox"><b>What this means:</b><br>${explanation}<br><br><b>How AI HUNTER LAB will use it:</b> keep MA crossover as the first research candidate, show its historical evidence, and continue testing it. No automatic trade, BUY/SELL alert, or real-money position will be generated from this result.</div>`;
+function rowsTable(arr){
+ if(!arr.length)return `<div class="empty">Is view ke liye strategy records available nahi hain. Run research karke dobara dekhein.</div>`;
+ return `<table><thead><tr><th>#</th><th>Strategy</th><th>Paper review</th><th>OOS trades</th><th>OOS net R</th><th>Average R</th></tr></thead><tbody>${arr.map((x,i)=>{
+  const o=obj(x.overall),s=obj(x.out_of_sample||x.oos);const n=x.name||x.strategy||x.pattern||x.title||'Unnamed strategy';
+  const trades=s.trades??s.count??'—',net=s.net_total_r??s.total_r??s.net_r,avg=s.average_r??s.avg_r;
+  const enough=Number(trades)>=20;const status=enough?'Paper sample review':'Needs more paper data';
+  return `<tr><td>${safe(x.rank??i+1)}</td><td><b>${safe(n)}</b><br><small class="muted">${safe(x.rule||x.description||'Historical strategy candidate')}</small></td><td><span class="chip warn">${status}</span></td><td>${fmt(trades,0)}</td><td class="${Number(net)<0?'red':Number(net)>0?'green':'amber'}">${fmt(net,2)}</td><td>${fmt(avg,2)}</td></tr>`;
+ }).join('')}</tbody></table>`;
 }
-async function ranker(){try{const d=await api("/api/ranker");const a=d.top_10||d.top_10_candidates||[];$("rankSummary").textContent=d.ranking_method||"Historical ranking loaded.";renderFirstStrategy(a);$("rankTable").innerHTML=rowsTable(a)}catch(e){$("rankTable").innerHTML=`<div class="empty">${safe(e.message)}</div>`;renderFirstStrategy([])}}
-async function scan(){msg("rankSummary","Running historical research…");try{const d=await api("/api/scan",{method:"POST"});const r=d.report||d;const a=r.top_10||r.top_10_candidates||[];$("rankSummary").textContent=r.ranking_method||"Research run completed."; $("rankTable").innerHTML=rowsTable(a);await makeReport()}catch(e){msg("rankSummary","Research error: "+e.message)}}
+function candidateList(d){
+ const direct=d.all_strategies||d.strategies||d.all_candidates||d.candidates;
+ if(Array.isArray(direct))return direct;
+ const patterns=d.patterns;
+ if(Array.isArray(patterns))return patterns;
+ if(patterns&&typeof patterns==='object')return Object.entries(patterns).map(([name,v])=>({name,...(v||{})}));
+ return [];
+}
+function topList(d){return d.top_10||d.top_10_candidates||d.top10||[]}
+function renderFirstStrategy(a){
+ const box=$("firstStrategySpotlight");if(!box)return;const x=a&&a.length?a[0]:null;
+ if(!x){box.innerHTML=`<div class="empty">Abhi koi ranked candidate nahi mila. Pehle research run karein.</div>`;return;}
+ const o=obj(x.overall),s=obj(x.out_of_sample||x.oos),events=o.events??o.trades??'—',trades=o.trades??'—',oos=s.trades??'—',net=s.net_total_r??s.total_r;
+ box.innerHTML=`<div class="spothead"><div><div class="eyebrow">TOP PAPER-RESEARCH CANDIDATE · #${safe(x.rank??1)}</div><h2 style="margin:5px 0">${safe(x.name||x.strategy||x.pattern||'Research candidate')}</h2><div class="small muted">${safe(x.rule||'Historical rule candidate')}</div></div><span class="chip warn">SIMULATION WATCHLIST</span></div><div class="spotmetrics"><div class="spotmetric"><span>Historical events</span><b>${fmt(events,0)}</b></div><div class="spotmetric"><span>Resolved trades</span><b>${fmt(trades,0)}</b></div><div class="spotmetric"><span>OOS trades</span><b>${fmt(oos,0)}</b></div><div class="spotmetric"><span>OOS net R</span><b class="${Number(net)<0?'red':Number(net)>0?'green':'amber'}">${fmt(net,2)}</b></div></div><div class="explainbox"><b>Iska matlab:</b> Yeh sirf available historical data par pehla research candidate hai. Top rank hona profit ki guarantee ya future signal nahi hai. Isko sirf virtual paper log mein observe karein; result ko tab tak strong na maanein jab tak sample bada, out-of-sample aur costs ke baad bhi consistent na ho.</div>`;
+}
+async function ranker(view='top10'){
+ try{
+  const d=await api('/api/ranker');const top=topList(d);let all=[];
+  if(view==='all'){
+   try{const report=await api('/api/research');all=candidateList(report);if(!all.length)all=candidateList(d);}
+   catch(e){all=candidateList(d)}
+  }
+  const chosen=view==='all'?all:top;
+  $('rankSummary').textContent=view==='all'?(all.length?`All strategies · ${all.length} records`:'Backend ne abhi complete strategy list expose nahi ki; filhaal Top 10 hi available hain.'):(d.ranking_method||`Top ${top.length} paper-research candidates`);
+  renderFirstStrategy(top);$('rankTable').innerHTML=rowsTable(chosen);
+ }catch(e){$('rankTable').innerHTML=`<div class="empty">${safe(e.message)}</div>`;renderFirstStrategy([])}
+}
+async function scan(){msg('rankSummary','Historical research chal raha hai…');try{const d=await api('/api/scan',{method:'POST'});const r=d.report||d;const top=topList(r);const all=candidateList(r);$('rankSummary').textContent=r.ranking_method||'Research complete. Top 10 paper candidates shown.';renderFirstStrategy(top);$('rankTable').innerHTML=rowsTable(top.length?top:all.slice(0,10));await makeReport()}catch(e){msg('rankSummary','Research error: '+e.message)}}
 async function quality(){try{const d=await api("/api/data-quality");msg("marketMsg",`Data quality: ${d.status||d.data_quality?.status||"checked"} · ${fmt(d.rows??d.data_quality?.rows,0)} rows`);return d}catch(e){msg("marketMsg","Quality check: "+e.message);return null}}
 function toggleReport(){const el=$("reportBody");el.classList.toggle("open");$("reportState").textContent=el.classList.contains("open")?"Report visible":"Report hidden"}
 async function makeReport(){const b=$("reportBody");b.classList.add("open");$("reportState").textContent="Report visible";try{const d=await api("/api/report");const data=obj(d.data||d);const overall=obj(data.overall||d.overall);const oos=obj(data.out_of_sample||d.out_of_sample);const qualityText=data.data_quality?.status||data.quality?.status||"Not supplied by report";const net=overall.net_total_r??data.net_total_r;const trades=overall.trades??data.trades;const wins=overall.wins??data.wins;const losses=overall.losses??data.losses;const timeouts=overall.timeouts??data.timeouts;
@@ -219,7 +242,7 @@ $("reportCards").innerHTML=[card("Historical data rows",fmt(data.rows??data.data
 $("reportQuality").textContent=qualityText;$("reportSummary").textContent=d.summary||d.note||"Historical research report loaded. Review sample size and out-of-sample evidence.";$("reportOOS").textContent=`${fmt(oos.trades,0)} resolved trades · ${fmt(oos.net_total_r,2)} net R · ${fmt(oos.average_r,2)} average R`;
 const winDen=(Number(wins)||0)+(Number(losses)||0);const wr=winDen?((Number(wins)||0)/winDen*100):null;const insights=[["Sample size",`${fmt(data.rows??data.data_points,0)} candles/rows are reported. A small number of strategy events cannot establish a reliable edge.`],["Outcome mix",`${fmt(wins,0)} wins, ${fmt(losses,0)} losses and ${fmt(timeouts,0)} timeouts. Timeouts are not counted as wins or losses.`],["Win-rate context",wr===null?"Not available because there are no resolved win/loss outcomes.":`${fmt(wr,1)}% among resolved wins + losses only. This is not a probability of future success.`],["Out-of-sample",`${fmt(oos.trades,0)} OOS trades with ${fmt(oos.net_total_r,2)} net R. Interpret cautiously when the sample is very small.`]];
 $("reportInsights").innerHTML=insights.map(([h,t])=>`<div class="insight"><b>${safe(h)}</b>${safe(t)}</div>`).join("");}catch(e){$("reportCards").innerHTML=`<div class="empty">Report error: ${safe(e.message)}</div>`}}
-async function refreshWorkspace(){await status();await technical();await fundamental();await ranker();await quality();}
+async function refreshWorkspace(){await status();await technical();await fundamental();await ranker('top10');await quality();}
 
 async function combined(){ $("combinedBox").textContent="Generating combined review…";try{const [t,f]=await Promise.all([api("/api/technical"),api("/api/fundamental")]);renderTechnical(t);renderFundamental(f);$("combinedBox").innerHTML=`<div class="cards">${card("Technical trend",t.trend_state||"—")}${card("Momentum",t.macd_momentum||"—")}${card("RSI",fmt(t.rsi14,1),t.rsi_state||"")}${card("News status",f.news?.status||"—")}${card("Headlines",fmt(f.news?.count??0,0))}${card("Macro factors",fmt(f.macro_watchlist?.length??0,0))}</div><p class="small muted" style="margin-top:12px">Compare independent evidence. Missing or mixed data remains missing or mixed. No trade direction is issued.</p>`}catch(e){$("combinedBox").textContent="Review error: "+e.message}}
 
