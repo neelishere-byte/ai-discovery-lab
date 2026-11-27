@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#07120f">
-<title>AI HUNTER LAB · Research Dashboard</title>
+<title>AI HUNTER LAB · Research Studio v7.2</title>
 <style>
 :root{color-scheme:dark;--bg:#06100e;--panel:#0d1c19;--panel2:#102520;--line:#1d4037;--text:#e9fff6;--muted:#8eaaa0;--green:#39e6a0;--cyan:#55d9d0;--amber:#f5c66c;--red:#ff777d;--blue:#81baff}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at 85% 0%,#10392b 0,transparent 34%),var(--bg);color:var(--text);font:14px Inter,system-ui,Arial,sans-serif}
@@ -20,6 +20,12 @@ button{box-shadow:0 5px 18px #0c8b5b30;transition:transform .15s,filter .15s}but
 @media(max-width:520px){.indicator-visual,.insight-grid{grid-template-columns:1fr}.report-hero{flex-direction:column}.report-hero h2{font-size:17px}}
 @media(max-width:900px){.shell{grid-template-columns:1fr}.side{position:relative;height:auto;padding:13px 15px;border-right:0;border-bottom:1px solid var(--line)}.side nav{display:flex;overflow:auto;margin-top:12px}.side nav a{white-space:nowrap;padding:8px}.sidefoot{display:none}.main{padding:16px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:1fr}.three,.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.main{padding:12px}.top{align-items:flex-start;flex-direction:column}.top h1{font-size:21px}.stats{gap:9px}.panel{padding:13px}.statvalue{font-size:20px}.fields{grid-template-columns:1fr 1fr}.fields>div:first-child{grid-column:span 2}.three,.cards{grid-template-columns:1fr}.barrow{grid-template-columns:92px 1fr 38px}.sectionhead{align-items:flex-start;flex-direction:column}}
+
+/* Strategy spotlight and plain-language research notes */
+.spotlight{border:1px solid #6b5730;background:radial-gradient(ellipse at 92% 0%,#4b3b1c55,transparent 48%),linear-gradient(130deg,#17251f,#171d27);border-radius:15px;padding:16px;margin:14px 0}
+.spothead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}.spotmetrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-top:13px}.spotmetric{background:#081510aa;border:1px solid #3b4934;border-radius:10px;padding:11px}.spotmetric span{display:block;color:#aab9a6;font-size:10px}.spotmetric b{display:block;font-size:19px;margin-top:5px}.explainbox{border:1px solid #315a4a;background:#0b1d17;border-radius:11px;padding:13px;margin-top:12px;line-height:1.55}.explainbox b{color:#a8f0ce}
+body.light .spotlight{background:linear-gradient(130deg,#fff8e8,#f1f5f7);border-color:#d6b96e}body.light .spotmetric{background:#fff;border-color:#e0d7bd}body.light .spotmetric span{color:#647985}body.light .explainbox{background:#eff8f3;border-color:#c8e1d4;color:#263e34}body.light .explainbox b{color:#087f5b}
+@media(max-width:520px){.spotmetrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 /* Light / dark appearance switch */
 body.light{color-scheme:light;--bg:#f2f6f8;--panel:#ffffff;--panel2:#edf3f6;--line:#d6e0e6;--text:#172a35;--muted:#647985;--green:#087f5b;--cyan:#087f91;--amber:#9a6500;--red:#c23d4b;--blue:#2767b0;background:radial-gradient(ellipse at 85% 0%,#d8f4e9 0,transparent 38%),#f2f6f8;color:var(--text)}
@@ -43,7 +49,7 @@ body.light .sidefoot{color:#718691}
 <body>
 <div class="shell">
 <aside class="side">
-  <div class="brand">⌁ AI HUNTER <b>LAB</b></div><div class="tag">RESEARCH STUDIO · v7.0.1</div>
+  <div class="brand">⌁ AI HUNTER <b>LAB</b></div><div class="tag">RESEARCH STUDIO · v7.2</div>
   <nav>
     <a href="#overview" class="active">◈ Overview</a><a href="#market">◉ Market data</a><a href="#technical">⌁ Technical</a><a href="#fundamental">◎ Fundamental</a><a href="#ranking">▤ Strategy research</a><a href="#reports">▣ Reports</a>
   </nav>
@@ -86,7 +92,7 @@ body.light .sidefoot{color:#718691}
     <div class="panel">
       <div class="sectionhead"><div><h2>Technical snapshot</h2><p>Indicators explained as descriptive context</p></div><button onclick="technical()">Refresh</button></div>
       <div class="cards" id="techCards"><div class="empty">Load market data, then refresh technical analysis.</div></div>
-      <div id="techExtra" style="margin-top:12px"></div><div id="indicatorVisual" class="indicator-visual"><div class="empty">Indicator visuals appear after analysis.</div></div>
+      <div id="techExtra" style="margin-top:12px"></div><div id="indicatorVisual" class="indicator-visual"><div class="empty">Indicator visuals appear after analysis.</div></div><div id="plainEnglish" class="explainbox">Load technical data to see a plain-language explanation.</div>
     </div>
     <div class="panel">
       <div class="sectionhead"><div><h2>Key levels & volatility</h2><p>Recent historical range—not predictions</p></div></div>
@@ -109,6 +115,7 @@ body.light .sidefoot{color:#718691}
     <div class="panel">
       <div class="sectionhead"><div><h2>Strategy research ranking</h2><p>Historical candidate comparison. Ranking does not imply future performance.</p></div><div class="reportbar"><button onclick="scan()">Run research</button><button class="ghost" onclick="ranker()">Show top 10</button></div></div>
       <div id="rankSummary" class="small muted">Run historical research after loading data.</div>
+      <div id="firstStrategySpotlight" class="spotlight" style="margin-top:13px"><div class="spothead"><div><div class="eyebrow">TOP RANKED RESEARCH CANDIDATE</div><h2 style="margin:5px 0">MA crossover</h2><div class="small muted">Waiting for ranking data…</div></div><span class="chip warn">NOT YET VERIFIED</span></div></div>
       <div class="tablewrap" id="rankTable" style="margin-top:12px"><div class="empty">No ranking loaded.</div></div>
     </div>
   </section>
@@ -152,12 +159,30 @@ function renderTechnical(d){
   $("levels").innerHTML=metric("Recent support",fmt(d.support_20_bar))+metric("Recent resistance",fmt(d.resistance_20_bar))+metric("Volume",fmt(d.volume))+metric("20-bar average volume",fmt(d.volume_sma20))+`<p class="small muted">${safe(d.note||"Descriptive historical indicator snapshot.")}</p>`;
   const r=Math.max(0,Math.min(100,Number(d.rsi14)||0));const macd=Math.abs(Number(d.macd)||0),sig=Math.abs(Number(d.macd_signal)||0),max=Math.max(macd,sig,1);const w1=macd/max*100,w2=sig/max*100;
   $("indicatorVisual").innerHTML=`<div class="viz-card"><div class="viz-title"><b>RSI MOMENTUM METER</b><span>${fmt(d.rsi14,1)} / 100</span></div><div class="gauge"><i class="gauge-pin" style="left:calc(${r}% - 1px)"></i></div><div class="gauge-labels"><span>0 · Low</span><span>50 · Midpoint</span><span>100 · High</span></div><p class="small muted">${safe(d.rsi_state||"RSI context unavailable")}. This meter describes momentum only.</p></div><div class="viz-card"><div class="viz-title"><b>MACD COMPARISON</b><span>${safe(d.macd_momentum||"—")}</span></div><div class="comparebar"><div class="compareline"><span>MACD</span><div class="comparetrack"><div class="comparefill" style="width:${w1}%"></div></div><b>${fmt(d.macd,1)}</b></div><div class="compareline"><span>Signal</span><div class="comparetrack"><div class="comparefill" style="width:${w2}%;background:linear-gradient(90deg,#9b8cff,#ed8cc8)"></div></div><b>${fmt(d.macd_signal,1)}</b></div></div><p class="small muted">Absolute bar lengths compare the two reported values; they are not a probability or forecast.</p></div>`;
+  const trend=String(d.trend_state||"UNKNOWN"),mom=String(d.macd_momentum||"UNKNOWN"),rsi=Number(d.rsi14);let plain=`Trend: ${trend.toLowerCase()}. MACD momentum: ${mom.toLowerCase()}.`;
+  if(trend==="BEARISH"&&mom==="BEARISH")plain+=" Dono trend aur MACD ek hi taraf kamzori dikha rahe hain. Yeh sirf historical price context hai, entry ya exit instruction nahi.";
+  else if(trend==="BULLISH"&&mom==="BULLISH")plain+=" Dono trend aur MACD ek hi taraf majbooti dikha rahe hain. Yeh future movement ki guarantee nahi.";
+  else plain+=" Trend aur momentum poori tarah agree nahi kar rahe, isliye evidence mixed hai.";
+  if(Number.isFinite(rsi))plain+=` RSI ${rsi.toFixed(1)} hai; ise akela overbought/oversold ya reversal ka proof na samjhein.`;
+  $("plainEnglish").innerHTML=`<b>Easy explanation:</b><br>${safe(plain)}<br><span class="small muted">Yeh explanation loaded candles se banti hai. Data timestamp: ${safe(d.as_of||"not supplied")}.</span>`;
 }
 async function fundamental(){msg("newsBox","Loading news…");try{const d=await api("/api/fundamental");renderFundamental(d)}catch(e){$("newsBox").innerHTML=`<div class="empty">${safe(e.message)}</div>`}}
 function renderFundamental(d){const n=obj(d.news),items=n.headlines||[];$("newsBox").innerHTML=`<div class="metric"><span>Provider</span><strong>${safe(n.provider||"—")}</strong></div><div class="metric"><span>Status</span><strong>${safe(n.status||"—")}</strong></div><div class="metric"><span>Headlines found</span><strong>${fmt(n.count??items.length,0)}</strong></div>${items.length?items.slice(0,12).map(x=>`<div class="headline"><a href="${safe(x.url)}" target="_blank" rel="noopener">${safe(x.title)}</a><small>${safe(x.source)} · ${safe(x.published)}</small></div>`).join(""):`<div class="empty">News currently unavailable. This is not a market signal.</div>`}<p class="small muted">${safe(n.note||"Headlines are context only.")}</p>`;
 $("macroBox").innerHTML=(d.macro_watchlist||[]).map(x=>`<div class="metric"><span>${safe(x.factor)}<br><small>${safe(x.why)}</small></span><strong class="amber">${safe(x.data_status)}</strong></div>`).join("")||`<div class="empty">No macro items returned.</div>`}
 function rowsTable(arr){if(!arr.length)return `<div class="empty">No strategy results returned.</div>`;return `<table><thead><tr><th>#</th><th>Strategy</th><th>Status</th><th>OOS trades</th><th>OOS net R</th><th>Average R</th></tr></thead><tbody>${arr.map(x=>`<tr><td>${safe(x.rank)}</td><td><b>${safe(x.name)}</b><br><small class="muted">${safe(x.rule||"")}</small></td><td><span class="chip ${x.qualified?"":"warn"}">${safe(x.status||"NOT_QUALIFIED")}</span></td><td>${fmt(x.out_of_sample?.trades,0)}</td><td class="${Number(x.out_of_sample?.net_total_r)<0?"red":"green"}">${fmt(x.out_of_sample?.net_total_r,2)}</td><td>${fmt(x.out_of_sample?.average_r,2)}</td></tr>`).join("")}</tbody></table>`}
-async function ranker(){try{const d=await api("/api/ranker");const a=d.top_10||d.top_10_candidates||[];$("rankSummary").textContent=d.ranking_method||"Historical ranking loaded."; $("rankTable").innerHTML=rowsTable(a)}catch(e){$("rankTable").innerHTML=`<div class="empty">${safe(e.message)}</div>`}}
+function renderFirstStrategy(a){
+  const box=$("firstStrategySpotlight");if(!box)return;
+  const x=a&&a.length?a[0]:null;
+  if(!x){box.innerHTML=`<div class="empty">No ranked strategy data returned yet.</div>`;return;}
+  const o=obj(x.overall),s=obj(x.out_of_sample),qualified=!!x.qualified;
+  const status=qualified?"QUALIFIED FOR FURTHER REVIEW":"NOT QUALIFIED";
+  const tone=qualified?"":"warn";
+  const explanation=qualified
+    ?"This candidate passed the system's current historical qualification checks. It still needs independent review, larger samples and paper-only monitoring; qualification is not a forecast."
+    :`This is rank #${safe(x.rank)} by the research ranking method, but it has not passed qualification. The supplied sample shows ${fmt(o.events,0)} total event(s), ${fmt(o.trades,0)} resolved trade(s), ${fmt(o.timeouts,0)} timeout(s), and ${fmt(s.trades,0)} out-of-sample resolved trade(s). That is not enough evidence to treat it as a validated strategy.`;
+  box.innerHTML=`<div class="spothead"><div><div class="eyebrow">TOP RANKED RESEARCH CANDIDATE · #${safe(x.rank)}</div><h2 style="margin:5px 0">${safe(x.name)}</h2><div class="small muted">${safe(x.rule||"Historical rule candidate")}</div></div><span class="chip ${tone}">${status}</span></div><div class="spotmetrics"><div class="spotmetric"><span>Overall events</span><b>${fmt(o.events,0)}</b></div><div class="spotmetric"><span>Resolved trades</span><b>${fmt(o.trades,0)}</b></div><div class="spotmetric"><span>Timeouts</span><b>${fmt(o.timeouts,0)}</b></div><div class="spotmetric"><span>OOS net R</span><b class="${Number(s.net_total_r)<0?"red":"amber"}">${fmt(s.net_total_r,2)}</b></div></div><div class="explainbox"><b>What this means:</b><br>${explanation}<br><br><b>How AI HUNTER LAB will use it:</b> keep MA crossover as the first research candidate, show its historical evidence, and continue testing it. No automatic trade, BUY/SELL alert, or real-money position will be generated from this result.</div>`;
+}
+async function ranker(){try{const d=await api("/api/ranker");const a=d.top_10||d.top_10_candidates||[];$("rankSummary").textContent=d.ranking_method||"Historical ranking loaded.";renderFirstStrategy(a);$("rankTable").innerHTML=rowsTable(a)}catch(e){$("rankTable").innerHTML=`<div class="empty">${safe(e.message)}</div>`;renderFirstStrategy([])}}
 async function scan(){msg("rankSummary","Running historical research…");try{const d=await api("/api/scan",{method:"POST"});const r=d.report||d;const a=r.top_10||r.top_10_candidates||[];$("rankSummary").textContent=r.ranking_method||"Research run completed."; $("rankTable").innerHTML=rowsTable(a);await makeReport()}catch(e){msg("rankSummary","Research error: "+e.message)}}
 async function quality(){try{const d=await api("/api/data-quality");msg("marketMsg",`Data quality: ${d.status||d.data_quality?.status||"checked"} · ${fmt(d.rows??d.data_quality?.rows,0)} rows`);return d}catch(e){msg("marketMsg","Quality check: "+e.message);return null}}
 function toggleReport(){const el=$("reportBody");el.classList.toggle("open");$("reportState").textContent=el.classList.contains("open")?"Report visible":"Report hidden"}
