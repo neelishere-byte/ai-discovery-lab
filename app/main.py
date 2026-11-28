@@ -15,10 +15,12 @@ from fastapi.responses import HTMLResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-APP_VERSION = "8.1.0"
+APP_VERSION = "8.2.0"
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 STATIC_DIR = os.path.join(BASE_DIR, "static")
-DB_PATH = os.environ.get("DATABASE_PATH", os.path.join(BASE_DIR, "ai_hunter_lab.db"))
+DB_PATH = os.environ.get(
+    "DATABASE_PATH", os.path.join(BASE_DIR, "ai_hunter_lab.db")
+)
 API_KEY = os.environ.get("TWELVE_DATA_API_KEY", "").strip()
 
 app = FastAPI(title="AI HUNTER LAB", version=APP_VERSION)
@@ -374,7 +376,7 @@ def _event_levels(df, event):
 
 def _simulate_event(df, event, total_cost_r):
     """
-    Shared simulation rule for research and Paper Lab:
+    Historical simulation only:
     inspect the next 10 candles; stop is assumed first if both levels
     are touched in one OHLC candle; otherwise exit at the last available
     close and calculate the signed R multiple.
@@ -432,17 +434,32 @@ def _simulate_event(df, event, total_cost_r):
 
 
 def stats(rows):
+    """Separate resolved outcomes from timeouts; net R includes both."""
     n = len(rows)
     wins = sum(1 for row in rows if row["result"] == "TARGET")
     losses = sum(
-        1 for row in rows if row["result"] in ("STOP", "STOP_FIRST")
+        1 for row in rows
+        if row["result"] in ("STOP", "STOP_FIRST")
     )
     timeouts = sum(1 for row in rows if row["result"] == "TIMEOUT")
     unresolved = sum(1 for row in rows if row["result"] == "UNRESOLVED")
     resolved = wins + losses
 
+    resolved_rows = [
+        row for row in rows
+        if row["result"] in ("TARGET", "STOP", "STOP_FIRST")
+    ]
+    timeout_rows = [
+        row for row in rows if row["result"] == "TIMEOUT"
+    ]
+
     net = sum(row["pnl_r"] for row in rows)
     gross = sum(row["gross_pnl_r"] for row in rows)
+    resolved_net = sum(row["pnl_r"] for row in resolved_rows)
+    timeout_net = sum(row["pnl_r"] for row in timeout_rows)
+    resolved_gross = sum(row["gross_pnl_r"] for row in resolved_rows)
+    timeout_gross = sum(row["gross_pnl_r"] for row in timeout_rows)
+
     accuracy = 100 * wins / resolved if resolved else 0
     average = net / n if n else 0
 
@@ -465,6 +482,7 @@ def stats(rows):
     return {
         "events": n,
         "trades": resolved,
+        "resolved_trades": resolved,
         "wins": wins,
         "losses": losses,
         "timeouts": timeouts,
@@ -473,13 +491,25 @@ def stats(rows):
         "average_r": round(average, 3),
         "gross_total_r": round(gross, 3),
         "net_total_r": round(net, 3),
-        "total_cost_r": round(sum(row["cost_r"] for row in rows), 3),
+        "resolved_gross_r": round(resolved_gross, 3),
+        "resolved_net_r": round(resolved_net, 3),
+        "timeout_gross_r": round(timeout_gross, 3),
+        "timeout_net_r": round(timeout_net, 3),
+        "total_cost_r": round(
+            sum(row["cost_r"] for row in rows), 3
+        ),
         "average_cost_r": (
             round(sum(row["cost_r"] for row in rows) / n, 3) if n else 0
         ),
         "accuracy_95_ci_pct": confidence_interval,
         "win_rate_denominator": "wins + losses; timeouts excluded",
-        "timeout_policy": "Exit at close of tenth subsequent candle; costs deducted.",
+        "net_r_policy": (
+            "Net R includes resolved outcomes and timeout outcomes. "
+            "Resolved and timeout contributions are reported separately."
+        ),
+        "timeout_policy": (
+            "Exit at close of tenth subsequent candle; costs deducted."
+        ),
     }
 
 
@@ -503,8 +533,7 @@ def run_analysis():
         trade for trade in tested if trade["index"] + 10 < split
     ]
     out_sample = [
-        trade
-        for trade in tested
+        trade for trade in tested
         if trade["index"] >= split and trade["index"] + 10 < n
     ]
 
@@ -526,6 +555,12 @@ def run_analysis():
             "in_sample": stats(in_pattern),
             "out_of_sample": out_stats,
             "screen_passed": passed,
+            "status": (
+                "RESEARCH_PASS" if passed
+                else "INSUFFICIENT_SAMPLE"
+                if out_stats["trades"] < 20
+                else "NOT_QUALIFIED"
+            ),
         }
 
     candidate_specs = [
@@ -544,8 +579,7 @@ def run_analysis():
     candidates = []
     for label, pattern, side, rule in candidate_specs:
         base = [
-            trade
-            for trade in tested
+            trade for trade in tested
             if trade["pattern"] == pattern and trade["side"] == side
         ]
 
@@ -582,6 +616,13 @@ def run_analysis():
             and out_stats["average_r"] > 0
         )
 
+        if qualified:
+            candidate_status = "RESEARCH_PASS"
+        elif out_stats["trades"] < 20:
+            candidate_status = "INSUFFICIENT_SAMPLE"
+        else:
+            candidate_status = "NOT_QUALIFIED"
+
         candidates.append({
             "name": label,
             "rule": rule,
@@ -589,18 +630,24 @@ def run_analysis():
             "in_sample": in_stats,
             "out_of_sample": out_stats,
             "qualified": qualified,
-            "status": "RESEARCH_PASS" if qualified else "NOT_QUALIFIED",
+            "status": candidate_status,
+            "ranking_group": (
+                "QUALIFIED" if qualified else "EXPLORATORY"
+            ),
         })
 
+    # Qualified candidates first. For all exploratory candidates,
+    # resolved OOS sample size is prioritized over timeout-influenced net R.
     candidates.sort(
         key=lambda item: (
             item["qualified"],
+            item["out_of_sample"]["trades"],
             item["out_of_sample"]["net_total_r"],
             item["out_of_sample"]["average_r"],
-            item["out_of_sample"]["trades"],
         ),
         reverse=True,
     )
+
     for rank, item in enumerate(candidates, 1):
         item["rank"] = rank
 
@@ -632,8 +679,17 @@ def run_analysis():
             **fold_stats,
             "positive_average_r": bool(fold_stats["average_r"] > 0),
             "qualified": fold_qualified,
-            "status": "RESEARCH_PASS" if fold_qualified else "NOT_QUALIFIED",
+            "status": (
+                "RESEARCH_PASS" if fold_qualified
+                else "INSUFFICIENT_SAMPLE"
+                if fold_stats["trades"] < 20
+                else "NOT_QUALIFIED"
+            ),
         })
+
+    research_pass_count = sum(
+        1 for item in candidates if item["qualified"]
+    )
 
     REPORT = {
         "version": APP_VERSION,
@@ -649,9 +705,17 @@ def run_analysis():
         "patterns": patterns,
         "top_10_candidates": candidates[:10],
         "ranking_method": (
-            "Qualification first; then OOS net R, average R, and resolved "
-            "sample size. This ranks tested candidates only and does not "
-            "imply future performance."
+            "Qualified candidates are shown first. A research pass requires "
+            "at least 20 resolved out-of-sample trades, positive OOS net R, "
+            "and positive OOS average R. Unqualified candidates are "
+            "exploratory and ordered by resolved OOS sample size before "
+            "performance. No ranking implies future performance."
+        ),
+        "research_pass_count": research_pass_count,
+        "research_status": (
+            "RESEARCH_PASS_AVAILABLE"
+            if research_pass_count
+            else "NO_STRATEGY_MEETS_RESEARCH_THRESHOLD"
         ),
         "walk_forward": {
             "method": (
@@ -659,7 +723,9 @@ def run_analysis():
                 "warm-up; fixed rule patterns, not machine-learning training."
             ),
             "folds": folds,
-            "qualified_folds": sum(1 for fold in folds if fold["qualified"]),
+            "qualified_folds": sum(
+                1 for fold in folds if fold["qualified"]
+            ),
         },
         "cost_model": costs,
         "limitations": [
@@ -673,6 +739,7 @@ def run_analysis():
             "A shared candle and direction can appear in multiple candidate variants; these are not independent observations.",
             "Only ten pre-defined rule candidates are tested; this is not an exhaustive search or machine-learning model.",
             "A minimum of 20 resolved OOS events is required for a research pass; insufficient samples are not verified strategies.",
+            "Replay totals across strategy instances are not independent portfolio results.",
         ],
     }
     return REPORT
@@ -756,7 +823,9 @@ async def market_load(payload: dict):
 
         if "values" not in payload_data:
             raise ValueError(
-                payload_data.get("message", "Market data provider returned no values.")
+                payload_data.get(
+                    "message", "Market data provider returned no values."
+                )
             )
 
         frame = pd.DataFrame(payload_data["values"])
@@ -925,7 +994,7 @@ async def news():
     try:
         async with httpx.AsyncClient(
             timeout=18,
-            headers={"User-Agent": "AI-HUNTER-LAB/8.1 research"},
+            headers={"User-Agent": "AI-HUNTER-LAB/8.2 research"},
         ) as client:
             response = await client.get(
                 "https://api.gdeltproject.org/api/v2/doc/doc",
@@ -1059,6 +1128,8 @@ def ranker():
         run_analysis()
     return {
         "ranking_method": REPORT.get("ranking_method"),
+        "research_status": REPORT.get("research_status"),
+        "research_pass_count": REPORT.get("research_pass_count", 0),
         "top_10": REPORT.get("top_10_candidates", []),
     }
 
@@ -1090,6 +1161,7 @@ def report_csv():
             "pattern": name,
             **pattern_report["out_of_sample"],
             "screen_passed": pattern_report["screen_passed"],
+            "status": pattern_report.get("status"),
         })
 
     output = io.StringIO()
@@ -1130,11 +1202,15 @@ def report_pdf():
             f"Rows: {REPORT['data']['rows']}",
             f"Overall events: {REPORT['overall']['events']}",
             f"Resolved trades: {REPORT['overall']['trades']}",
-            f"Overall net R: {REPORT['overall']['net_total_r']}",
+            f"Timeouts: {REPORT['overall']['timeouts']}",
+            f"Overall net R (includes timeouts): {REPORT['overall']['net_total_r']}",
+            f"Resolved net R: {REPORT['overall']['resolved_net_r']}",
+            f"Timeout net R: {REPORT['overall']['timeout_net_r']}",
             f"OOS resolved trades: {REPORT['out_of_sample']['trades']}",
+            f"Research pass candidates: {REPORT['research_pass_count']}",
             f"Walk-forward qualified folds: {REPORT['walk_forward']['qualified_folds']}/3",
             "Timeout exit: close of tenth subsequent candle or last available close.",
-            "SIMULATION ONLY - not financial advice or a forecast.",
+            "SIMULATION ONLY - educational historical research, not a forecast.",
         ]
 
         for line in lines:
@@ -1354,8 +1430,8 @@ def paper_auto_run(payload: PaperReplayRequest):
         ]
         strategy_results[strategy_name] = stats(strategy_rows)
 
-    # Unique event key is the candle index plus side. Different pattern
-    # labels on the same candle/side are flagged as overlapping.
+    # One signal group = same candle index and direction.
+    # Multiple strategy instances inside a group are overlaps.
     unique_groups = {
         (record["index"], record["side"])
         for record in records
@@ -1378,9 +1454,11 @@ def paper_auto_run(payload: PaperReplayRequest):
         "symbol": DATA_INFO.get("symbol", "XAU/USD"),
         "candles": len(DATA),
         "events": len(records),
+        "strategy_instances": len(records),
         "wins": wins,
         "losses": losses,
         "timeouts": timeouts,
+        "resolved_trades": wins + losses,
         "resolved_accuracy_pct": (
             round(wins / (wins + losses) * 100, 2)
             if wins + losses else None
@@ -1394,6 +1472,7 @@ def paper_auto_run(payload: PaperReplayRequest):
         "net_r": net_r,
         "unique_signal_groups": unique_signal_count,
         "overlapping_records": overlapping_records,
+        "overlap_records": overlapping_records,
         "overlapping_groups": overlapping_groups,
         "strategy_results": strategy_results,
         "net_r_basis": (
@@ -1457,7 +1536,6 @@ def paper_auto_run(payload: PaperReplayRequest):
                 ),
             )
 
-    # Keep response size bounded while preserving full detail in the DB.
     return {
         "run_id": run_id,
         **report_data,
