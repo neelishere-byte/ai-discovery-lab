@@ -1,336 +1,113 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#07120f">
-<title>AI HUNTER LAB · Research Studio v8.0.0</title>
+<title>AI HUNTER LAB · Research Studio v8.2.0</title>
 <style>
-:root{color-scheme:dark;--bg:#06100e;--panel:#0d1c19;--panel2:#102520;--line:#1d4037;--text:#e9fff6;--muted:#8eaaa0;--green:#39e6a0;--cyan:#55d9d0;--amber:#f5c66c;--red:#ff777d;--blue:#81baff}
-*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at 85% 0%,#10392b 0,transparent 34%),var(--bg);color:var(--text);font:14px Inter,system-ui,Arial,sans-serif}
-button,input,select{font:inherit}button{cursor:pointer;border:1px solid #28634f;background:linear-gradient(135deg,#137b55,#0c5941);color:#f1fff8;padding:10px 14px;border-radius:10px;font-weight:650}button:hover{filter:brightness(1.12)}button:disabled{opacity:.55;cursor:wait}.ghost{background:#10251f;border-color:var(--line);color:#c9e8dc}.danger{background:#392024;border-color:#66343a}.shell{max-width:1440px;margin:auto;display:grid;grid-template-columns:225px minmax(0,1fr);min-height:100vh}.side{padding:22px 15px;border-right:1px solid var(--line);background:#071511eF;position:sticky;top:0;height:100vh}.brand{font-size:18px;font-weight:850;letter-spacing:.4px}.brand b{color:var(--green)}.tag{display:inline-block;font-size:10px;border:1px solid #28634f;color:#8df4c5;padding:4px 7px;border-radius:20px;margin-top:7px}.side nav{display:grid;gap:7px;margin-top:28px}.side nav a{padding:11px 12px;border-radius:9px;color:#a9c4b9;text-decoration:none}.side nav a:hover,.side nav a.active{background:#123328;color:#eafff5}.sidefoot{position:absolute;bottom:18px;left:15px;right:15px;color:var(--muted);font-size:11px;line-height:1.5}.main{min-width:0;padding:22px 26px 40px}.top{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:20px}.eyebrow{font-size:11px;color:var(--green);text-transform:uppercase;letter-spacing:1.5px}.top h1{font-size:25px;margin:4px 0}.status{display:flex;gap:8px;align-items:center;background:#0d211b;border:1px solid var(--line);padding:9px 12px;border-radius:30px;color:#a9d9c4;font-size:12px}.dot{width:8px;height:8px;border-radius:50%;background:var(--amber);display:inline-block}.dot.ok{background:var(--green);box-shadow:0 0 10px #39e6a0}.notice{border:1px solid #66512b;background:#241f13;color:#f2dba9;border-radius:11px;padding:11px 14px;font-size:12px;line-height:1.5;margin-bottom:18px}.grid{display:grid;gap:14px}.stats{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:16px}.panel{background:linear-gradient(150deg,#10221d,#0b1916);border:1px solid var(--line);border-radius:15px;padding:16px;min-width:0;box-shadow:0 10px 28px #0003}.statlabel{font-size:11px;color:var(--muted)}.statvalue{font-size:23px;font-weight:800;margin:8px 0 4px;overflow-wrap:anywhere}.statnote{font-size:11px;color:var(--muted)}.green{color:var(--green)}.red{color:var(--red)}.amber{color:var(--amber)}.blue{color:var(--blue)}.section{margin-top:20px;scroll-margin-top:18px}.sectionhead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px}.sectionhead h2{font-size:17px;margin:0}.sectionhead p{margin:4px 0 0;color:var(--muted);font-size:12px}.two{grid-template-columns:1.1fr .9fr}.three{grid-template-columns:repeat(3,minmax(0,1fr))}.fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}label{display:block;color:var(--muted);font-size:11px;margin:0 0 6px}input,select{width:100%;background:#071511;border:1px solid #285044;color:var(--text);border-radius:9px;padding:10px;min-width:0}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.muted{color:var(--muted)}.small{font-size:11px}.metric{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #1a3930}.metric:last-child{border-bottom:0}.metric span:first-child{color:var(--muted)}.metric strong{text-align:right;overflow-wrap:anywhere}.chip{display:inline-flex;align-items:center;padding:5px 9px;border-radius:30px;font-size:10px;font-weight:750;background:#12392b;color:#8df4c5;border:1px solid #28634f}.chip.warn{background:#342a17;color:#f4d18a;border-color:#66512b}.chip.bad{background:#351d23;color:#ff9da2;border-color:#66343a}.bars{display:grid;gap:10px}.barrow{display:grid;grid-template-columns:125px 1fr 50px;gap:8px;align-items:center;font-size:11px}.track{height:8px;border-radius:9px;background:#1a332b;overflow:hidden}.fill{height:100%;border-radius:9px;background:linear-gradient(90deg,#16845a,#55e5ad)}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:530px}th,td{text-align:left;padding:10px 9px;border-bottom:1px solid #1b3930;font-size:12px}th{color:#91b1a4;font-weight:650}td{color:#e1f6ed}.reportbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.reportbody{display:none;margin-top:14px}.reportbody.open{display:block}.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.mini{padding:13px;border:1px solid #21463a;border-radius:12px;background:#0a1915}.mini .k{font-size:10px;color:var(--muted)}.mini .v{font-size:18px;font-weight:800;margin-top:6px;overflow-wrap:anywhere}.headline{padding:11px 0;border-bottom:1px solid #1a3930}.headline:last-child{border:0}.headline a{color:#b8f5d8;text-decoration:none}.headline a:hover{text-decoration:underline}.headline small{display:block;margin-top:5px}.empty{padding:18px;text-align:center;color:var(--muted);border:1px dashed #315448;border-radius:11px}.chartbox{height:240px;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#0b1b16,#081410);border-radius:11px;border:1px solid #1c3c31;overflow:hidden}.chartbox iframe{width:100%;height:100%;border:0}.footer{margin-top:25px;color:#78978b;font-size:11px;text-align:center;line-height:1.6}.mobilemenu{display:none}
-
-/* Advanced studio layer */
-:root{--violet:#9b8cff;--pink:#ed8cc8;--lime:#a7f06a}
-body{background:radial-gradient(ellipse at 78% -8%,#164a38 0,transparent 34%),radial-gradient(ellipse at 4% 45%,#142a45 0,transparent 28%),#050b12}
-.panel{background:linear-gradient(145deg,rgba(17,39,34,.98),rgba(8,21,27,.98));border-color:#23483f;box-shadow:0 14px 38px #0005, inset 0 1px #ffffff08}
-.statvalue{letter-spacing:-.7px}.stats .panel:nth-child(2){background:linear-gradient(145deg,#102e35,#0b1b24)}.stats .panel:nth-child(3){background:linear-gradient(145deg,#1d2140,#101a2b)}.stats .panel:nth-child(4){background:linear-gradient(145deg,#30251d,#191a1c)}
-button{box-shadow:0 5px 18px #0c8b5b30;transition:transform .15s,filter .15s}button:active{transform:translateY(1px)}
-.chip{letter-spacing:.45px}.mini{background:linear-gradient(145deg,#102720,#0b171b);border-color:#285344}.mini:nth-child(3n+2){border-color:#29465c}.mini:nth-child(3n){border-color:#51432d}
-.indicator-visual{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}.viz-card{border:1px solid #24483e;border-radius:12px;padding:13px;background:#091813}.viz-title{display:flex;justify-content:space-between;gap:8px;font-size:11px;color:var(--muted);margin-bottom:10px}.gauge{height:10px;border-radius:20px;background:linear-gradient(90deg,#39d99a 0 30%,#d2bd63 30% 70%,#ee777e 70%);position:relative;margin:15px 0 8px}.gauge-pin{position:absolute;top:-5px;width:3px;height:20px;background:white;box-shadow:0 0 8px #fff;left:0}.gauge-labels{display:flex;justify-content:space-between;font-size:10px;color:var(--muted)}.comparebar{display:grid;gap:9px}.compareline{display:grid;grid-template-columns:65px 1fr 55px;gap:8px;align-items:center;font-size:11px}.comparetrack{height:8px;background:#1a302b;border-radius:9px;overflow:hidden}.comparefill{height:100%;border-radius:9px;background:linear-gradient(90deg,#478cff,#56e2ba)}.report-hero{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:17px;border:1px solid #2b5a4a;border-radius:14px;background:radial-gradient(ellipse at 90% 0%,#1b5940,transparent 55%),linear-gradient(120deg,#102b25,#102034);margin-bottom:13px}.report-hero h2{font-size:20px}.insight-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.insight{border:1px solid #24483e;border-radius:11px;padding:12px;background:#0a1915;font-size:12px;line-height:1.5}.insight b{display:block;margin-bottom:5px;color:#b8f5d8}.rank-positive{color:var(--green)}.rank-negative{color:var(--red)}.headline{background:#0b1915;padding:12px;border-radius:9px;margin:7px 0;border:1px solid #1b3930}.sectionhead h2{letter-spacing:-.2px}
-@media(max-width:520px){.indicator-visual,.insight-grid{grid-template-columns:1fr}.report-hero{flex-direction:column}.report-hero h2{font-size:17px}}
-@media(max-width:900px){.shell{grid-template-columns:1fr}.side{position:relative;height:auto;padding:13px 15px;border-right:0;border-bottom:1px solid var(--line)}.side nav{display:flex;overflow:auto;margin-top:12px}.side nav a{white-space:nowrap;padding:8px}.sidefoot{display:none}.main{padding:16px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:1fr}.three,.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:520px){.main{padding:12px}.top{align-items:flex-start;flex-direction:column}.top h1{font-size:21px}.stats{gap:9px}.panel{padding:13px}.statvalue{font-size:20px}.fields{grid-template-columns:1fr 1fr}.fields>div:first-child{grid-column:span 2}.three,.cards{grid-template-columns:1fr}.barrow{grid-template-columns:92px 1fr 38px}.sectionhead{align-items:flex-start;flex-direction:column}}
-
-/* Strategy spotlight and plain-language research notes */
-.spotlight{border:1px solid #6b5730;background:radial-gradient(ellipse at 92% 0%,#4b3b1c55,transparent 48%),linear-gradient(130deg,#17251f,#171d27);border-radius:15px;padding:16px;margin:14px 0}
-.spothead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}.spotmetrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-top:13px}.spotmetric{background:#081510aa;border:1px solid #3b4934;border-radius:10px;padding:11px}.spotmetric span{display:block;color:#aab9a6;font-size:10px}.spotmetric b{display:block;font-size:19px;margin-top:5px}.explainbox{border:1px solid #315a4a;background:#0b1d17;border-radius:11px;padding:13px;margin-top:12px;line-height:1.55}.explainbox b{color:#a8f0ce}
-body.light .spotlight{background:linear-gradient(130deg,#fff8e8,#f1f5f7);border-color:#d6b96e}body.light .spotmetric{background:#fff;border-color:#e0d7bd}body.light .spotmetric span{color:#647985}body.light .explainbox{background:#eff8f3;border-color:#c8e1d4;color:#263e34}body.light .explainbox b{color:#087f5b}
-@media(max-width:520px){.spotmetrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
-
-/* Light / dark appearance switch */
-body.light{color-scheme:light;--bg:#f2f6f8;--panel:#ffffff;--panel2:#edf3f6;--line:#d6e0e6;--text:#172a35;--muted:#647985;--green:#087f5b;--cyan:#087f91;--amber:#9a6500;--red:#c23d4b;--blue:#2767b0;background:radial-gradient(ellipse at 85% 0%,#d8f4e9 0,transparent 38%),#f2f6f8;color:var(--text)}
-body.light .side{background:#ffffffed;border-color:#d6e0e6}body.light .side nav a{color:#526875}body.light .side nav a:hover,body.light .side nav a.active{background:#e2f4ed;color:#075d45}
-body.light .panel{background:linear-gradient(150deg,#fff,#f7fafb);border-color:#d7e2e8;box-shadow:0 8px 24px #1b35400d}
-body.light .stats .panel:nth-child(2),body.light .stats .panel:nth-child(3),body.light .stats .panel:nth-child(4){background:linear-gradient(145deg,#fff,#f3f8fa)}
-body.light .status{background:#eaf5f1;border-color:#cfe4db;color:#315c4b}body.light .notice{background:#fff8e9;border-color:#e8d6a9;color:#71521a}
-body.light input,body.light select{background:#fff;border-color:#cbd8df;color:#172a35}
-body.light .ghost{background:#edf3f6;border-color:#d1dde4;color:#29404c}
-body.light .metric{border-color:#e1e8ec}body.light th{color:#526d7b}body.light td{color:#233d49}body.light th,body.light td{border-color:#e1e8ec}
-body.light .track,body.light .comparetrack{background:#e2eaed}body.light .viz-card,body.light .mini,body.light .insight{background:#f7fafb;border-color:#d7e3e8}
-body.light .chartbox{background:#f4f8fa;border-color:#d7e3e8}body.light .headline{background:#f7fafb;border-color:#dce6ea}body.light .headline a{color:#08785a}
-body.light .chip{background:#e5f5ee;color:#087451;border-color:#b9e2d1}body.light .chip.warn{background:#fff4dc;color:#8b5c00;border-color:#ead39c}body.light .chip.bad{background:#ffeaec;color:#b52f40;border-color:#f0c4ca}
-body.light .report-hero{background:radial-gradient(ellipse at 90% 0%,#d6f4e7,transparent 55%),linear-gradient(120deg,#f0faf5,#eef4fb);border-color:#c9e3d7}
-body.light .report-hero h2,body.light .insight b{color:#145b45}body.light .empty{border-color:#cbdbe2;color:#607784}
-body.light .gauge{box-shadow:inset 0 0 0 1px #c7d5d9}body.light .footer{color:#718691}
-body.light .sidefoot{color:#718691}
-
-
-.membership-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.plan-card{border:1px solid var(--line);border-radius:14px;padding:17px;background:linear-gradient(150deg,#102720,#0b171b);display:flex;flex-direction:column;min-width:0}.plan-card h2{font-size:21px;margin:12px 0 3px}.plan-price{font-size:23px;font-weight:850;margin:8px 0 12px}.plan-price small{font-size:11px;color:var(--muted);font-weight:500}.plan-card ul{padding-left:18px;line-height:1.9;color:var(--muted);font-size:12px;flex:1}.plan-btn{width:100%;margin-top:10px}.featured-plan{border-color:#39e6a0;box-shadow:0 0 0 1px #39e6a033,0 12px 30px #0003}.light .plan-card{background:#fff;border-color:#d7e2e6}.light .plan-card ul{color:#526875}
-@media(max-width:900px){.membership-grid{grid-template-columns:1fr 1fr}}@media(max-width:520px){.membership-grid{grid-template-columns:1fr}}
-
+:root{color-scheme:dark;--bg:#06100e;--panel:#0d1c19;--panel2:#102520;--line:#203b33;--txt:#e8f3ee;--muted:#9bb2a8;--green:#62d6a0;--red:#ff8d8d;--amber:#f4c875;--blue:#83b9ff;--shadow:0 12px 35px #0005}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.5 Inter,system-ui,-apple-system,Segoe UI,sans-serif}button,input,select,textarea{font:inherit}button{cursor:pointer;border:1px solid var(--line);border-radius:10px;background:#17352b;color:var(--txt);padding:10px 13px;font-weight:650}button:hover{filter:brightness(1.15)}button:disabled{opacity:.5;cursor:not-allowed}.secondary{background:#13221e}.wrap{max-width:1500px;margin:auto;padding:18px}.top{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:16px}.brand{display:flex;align-items:center;gap:12px}.logo{width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,#1c7554,#173c67);display:grid;place-items:center;font-weight:900;font-size:18px}.brand h1{font-size:19px;margin:0;letter-spacing:.4px}.brand small{color:var(--muted)}.top-actions{display:flex;gap:8px;flex-wrap:wrap}.layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:16px}.side,.panel,.stat{background:var(--panel);border:1px solid var(--line);border-radius:15px;box-shadow:var(--shadow)}.side{padding:12px;height:max-content;position:sticky;top:12px}.nav{display:grid;gap:5px}.nav button{text-align:left;background:transparent;border-color:transparent;color:var(--muted)}.nav button.active,.nav button:hover{background:var(--panel2);border-color:var(--line);color:var(--txt)}.side-note{font-size:12px;color:var(--muted);margin:16px 7px 4px}.content{min-width:0}.page{display:none}.page.active{display:block}.page-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:4px 0 14px}.page-head h2{margin:0;font-size:22px}.muted{color:var(--muted)}.tiny{font-size:12px;color:var(--muted)}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:12px}.stat{padding:14px}.stat label{display:block;color:var(--muted);font-size:12px}.stat strong{display:block;font-size:22px;margin-top:5px;overflow-wrap:anywhere}.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.panel{padding:16px;margin-bottom:12px;min-width:0}.panel h3{margin:0 0 12px;font-size:16px}.panel h4{margin:12px 0 6px}.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.field{display:grid;gap:5px;margin:8px 0}.field label{font-size:12px;color:var(--muted)}input,select,textarea{width:100%;background:#071511;border:1px solid var(--line);border-radius:9px;padding:10px;color:var(--txt);min-width:0}textarea{min-height:80px;resize:vertical}.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:10px}table{border-collapse:collapse;width:100%;min-width:580px;font-size:12px}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--muted);font-weight:650;background:#10211c;position:sticky;top:0}tr:last-child td{border-bottom:0}.pill{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:3px 8px;font-size:11px;color:var(--muted)}.pass{color:var(--green)}.fail{color:var(--red)}.warn{color:var(--amber)}.info{color:var(--blue)}.notice{border:1px solid #6c552b;background:#2b2415;color:#f2d99e;border-radius:10px;padding:11px;margin:10px 0}.good{border-color:#245d45;background:#10271e;color:#a8ebc8}.bad{border-color:#704040;background:#2b1717;color:#ffc0c0}.result{white-space:pre-wrap;overflow-wrap:anywhere;background:#071511;border:1px solid var(--line);border-radius:10px;padding:12px;font:12px/1.5 ui-monospace,monospace;max-height:420px;overflow:auto}.chartbox{height:260px;border:1px dashed var(--line);border-radius:10px;display:grid;place-items:center;color:var(--muted);text-align:center;padding:15px}.footer{text-align:center;color:var(--muted);font-size:11px;padding:18px}.hidden{display:none!important}.light{--bg:#eef4f0;--panel:#fff;--panel2:#edf5f0;--line:#d3e1d9;--txt:#17251e;--muted:#5e7167;--shadow:0 8px 22px #183b2510;color-scheme:light}.light input,.light select,.light textarea,.light .result{background:#f7faf8;color:#17251e}.light th{background:#edf5f0}.light .notice{background:#fff6dc;color:#684d10}.light .notice.good{background:#e8f8ef;color:#1a5c3d}.light .notice.bad{background:#fff0f0;color:#8a3030}
+@media(max-width:900px){.layout{grid-template-columns:1fr}.side{position:static}.nav{grid-template-columns:repeat(3,minmax(0,1fr))}.nav button{text-align:center;padding:8px 5px;font-size:12px}.side-note{display:none}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.wrap{padding:10px}.top{align-items:flex-start}.brand h1{font-size:16px}.brand small{font-size:10px}.logo{width:36px;height:36px}.top-actions button{padding:8px;font-size:12px}.nav{grid-template-columns:repeat(2,minmax(0,1fr))}.cols{grid-template-columns:1fr}.page-head{display:block}.page-head .actions{margin-top:10px}.panel{padding:12px}.stat strong{font-size:19px}}
 </style>
 </head>
 <body>
-<div class="shell">
-<aside class="side">
-  <div class="brand">⌁ AI HUNTER <b>LAB</b></div><div class="tag">RESEARCH STUDIO · v8.0.0</div>
-  <nav>
-    <a href="#overview" class="active">◈ Overview</a><a href="#market">◉ Market data</a><a href="#technical">⌁ Technical</a><a href="#fundamental">◎ Fundamental</a><a href="#ranking">▤ Strategy research</a><a href="#paperlab">◉ Paper Lab</a><a href="#reports">▣ Reports</a><a href="#membership">♢ Membership</a>
-  </nav>
-  <div class="sidefoot">SIMULATION ONLY<br>Research workspace · No live orders</div>
-</aside>
-<main class="main">
-  <div class="top"><div><div class="eyebrow">Gold research workspace</div><h1>Research Dashboard</h1><div class="muted small">Technical + fundamental context in one clean view</div></div><div style="display:flex;gap:9px;align-items:center;flex-wrap:wrap"><button class="ghost" id="themeToggle" onclick="toggleTheme()" aria-label="Switch colour theme">☀️ Light mode</button><button class="ghost" onclick="refreshWorkspace()">↻ Refresh workspace</button><div class="status"><i class="dot" id="statusDot"></i><span id="conn">Connecting…</span></div></div></div>
-  <div class="notice">Educational historical research only. No BUY/SELL calls, no live orders, and no guaranteed outcomes. Treat missing or delayed data as unavailable—not as a market conclusion.</div>
-
-  <section id="overview">
-    <div class="grid stats">
-      <div class="panel"><div class="statlabel">MARKET</div><div class="statvalue">XAU/USD</div><div class="statnote" id="dataStatus">Waiting for data</div></div>
-      <div class="panel"><div class="statlabel">LATEST CLOSE</div><div class="statvalue" id="closeValue">—</div><div class="statnote" id="asOf">No snapshot yet</div></div>
-      <div class="panel"><div class="statlabel">TREND CONTEXT</div><div class="statvalue" id="trendValue">—</div><div class="statnote">EMA 20 / 50 / 200 comparison</div></div>
-      <div class="panel"><div class="statlabel">RSI (14)</div><div class="statvalue" id="rsiValue">—</div><div class="statnote" id="rsiState">Momentum context</div></div>
-    </div>
-  </section>
-
-  <section class="section grid two" id="market">
-    <div class="panel">
-      <div class="sectionhead"><div><h2>Market data</h2><p>Load candles or upload your own OHLC file</p></div><span class="chip">DATA INPUT</span></div>
-      <div class="fields">
-        <div><label>Symbol</label><input id="symbol" value="XAU/USD"></div>
-        <div><label>Interval</label><select id="interval"><option value="1day">Daily</option><option value="4h">4 Hours</option><option value="1h">1 Hour</option><option value="15min">15 Minutes</option></select></div>
-        <div><label>History rows</label><input id="history" type="number" min="60" max="5000" value="365"></div>
-      </div>
-      <div class="actions"><button id="loadBtn" onclick="loadMarket()">Load market data</button><button class="ghost" onclick="quality()">Check data quality</button></div>
-      <label style="margin-top:15px">Upload CSV / XLSX</label><input id="file" type="file" accept=".csv,.xlsx,.xls">
-      <div class="actions"><button class="ghost" id="uploadBtn" onclick="uploadData()">Upload file</button></div>
-      <div id="marketMsg" class="small muted" style="margin-top:10px">No data loaded in this browser session yet.</div>
-    </div>
-    <div class="panel">
-      <div class="sectionhead"><div><h2>Price chart</h2><p>Reference chart · TradingView</p></div><span class="chip">XAUUSD</span></div>
-      <div class="chartbox"><iframe title="Gold chart" src="https://s.tradingview.com/widgetembed/?frameElementId=tvmini&symbol=OANDA%3AXAUUSD&interval=D&hidesidetoolbar=1&symboledit=1&saveimage=0&toolbarbg=%230d1c19&theme=dark&style=1&timezone=Etc%2FUTC&withdateranges=1&hideideas=1& studies=%5B%5D" loading="lazy"></iframe></div>
-      <div class="small muted" style="margin-top:8px">Chart is an external reference; your research data comes from the selected data provider.</div>
-    </div>
-  </section>
-
-  <section class="section grid two" id="technical">
-    <div class="panel">
-      <div class="sectionhead"><div><h2>Technical snapshot</h2><p>Indicators explained as descriptive context</p></div><button onclick="technical()">Refresh</button></div>
-      <div class="cards" id="techCards"><div class="empty">Load market data, then refresh technical analysis.</div></div>
-      <div id="techExtra" style="margin-top:12px"></div><div id="indicatorVisual" class="indicator-visual"><div class="empty">Indicator visuals appear after analysis.</div></div><div id="plainEnglish" class="explainbox">Load technical data to see a plain-language explanation.</div>
-    </div>
-    <div class="panel">
-      <div class="sectionhead"><div><h2>Key levels & volatility</h2><p>Recent historical range—not predictions</p></div></div>
-      <div id="levels"><div class="empty">No technical snapshot yet.</div></div>
-    </div>
-  </section>
-
-  <section class="section grid two" id="fundamental">
-    <div class="panel">
-      <div class="sectionhead"><div><h2>Fundamental & news watch</h2><p>Headlines and macro checklist</p></div><button onclick="fundamental()">Refresh news</button></div>
-      <div id="newsBox"><div class="empty">Fundamental research not loaded.</div></div>
-    </div>
-    <div class="panel">
-      <div class="sectionhead"><div><h2>Macro watchlist</h2><p>Items requiring independent verification</p></div></div>
-      <div id="macroBox"><div class="empty">Refresh fundamental research to view checklist.</div></div>
-    </div>
-  </section>
-
-  <section class="section" id="ranking">
-    <div class="panel">
-      <div class="sectionhead"><div><h2>Strategy research</h2><p>Sabhi strategies dekhein ya top 10 paper-research candidates. Historical results only.</p></div><div class="reportbar"><button onclick="scan()">Run research</button><button class="ghost" onclick="ranker('top10')">Top 10</button><button class="ghost" onclick="ranker('all')">All strategies</button></div></div>
-      <div class="notice" style="margin:8px 0 12px">PAPER SIMULATION ONLY · Yeh research watchlist hai, live BUY/SELL signal nahi. Chhote sample ya negative results ko profitable strategy nahi maana jayega.</div>
-      <div id="rankSummary" class="small muted">Data load karke research run karein.</div>
-      <div id="firstStrategySpotlight" class="spotlight" style="margin-top:13px"><div class="spothead"><div><div class="eyebrow">TOP RANKED RESEARCH CANDIDATE</div><h2 style="margin:5px 0">MA crossover</h2><div class="small muted">Waiting for ranking data…</div></div><span class="chip warn">NOT YET VERIFIED</span></div></div>
-      <div class="tablewrap" id="rankTable" style="margin-top:12px"><div class="empty">No ranking loaded.</div></div>
-    </div>
-  </section>
-
-
-  <section class="section" id="paperlab">
-    <div class="sectionhead"><div><h2>Paper Trading Learning Lab</h2><p>Automatic historical replay + manual practice journal</p></div><a class="button ghost" href="/api/paper-trades.csv">Manual CSV</a></div>
-    <div class="notice">VIRTUAL / HISTORICAL SIMULATION ONLY · No broker connection, no live orders, no real money. Automatic mode replays loaded historical candles; it does not generate live trade calls.</div>
-    <div class="grid two" style="margin-top:12px">
-      <div class="panel" style="padding:14px;border:1px solid var(--line);border-radius:14px">
-        <div class="eyebrow">MODE 1 · AUTOMATIC</div><h3>Automatic Historical Replay</h3>
-        <p class="small muted">AI purane price/OHLC data aur technical-pattern rules ko replay karega. Historical date-matched news/macro data abhi included nahi hai.</p>
-        <label for="autoStrategy">Strategy to replay</label>
-        <select id="autoStrategy" style="width:100%;padding:10px;border-radius:9px;background:var(--surface2);color:var(--text);border:1px solid var(--line);margin:6px 0 10px">
-          <option value="all">All 10 strategy candidates</option><option>MA crossover</option><option>MA crossover short</option><option>RSI oversold reversal</option><option>RSI overbought reversal</option><option>Hammer reversal</option><option>Shooting-star reversal</option><option>Bullish engulfing</option><option>Bearish engulfing</option><option>Trend-filtered hammer</option><option>Trend-filtered shooting star</option>
-        </select>
-        <button onclick="runPaperAuto()">Run historical paper replay</button>
-        <div id="autoPaperResult" class="small muted" style="margin-top:12px">Load market data, then run a replay.</div>
-      </div>
-      <div class="panel" style="padding:14px;border:1px solid var(--line);border-radius:14px">
-        <div class="eyebrow">MODE 2 · MANUAL</div><h3>Manual Practice Journal</h3>
-        <p class="small muted">Apna hypothetical view aur uska reason record karein. Yeh sirf learning journal hai.</p>
-        <div class="grid two"><div><label>Side</label><select id="manualSide" style="width:100%;padding:10px;border-radius:9px;background:var(--surface2);color:var(--text);border:1px solid var(--line)"><option value="BUY">Hypothetical LONG</option><option value="SELL">Hypothetical SHORT</option></select></div><div><label>Entry price</label><input id="manualEntry" type="number" min="0.00001" step="any" placeholder="Example: 3600" style="width:100%;padding:10px;border-radius:9px;background:var(--surface2);color:var(--text);border:1px solid var(--line)"></div><div><label>Stop level (optional)</label><input id="manualStop" type="number" min="0" step="any" placeholder="Optional" style="width:100%;padding:10px;border-radius:9px;background:var(--surface2);color:var(--text);border:1px solid var(--line)"></div><div><label>Target level (optional)</label><input id="manualTarget" type="number" min="0" step="any" placeholder="Optional" style="width:100%;padding:10px;border-radius:9px;background:var(--surface2);color:var(--text);border:1px solid var(--line)"></div></div>
-        <label>Analysis reason (Technical + Fundamental + News)</label><textarea id="manualNotes" rows="3" placeholder="Technical kya keh raha tha? Fundamental kya tha? News ka kya context tha?" style="width:100%;padding:10px;border-radius:9px;background:var(--surface2);color:var(--text);border:1px solid var(--line);margin:6px 0 10px"></textarea>
-        <button onclick="saveManualPaper()">Save manual practice</button>
-        <div id="manualPaperMsg" class="small muted" style="margin-top:8px"></div>
-      </div>
-    </div>
-    <div class="sectionhead" style="margin-top:18px"><div><h3>Manual practice history</h3><p>Open entries can be closed with a hypothetical exit price.</p></div><button class="ghost" onclick="loadPaperLab()">Refresh history</button></div>
-    <div id="manualPaperHistory" class="tablewrap"><div class="empty">No manual practice entries loaded.</div></div>
-    <div class="sectionhead" style="margin-top:18px"><div><h3>Automatic replay history</h3><p>Past runs saved in the research database.</p></div></div>
-    <div id="autoPaperHistory" class="tablewrap"><div class="empty">No automatic replay runs yet.</div></div>
-    <div id="autoPaperRecords" class="tablewrap" style="margin-top:10px"></div>
-  </section>
-
-  <section class="section" id="reports">
-    <div class="panel">
-      <div class="sectionhead"><div><h2>Research reports</h2><p>Open or hide the visual report whenever you need it</p></div><div class="reportbar"><button onclick="toggleReport()">Open / Hide report</button><button class="ghost" onclick="makeReport()">Refresh report</button></div></div>
-      <div class="reportbar"><a href="/api/report.csv"><button class="ghost">Export CSV</button></a><a href="/api/report.pdf"><button class="ghost">Export PDF</button></a><span id="reportState" class="small muted">Report hidden</span></div>
-      <div class="reportbody" id="reportBody">
-        <div class="report-hero"><div><div class="eyebrow">AI HUNTER · ANALYTICS</div><h2 style="margin:5px 0">Research performance overview</h2><div id="reportSummary" class="small muted">Historical research report will appear here.</div></div><span class="chip">HISTORICAL · SIMULATION</span></div><div class="cards" id="reportCards"><div class="empty">Tap Refresh report to generate the visual report.</div></div><div class="grid two" style="margin-top:12px"><div class="mini"><div class="k">DATA QUALITY</div><div id="reportQuality" class="v" style="font-size:14px">—</div></div><div class="mini"><div class="k">OUT-OF-SAMPLE SUMMARY</div><div id="reportOOS" class="v" style="font-size:14px">—</div></div></div><div class="sectionhead" style="margin-top:18px"><div><h2>Research interpretation</h2><p>What the sample actually says — without forecasting</p></div></div><div id="reportInsights" class="insight-grid"><div class="empty">No report insights yet.</div></div>
-      </div>
-    </div>
-  </section>
-
-  <section class="section">
-    <div class="panel">
-      <div class="sectionhead"><div><h2>Combined review</h2><p>Technical and fundamental context side by side</p></div><button onclick="combined()">Generate review</button></div>
-      <div id="combinedBox" class="empty">Generate to compare independent evidence. Missing news stays marked unavailable.</div>
-    </div>
-  </section>
-  <section class="section" id="membership">
-    <div class="panel">
-      <div class="sectionhead"><div><h2>Membership plans</h2><p>Preview of planned access levels. No payment is collected on this page.</p></div><span class="chip warn">PREVIEW · NOT FOR SALE</span></div>
-      <div class="grid three membership-grid">
-        <div class="plan-card">
-          <div class="eyebrow">STARTER</div><h2>Free</h2><div class="plan-price">₹0 <small>/ forever</small></div>
-          <ul><li>Gold research dashboard</li><li>Basic technical snapshot</li><li>Limited historical reports</li><li>Hindi explanations</li></ul>
-          <button class="ghost plan-btn" onclick="selectDemoPlan('Free')">Preview Free</button>
-        </div>
-        <div class="plan-card featured-plan">
-          <span class="chip">PLANNED PRO</span><h2>Pro</h2><div class="plan-price">Price TBD <small>/ month</small></div>
-          <ul><li>Expanded research history</li><li>Detailed strategy evidence</li><li>Visual PDF/CSV reports</li><li>Technical + fundamental comparison</li></ul>
-          <button class="plan-btn" onclick="selectDemoPlan('Pro')">Preview Pro</button>
-        </div>
-        <div class="plan-card">
-          <div class="eyebrow">ADVANCED</div><h2>Elite</h2><div class="plan-price">Price TBD <small>/ month</small></div>
-          <ul><li>Multi-market research (when data feeds exist)</li><li>Sector/momentum comparison (when supported)</li><li>Extended research reports</li><li>Advanced historical comparisons</li></ul>
-          <button class="ghost plan-btn" onclick="selectDemoPlan('Elite')">Preview Elite</button>
-        </div>
-      </div>
-      <div id="planPreviewMsg" class="explainbox" style="margin-top:12px">Choose a plan to preview its proposed features. This is a local demo only; it does not activate paid access.</div>
-      <div class="notice" style="margin:14px 0 0">Important: plan names and features are proposals, not active subscriptions. Payment processing, user accounts, secure access control, tax/legal review, and age/eligibility requirements have not been implemented. No payment details should be entered. No strategy is represented as profitable or verified.</div>
-    </div>
-  </section>
-  <div class="footer">AI HUNTER LAB · SIMULATION ONLY · No live trading or financial advice.<br>Historical data and provider headlines may be delayed, incomplete, or inaccurate.</div>
-</main>
+<div class="wrap">
+<header class="top">
+ <div class="brand"><div class="logo">AH</div><div><h1>AI HUNTER LAB</h1><small>RESEARCH STUDIO · v8.2.0</small></div></div>
+ <div class="top-actions"><button class="secondary" id="themeBtn">☼ Theme</button><button class="secondary" onclick="refreshAll()">↻ Refresh</button></div>
+</header>
+<div class="notice">Educational research workspace · Historical analysis and paper simulation only. No live trading, financial advice, or broker orders.</div>
+<div class="layout">
+<aside class="side"><nav class="nav" id="nav">
+<button class="active" data-page="overview">Overview</button><button data-page="market">Market data</button><button data-page="technical">Technical</button><button data-page="fundamental">Fundamental</button><button data-page="strategy">Strategy research</button><button data-page="paper">Paper Lab</button><button data-page="reports">Reports</button><button data-page="membership">Membership</button>
+</nav><div class="side-note">Gold research workspace<br>Simulation mode · v8.2.0</div></aside>
+<main class="content">
+<section class="page active" id="overview">
+ <div class="page-head"><div><h2>Research overview</h2><div class="muted">A single view of data quality, research status and paper-learning activity.</div></div><div class="actions"><button onclick="refreshAll()">Refresh dashboard</button></div></div>
+ <div class="grid">
+  <div class="stat"><label>Backend status</label><strong id="backendStatus">Checking…</strong></div><div class="stat"><label>Market data rows</label><strong id="dataRows">—</strong></div><div class="stat"><label>Research pass count</label><strong id="passCount">—</strong></div><div class="stat"><label>Paper records</label><strong id="paperCount">—</strong></div>
+ </div>
+ <div class="panel"><h3>Research qualification</h3><div id="researchStatus" class="notice">Waiting for research report…</div><p class="tiny">A strategy is not labelled as qualified just because it ranks first or has a minimum number of trades. The backend research status and out-of-sample evidence are shown where available.</p></div>
+ <div class="cols"><div class="panel"><h3>System status</h3><div id="statusBox" class="result">Loading status…</div></div><div class="panel"><h3>Latest report summary</h3><div id="reportBox" class="result">Loading report…</div></div></div>
+</section>
+<section class="page" id="market">
+ <div class="page-head"><div><h2>Market data</h2><div class="muted">Load historical data or upload a CSV/XLSX dataset.</div></div></div>
+ <div class="panel"><h3>Load market history</h3><div class="cols"><div class="field"><label>Symbol</label><input id="symbol" value="XAU/USD"></div><div class="field"><label>Period</label><select id="period"><option value="1y">1 year</option><option value="2y" selected>2 years</option><option value="5y">5 years</option></select></div></div><div class="actions"><button onclick="loadMarket()">Load historical data</button><label class="tiny">Upload CSV/XLSX <input id="uploadFile" type="file" accept=".csv,.xlsx,.xls"></label><button class="secondary" onclick="uploadMarket()">Upload file</button></div><div id="marketMsg" class="tiny"></div></div>
+ <div class="panel"><h3>Data quality</h3><div id="qualityBox" class="result">Load data to inspect quality.</div></div>
+</section>
+<section class="page" id="technical">
+ <div class="page-head"><div><h2>Technical snapshot</h2><div class="muted">Descriptive indicators from the latest available historical bar.</div></div><button onclick="loadTechnical()">Run technical review</button></div>
+ <div class="grid"><div class="stat"><label>Latest close</label><strong id="closeVal">—</strong></div><div class="stat"><label>RSI</label><strong id="rsiVal">—</strong></div><div class="stat"><label>MACD</label><strong id="macdVal">—</strong></div><div class="stat"><label>Data as of</label><strong id="asofVal" style="font-size:14px">—</strong></div></div>
+ <div class="panel"><h3>Technical interpretation</h3><div id="technicalBox" class="result">No technical snapshot loaded.</div></div>
+</section>
+<section class="page" id="fundamental">
+ <div class="page-head"><div><h2>Fundamental review</h2><div class="muted">Macro and news context for learning; not a trading instruction.</div></div><button onclick="loadFundamental()">Refresh fundamental review</button></div>
+ <div class="panel"><h3>Macro / news watch</h3><div id="fundamentalBox" class="result">No fundamental review loaded.</div></div>
+</section>
+<section class="page" id="strategy">
+ <div class="page-head"><div><h2>Strategy research</h2><div class="muted">Historical ranking with explicit qualification labels.</div></div><div class="actions"><button onclick="loadStrategies()">Run research ranking</button><button class="secondary" onclick="loadResearch()">Research report</button></div></div>
+ <div id="strategyNotice" class="notice">Run the ranking to inspect candidates.</div>
+ <div class="panel"><h3>Research spotlight</h3><div id="spotlight" class="result">No candidate selected.</div></div>
+ <div class="panel"><h3>Strategy candidates</h3><div class="table-wrap"><table><thead><tr><th>Strategy</th><th>Research status</th><th>OOS resolved</th><th>Net R</th><th>Average R</th><th>Notes</th></tr></thead><tbody id="strategyRows"><tr><td colspan="6">No research data.</td></tr></tbody></table></div></div>
+ <div class="panel"><h3>Detailed research payload</h3><div id="researchBox" class="result">Not loaded.</div></div>
+</section>
+<section class="page" id="paper">
+ <div class="page-head"><div><h2>Paper Lab</h2><div class="muted">Hypothetical historical replay and practice journal. No real money.</div></div></div>
+ <div class="panel"><h3>Automatic historical replay</h3><div class="cols"><div class="field"><label>Strategy</label><select id="paperStrategy"><option value="">Backend default / best available</option></select></div><div class="field"><label>Replay limit (if supported)</label><input id="paperLimit" type="number" min="20" max="1000" value="250"></div></div><button onclick="runPaperAuto()">Run paper replay</button><div id="paperAutoMsg" class="notice">Replay is a historical simulation, not a forecast.</div><div id="paperAutoResult" class="result">No replay run yet.</div></div>
+ <div class="panel"><h3>Replay history</h3><div class="table-wrap"><table><thead><tr><th>Run</th><th>Events</th><th>Wins</th><th>Losses</th><th>Timeouts</th><th>Net R</th><th>Instances</th><th>Unique signals</th><th>Overlap</th></tr></thead><tbody id="runRows"><tr><td colspan="9">No replay history.</td></tr></tbody></table></div></div>
+ <div class="panel"><h3>Hypothetical practice journal</h3><div class="cols"><div class="field"><label>Strategy / setup label</label><input id="jStrategy" placeholder="Example: MA crossover practice"></div><div class="field"><label>Symbol</label><input id="jSymbol" value="XAU/USD"></div><div class="field"><label>Hypothetical entry</label><input id="jEntry" type="number" step="any"></div><div class="field"><label>Hypothetical stop</label><input id="jStop" type="number" step="any"></div><div class="field"><label>Hypothetical target</label><input id="jTarget" type="number" step="any"></div><div class="field"><label>Notes</label><input id="jNotes" placeholder="What did you learn?"></div></div><button onclick="saveJournal()">Save practice record</button><div id="journalMsg" class="tiny"></div><div class="table-wrap" style="margin-top:12px"><table><thead><tr><th>ID</th><th>Setup</th><th>Symbol</th><th>Entry</th><th>Stop</th><th>Target</th><th>Status</th><th>Action</th></tr></thead><tbody id="journalRows"><tr><td colspan="8">No journal entries.</td></tr></tbody></table></div></div>
+</section>
+<section class="page" id="reports">
+ <div class="page-head"><div><h2>Research reports</h2><div class="muted">Downloadable historical research summaries.</div></div><div class="actions"><button onclick="loadReport()">Refresh report</button><button class="secondary" onclick="downloadFile('/api/report.csv')">CSV export</button><button class="secondary" onclick="downloadFile('/api/report.pdf')">PDF export</button></div></div>
+ <div class="panel"><h3>Report interpretation</h3><div id="reportDetail" class="result">No report loaded.</div></div>
+ <div class="panel"><h3>Combined technical + fundamental review</h3><button onclick="combinedReview()">Generate combined review</button><div id="combinedBox" class="result">Not generated.</div></div>
+</section>
+<section class="page" id="membership">
+ <div class="page-head"><div><h2>Membership preview</h2><div class="muted">Product concept only; no checkout or payment collection is enabled.</div></div></div>
+ <div class="cols"><div class="panel"><h3>Research Basic</h3><p>Historical data review, technical indicators and educational reports.</p><span class="pill">Preview</span></div><div class="panel"><h3>Research Plus</h3><p>Expanded strategy comparisons, replay history and additional research views.</p><span class="pill">Preview</span></div></div>
+ <div class="notice">Membership cards are previews only. No paid plan, payment form, or subscription is active.</div>
+</section>
+</main></div>
+<footer class="footer">AI HUNTER LAB · Research and educational simulation only · No live orders or financial advice</footer>
 </div>
 <script>
-"use strict";
 const $=id=>document.getElementById(id);
-const fmt=(v,d=2)=>v===null||v===undefined||v===""||!Number.isFinite(Number(v))?"—":Number(v).toLocaleString("en-US",{maximumFractionDigits:d});
-const safe=v=>String(v??"—").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const obj=v=>v&&typeof v==="object"?v:{};
-function card(k,v,n="",cls=""){return `<div class="mini"><div class="k">${safe(k)}</div><div class="v ${cls}">${safe(v)}</div>${n?`<div class="small muted">${safe(n)}</div>`:""}</div>`}
-function metric(k,v){return `<div class="metric"><span>${safe(k)}</span><strong>${safe(v)}</strong></div>`}
-async function api(url,opts={}){const r=await fetch(url,{cache:"no-store",...opts});const t=await r.text();let j={};try{j=t?JSON.parse(t):{}}catch{j={detail:t||r.statusText}}if(!r.ok)throw Error(typeof j.detail==="string"?j.detail:JSON.stringify(j.detail||j));return j}
-function msg(id,s){$(id).textContent=s}
-async function status(){try{const d=await api("/api/status");$("conn").textContent=`Connected · v${d.backend_version||"?"}`;$("statusDot").className="dot ok";$("dataStatus").textContent=d.data_loaded?`${fmt(d.data_rows,0)} candles loaded`:"No candles loaded";return d}catch(e){$("conn").textContent="Server unavailable";$("statusDot").className="dot";return null}}
-async function loadMarket(){const b=$("loadBtn");b.disabled=true;b.textContent="Loading…";try{const d=await api("/api/market/load",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({symbol:$("symbol").value.trim(),interval:$("interval").value,outputsize:Number($("history").value)})});msg("marketMsg",`${d.loaded?"Loaded":"Not loaded"} · ${fmt(d.rows,0)} rows · ${d.data_info?.provider||"provider unavailable"}`);await status();await technical();await quality()}catch(e){msg("marketMsg","Error: "+e.message)}finally{b.disabled=false;b.textContent="Load market data"}}
-async function uploadData(){const f=$("file").files[0];if(!f){msg("marketMsg","Select a CSV/XLSX file first.");return}const b=$("uploadBtn");b.disabled=true;try{const fd=new FormData();fd.append("file",f);const d=await api("/api/upload",{method:"POST",body:fd});msg("marketMsg",`Uploaded · ${fmt(d.rows,0)} rows · ${d.data_quality?.status||"quality not reported"}`);await status();await technical();await quality()}catch(e){msg("marketMsg","Upload error: "+e.message)}finally{b.disabled=false}}
-async function technical(){try{const d=await api("/api/technical");renderTechnical(d)}catch(e){$("techCards").innerHTML=`<div class="empty">${safe(e.message)}</div>`}}
-function renderTechnical(d){
-  $("closeValue").textContent=fmt(d.close,2);$("asOf").textContent=d.as_of||"Latest candle";$("trendValue").textContent=d.trend_state||"—";$("trendValue").className="statvalue "+(d.trend_state==="BEARISH"?"red":d.trend_state==="BULLISH"?"green":"");$("rsiValue").textContent=fmt(d.rsi14,1);$("rsiState").textContent=d.rsi_state||"RSI context";
-  $("techCards").innerHTML=[card("EMA 20",fmt(d.ema20)),card("EMA 50",fmt(d.ema50)),card("EMA 200",fmt(d.ema200)),card("MACD",fmt(d.macd),d.macd_momentum||""),card("MACD signal",fmt(d.macd_signal)),card("ATR 14",fmt(d.atr14),"Historical volatility measure")].join("");
-  $("levels").innerHTML=metric("Recent support",fmt(d.support_20_bar))+metric("Recent resistance",fmt(d.resistance_20_bar))+metric("Volume",fmt(d.volume))+metric("20-bar average volume",fmt(d.volume_sma20))+`<p class="small muted">${safe(d.note||"Descriptive historical indicator snapshot.")}</p>`;
-  const r=Math.max(0,Math.min(100,Number(d.rsi14)||0));const macd=Math.abs(Number(d.macd)||0),sig=Math.abs(Number(d.macd_signal)||0),max=Math.max(macd,sig,1);const w1=macd/max*100,w2=sig/max*100;
-  $("indicatorVisual").innerHTML=`<div class="viz-card"><div class="viz-title"><b>RSI MOMENTUM METER</b><span>${fmt(d.rsi14,1)} / 100</span></div><div class="gauge"><i class="gauge-pin" style="left:calc(${r}% - 1px)"></i></div><div class="gauge-labels"><span>0 · Low</span><span>50 · Midpoint</span><span>100 · High</span></div><p class="small muted">${safe(d.rsi_state||"RSI context unavailable")}. This meter describes momentum only.</p></div><div class="viz-card"><div class="viz-title"><b>MACD COMPARISON</b><span>${safe(d.macd_momentum||"—")}</span></div><div class="comparebar"><div class="compareline"><span>MACD</span><div class="comparetrack"><div class="comparefill" style="width:${w1}%"></div></div><b>${fmt(d.macd,1)}</b></div><div class="compareline"><span>Signal</span><div class="comparetrack"><div class="comparefill" style="width:${w2}%;background:linear-gradient(90deg,#9b8cff,#ed8cc8)"></div></div><b>${fmt(d.macd_signal,1)}</b></div></div><p class="small muted">Absolute bar lengths compare the two reported values; they are not a probability or forecast.</p></div>`;
-  const trend=String(d.trend_state||"UNKNOWN"),mom=String(d.macd_momentum||"UNKNOWN"),rsi=Number(d.rsi14);let plain=`Trend: ${trend.toLowerCase()}. MACD momentum: ${mom.toLowerCase()}.`;
-  if(trend==="BEARISH"&&mom==="BEARISH")plain+=" Dono trend aur MACD ek hi taraf kamzori dikha rahe hain. Yeh sirf historical price context hai, entry ya exit instruction nahi.";
-  else if(trend==="BULLISH"&&mom==="BULLISH")plain+=" Dono trend aur MACD ek hi taraf majbooti dikha rahe hain. Yeh future movement ki guarantee nahi.";
-  else plain+=" Trend aur momentum poori tarah agree nahi kar rahe, isliye evidence mixed hai.";
-  if(Number.isFinite(rsi))plain+=` RSI ${rsi.toFixed(1)} hai; ise akela overbought/oversold ya reversal ka proof na samjhein.`;
-  $("plainEnglish").innerHTML=`<b>Easy explanation:</b><br>${safe(plain)}<br><span class="small muted">Yeh explanation loaded candles se banti hai. Data timestamp: ${safe(d.as_of||"not supplied")}.</span>`;
-}
-async function fundamental(){msg("newsBox","Loading news…");try{const d=await api("/api/fundamental");renderFundamental(d)}catch(e){$("newsBox").innerHTML=`<div class="empty">${safe(e.message)}</div>`}}
-function renderFundamental(d){const n=obj(d.news),items=n.headlines||[];$("newsBox").innerHTML=`<div class="metric"><span>Provider</span><strong>${safe(n.provider||"—")}</strong></div><div class="metric"><span>Status</span><strong>${safe(n.status||"—")}</strong></div><div class="metric"><span>Headlines found</span><strong>${fmt(n.count??items.length,0)}</strong></div>${items.length?items.slice(0,12).map(x=>`<div class="headline"><a href="${safe(x.url)}" target="_blank" rel="noopener">${safe(x.title)}</a><small>${safe(x.source)} · ${safe(x.published)}</small></div>`).join(""):`<div class="empty">News currently unavailable. This is not a market signal.</div>`}<p class="small muted">${safe(n.note||"Headlines are context only.")}</p>`;
-$("macroBox").innerHTML=(d.macro_watchlist||[]).map(x=>`<div class="metric"><span>${safe(x.factor)}<br><small>${safe(x.why)}</small></span><strong class="amber">${safe(x.data_status)}</strong></div>`).join("")||`<div class="empty">No macro items returned.</div>`}
-function rowsTable(arr){
- if(!arr.length)return `<div class="empty">Is view ke liye strategy records available nahi hain. Run research karke dobara dekhein.</div>`;
- return `<table><thead><tr><th>#</th><th>Strategy</th><th>Paper review</th><th>OOS trades</th><th>OOS net R</th><th>Average R</th></tr></thead><tbody>${arr.map((x,i)=>{
-  const o=obj(x.overall),s=obj(x.out_of_sample||x.oos);const n=x.name||x.strategy||x.pattern||x.title||'Unnamed strategy';
-  const trades=s.trades??s.count??'—',net=s.net_total_r??s.total_r??s.net_r,avg=s.average_r??s.avg_r;
-  const enough=Number(trades)>=20;const status=enough?'Paper sample review':'Needs more paper data';
-  return `<tr><td>${safe(x.rank??i+1)}</td><td><b>${safe(n)}</b><br><small class="muted">${safe(x.rule||x.description||'Historical strategy candidate')}</small></td><td><span class="chip warn">${status}</span></td><td>${fmt(trades,0)}</td><td class="${Number(net)<0?'red':Number(net)>0?'green':'amber'}">${fmt(net,2)}</td><td>${fmt(avg,2)}</td></tr>`;
- }).join('')}</tbody></table>`;
-}
-function candidateList(d){
- const direct=d.all_strategies||d.strategies||d.all_candidates||d.candidates;
- if(Array.isArray(direct))return direct;
- const patterns=d.patterns;
- if(Array.isArray(patterns))return patterns;
- if(patterns&&typeof patterns==='object')return Object.entries(patterns).map(([name,v])=>({name,...(v||{})}));
- return [];
-}
-function topList(d){return d.top_10||d.top_10_candidates||d.top10||[]}
-function renderFirstStrategy(a){
- const box=$("firstStrategySpotlight");if(!box)return;const x=a&&a.length?a[0]:null;
- if(!x){box.innerHTML=`<div class="empty">Abhi koi ranked candidate nahi mila. Pehle research run karein.</div>`;return;}
- const o=obj(x.overall),s=obj(x.out_of_sample||x.oos),events=o.events??o.trades??'—',trades=o.trades??'—',oos=s.trades??'—',net=s.net_total_r??s.total_r;
- box.innerHTML=`<div class="spothead"><div><div class="eyebrow">TOP PAPER-RESEARCH CANDIDATE · #${safe(x.rank??1)}</div><h2 style="margin:5px 0">${safe(x.name||x.strategy||x.pattern||'Research candidate')}</h2><div class="small muted">${safe(x.rule||'Historical rule candidate')}</div></div><span class="chip warn">SIMULATION WATCHLIST</span></div><div class="spotmetrics"><div class="spotmetric"><span>Historical events</span><b>${fmt(events,0)}</b></div><div class="spotmetric"><span>Resolved trades</span><b>${fmt(trades,0)}</b></div><div class="spotmetric"><span>OOS trades</span><b>${fmt(oos,0)}</b></div><div class="spotmetric"><span>OOS net R</span><b class="${Number(net)<0?'red':Number(net)>0?'green':'amber'}">${fmt(net,2)}</b></div></div><div class="explainbox"><b>Iska matlab:</b> Yeh sirf available historical data par pehla research candidate hai. Top rank hona profit ki guarantee ya future signal nahi hai. Isko sirf virtual paper log mein observe karein; result ko tab tak strong na maanein jab tak sample bada, out-of-sample aur costs ke baad bhi consistent na ho.</div>`;
-}
-async function ranker(view='top10'){
- try{
-  const d=await api('/api/ranker');const top=topList(d);let all=[];
-  if(view==='all'){
-   try{const report=await api('/api/research');all=candidateList(report);if(!all.length)all=candidateList(d);}
-   catch(e){all=candidateList(d)}
-  }
-  const chosen=view==='all'?all:top;
-  $('rankSummary').textContent=view==='all'?(all.length?`All strategies · ${all.length} records`:'Backend ne abhi complete strategy list expose nahi ki; filhaal Top 10 hi available hain.'):(d.ranking_method||`Top ${top.length} paper-research candidates`);
-  renderFirstStrategy(top);$('rankTable').innerHTML=rowsTable(chosen);
- }catch(e){$('rankTable').innerHTML=`<div class="empty">${safe(e.message)}</div>`;renderFirstStrategy([])}
-}
-async function scan(){msg('rankSummary','Historical research chal raha hai…');try{const d=await api('/api/scan',{method:'POST'});const r=d.report||d;const top=topList(r);const all=candidateList(r);$('rankSummary').textContent=r.ranking_method||'Research complete. Top 10 paper candidates shown.';renderFirstStrategy(top);$('rankTable').innerHTML=rowsTable(top.length?top:all.slice(0,10));await makeReport()}catch(e){msg('rankSummary','Research error: '+e.message)}}
-async function quality(){try{const d=await api("/api/data-quality");msg("marketMsg",`Data quality: ${d.status||d.data_quality?.status||"checked"} · ${fmt(d.rows??d.data_quality?.rows,0)} rows`);return d}catch(e){msg("marketMsg","Quality check: "+e.message);return null}}
-function toggleReport(){const el=$("reportBody");el.classList.toggle("open");$("reportState").textContent=el.classList.contains("open")?"Report visible":"Report hidden"}
-async function makeReport(){const b=$("reportBody");b.classList.add("open");$("reportState").textContent="Report visible";try{const d=await api("/api/report");const data=obj(d.data||d);const overall=obj(data.overall||d.overall);const oos=obj(data.out_of_sample||d.out_of_sample);const qualityText=data.data_quality?.status||data.quality?.status||"Not supplied by report";const net=overall.net_total_r??data.net_total_r;const trades=overall.trades??data.trades;const wins=overall.wins??data.wins;const losses=overall.losses??data.losses;const timeouts=overall.timeouts??data.timeouts;
-$("reportCards").innerHTML=[card("Historical data rows",fmt(data.rows??data.data_points,0)),card("Total events",fmt(overall.events??data.events,0)),card("Resolved trades",fmt(trades,0)),card("Wins",fmt(wins,0),"Resolved outcomes only","green"),card("Losses",fmt(losses,0),"Resolved outcomes only","red"),card("Timeouts",fmt(timeouts,0),"Excluded from win-rate denominator","amber"),card("Net result (R)",fmt(net,2),"As reported by backend",Number(net)<0?"red":"green"),card("Average result (R)",fmt(overall.average_r??data.average_r,2)),card("Average cost (R)",fmt(overall.average_cost_r??data.average_cost_r,2))].join("");
-$("reportQuality").textContent=qualityText;$("reportSummary").textContent=d.summary||d.note||"Historical research report loaded. Review sample size and out-of-sample evidence.";$("reportOOS").textContent=`${fmt(oos.trades,0)} resolved trades · ${fmt(oos.net_total_r,2)} net R · ${fmt(oos.average_r,2)} average R`;
-const winDen=(Number(wins)||0)+(Number(losses)||0);const wr=winDen?((Number(wins)||0)/winDen*100):null;const insights=[["Sample size",`${fmt(data.rows??data.data_points,0)} candles/rows are reported. A small number of strategy events cannot establish a reliable edge.`],["Outcome mix",`${fmt(wins,0)} wins, ${fmt(losses,0)} losses and ${fmt(timeouts,0)} timeouts. Timeouts are not counted as wins or losses.`],["Win-rate context",wr===null?"Not available because there are no resolved win/loss outcomes.":`${fmt(wr,1)}% among resolved wins + losses only. This is not a probability of future success.`],["Out-of-sample",`${fmt(oos.trades,0)} OOS trades with ${fmt(oos.net_total_r,2)} net R. Interpret cautiously when the sample is very small.`]];
-$("reportInsights").innerHTML=insights.map(([h,t])=>`<div class="insight"><b>${safe(h)}</b>${safe(t)}</div>`).join("");}catch(e){$("reportCards").innerHTML=`<div class="empty">Report error: ${safe(e.message)}</div>`}}
-
-async function runPaperAuto(){
- const box=$("autoPaperResult");box.textContent="Historical replay running…";
- try{const d=await api("/api/paper-auto/run",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({strategy:$("autoStrategy").value})});
- box.innerHTML=`<div class="cards">${card("Historical events",fmt(d.events,0))}${card("Wins",fmt(d.wins,0),"Resolved outcomes","green")}${card("Losses",fmt(d.losses,0),"Resolved outcomes","red")}${card("Timeouts",fmt(d.timeouts,0),"Shown separately","amber")}${card("Net result",fmt(d.net_r,2),"R units; after configured costs",Number(d.net_r)<0?"red":"green")}</div><p class="small muted">Run #${safe(d.run_id)} · ${safe(d.symbol)} · ${safe(d.note)}</p>`;
- await loadPaperLab();
- }catch(e){box.textContent="Replay error: "+e.message}
-}
-async function saveManualPaper(){
- const msgbox=$("manualPaperMsg");
- const entry=Number($("manualEntry").value),stop=$("manualStop").value?Number($("manualStop").value):null,target=$("manualTarget").value?Number($("manualTarget").value):null;
- if(!(entry>0)){msgbox.textContent="Valid entry price enter karein.";return}
- try{await api("/api/paper-trades",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({symbol:"XAU/USD",side:$("manualSide").value,entry,stop,target,quantity:1,notes:$("manualNotes").value})});
- msgbox.textContent="Manual practice saved.";$("manualEntry").value="";$("manualStop").value="";$("manualTarget").value="";$("manualNotes").value="";await loadPaperLab();
- }catch(e){msgbox.textContent="Save error: "+e.message}
-}
-async function closeManualPaper(id){
- const input=$("manualExit_"+id);const exit_price=Number(input?.value);if(!(exit_price>0)){alert("Valid hypothetical exit price enter karein.");return}
- try{await api(`/api/paper-trades/${id}/close`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({exit_price})});await loadPaperLab()}catch(e){alert("Close error: "+e.message)}
-}
-async function loadPaperLab(){
- try{const d=await api("/api/paper-trades");const arr=d.trades||[];
- $("manualPaperHistory").innerHTML=arr.length?`<table><thead><tr><th>Side</th><th>Entry</th><th>Status</th><th>Exit</th><th>P/L points</th><th>Notes</th><th>Action</th></tr></thead><tbody>${arr.map(t=>`<tr><td>${safe(t.side)}</td><td>${fmt(t.entry,2)}</td><td>${safe(t.status)}</td><td>${fmt(t.exit_price,2)}</td><td>${fmt(t.pnl,2)}</td><td>${safe(t.notes||"—")}</td><td>${t.status==="OPEN"?`<input id="manualExit_${t.id}" type="number" step="any" placeholder="Exit" style="width:90px"><button class="ghost" onclick="closeManualPaper(${Number(t.id)})">Close</button>`:"Closed"}</td></tr>`).join("")}</tbody></table>`:`<div class="empty">No manual practice entries yet.</div>`;
- const runs=await api("/api/paper-auto/runs");const rr=runs.runs||[];
- $("autoPaperHistory").innerHTML=rr.length?`<table><thead><tr><th>Run</th><th>Strategy</th><th>Events</th><th>Wins</th><th>Losses</th><th>Timeouts</th><th>Net R</th><th>Action</th></tr></thead><tbody>${rr.map(r=>`<tr><td>#${safe(r.id)}</td><td>${safe(r.strategy)}</td><td>${fmt(r.event_count,0)}</td><td>${fmt(r.wins,0)}</td><td>${fmt(r.losses,0)}</td><td>${fmt(r.timeouts,0)}</td><td>${fmt(r.net_r,2)}</td><td><button class="ghost" onclick="viewPaperRun(${Number(r.id)})">Details</button></td></tr>`).join("")}</tbody></table>`:`<div class="empty">No automatic replay runs yet.</div>`;
- }catch(e){$("manualPaperHistory").innerHTML=`<div class="empty">Paper history unavailable: ${safe(e.message)}</div>`}
-}
-async function viewPaperRun(id){try{const d=await api(`/api/paper-auto/runs/${id}`);const a=d.records||[];$("autoPaperRecords").innerHTML=`<h3>Run #${safe(id)} · Historical records</h3>`+(a.length?`<table><thead><tr><th>Date</th><th>Strategy</th><th>Side</th><th>Entry</th><th>Exit</th><th>Result</th><th>Net R</th></tr></thead><tbody>${a.map(r=>`<tr><td>${safe(r.event_time)}</td><td>${safe(r.strategy)}</td><td>${safe(r.side)}</td><td>${fmt(r.entry,2)}</td><td>${fmt(r.exit_price,2)}</td><td>${safe(r.result)}</td><td>${fmt(r.net_r,2)}</td></tr>`).join("")}</tbody></table>`:`<div class="empty">No event records for this run.</div>`)}catch(e){$("autoPaperRecords").textContent=e.message}}
-
-async function refreshWorkspace(){await status();await technical();await fundamental();await ranker('top10');await quality();await loadPaperLab();}
-
-async function combined(){ $("combinedBox").textContent="Generating combined review…";try{const [t,f]=await Promise.all([api("/api/technical"),api("/api/fundamental")]);renderTechnical(t);renderFundamental(f);$("combinedBox").innerHTML=`<div class="cards">${card("Technical trend",t.trend_state||"—")}${card("Momentum",t.macd_momentum||"—")}${card("RSI",fmt(t.rsi14,1),t.rsi_state||"")}${card("News status",f.news?.status||"—")}${card("Headlines",fmt(f.news?.count??0,0))}${card("Macro factors",fmt(f.macro_watchlist?.length??0,0))}</div><p class="small muted" style="margin-top:12px">Compare independent evidence. Missing or mixed data remains missing or mixed. No trade direction is issued.</p>`}catch(e){$("combinedBox").textContent="Review error: "+e.message}}
-
-
-function selectDemoPlan(plan){
- const notes={
-  Free:'Free preview selected. Basic dashboard and educational explanations are proposed for this tier.',
-  Pro:'Pro preview selected. Expanded historical research and reports are proposed; these features are not access-controlled yet.',
-  Elite:'Elite preview selected. Multi-market and sector research depend on adding reliable data feeds first.'
- };
- const el=$("planPreviewMsg");
- if(el)el.innerHTML=`<b>${safe(plan)} plan preview</b><br>${safe(notes[plan])}<br><span class="small muted">Demo selection only — no account, payment, or subscription has been created.</span>`;
-}
-
-function applyTheme(theme){
-  const light=theme==='light';
-  document.body.classList.toggle('light',light);
-  const btn=document.getElementById('themeToggle');
-  if(btn){btn.textContent=light?'🌙 Dark mode':'☀️ Light mode';btn.setAttribute('aria-pressed',String(light));}
-  const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=light?'#f2f6f8':'#07120f';
-  try{localStorage.setItem('aiHunterTheme',light?'light':'dark')}catch(e){}
-  // Keep the embedded chart aligned with the selected appearance.
-  const frame=document.querySelector('.chartbox iframe');
-  if(frame&&frame.src){const next=frame.src.replace(/theme=(dark|light)/,'theme='+(light?'light':'dark'));if(next!==frame.src)frame.src=next;}
-}
-function toggleTheme(){applyTheme(document.body.classList.contains('light')?'dark':'light')}
-(function initTheme(){let saved='dark';try{saved=localStorage.getItem('aiHunterTheme')||'dark'}catch(e){}applyTheme(saved)})();
-
-status();loadPaperLab();
+const API='';
+let cache={status:null,ranker:null,research:null,report:null,technical:null};
+async function api(path,opts={}){const r=await fetch(API+path,opts);const t=await r.text();let d;try{d=JSON.parse(t)}catch{d={raw:t}}if(!r.ok)throw new Error(d.detail||d.error||t||`HTTP ${r.status}`);return d}
+function obj(x){return x&&typeof x==='object'?x:{}}
+function fmt(v,d=2){if(v===null||v===undefined||v==='')return '—';const n=Number(v);return Number.isFinite(n)?n.toFixed(d):String(v)}
+function pick(o,keys){for(const k of keys){if(o&&o[k]!==undefined&&o[k]!==null)return o[k]}return undefined}
+function esc(s){return String(s??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function showError(id,e){$(id).textContent='Error: '+(e.message||e)}
+function setPage(name){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===name));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===name));}
+$('nav').addEventListener('click',e=>{const b=e.target.closest('button[data-page]');if(b)setPage(b.dataset.page)});
+$('themeBtn').onclick=()=>{document.body.classList.toggle('light');$('themeBtn').textContent=document.body.classList.contains('light')?'☾ Theme':'☼ Theme'};
+function candidateList(d){d=obj(d);const direct=pick(d,['all_strategies','strategies','all_candidates','candidates','top_10','top_10_candidates','top10']);if(Array.isArray(direct))return direct;if(Array.isArray(d.patterns))return d.patterns;if(d.patterns&&typeof d.patterns==='object')return Object.entries(d.patterns).map(([name,v])=>({name,...obj(v)}));for(const k of ['data','result','ranking'])if(d[k]&&typeof d[k]==='object'){const a=candidateList(d[k]);if(a.length)return a}return []}
+function oosStats(c){const o=obj(pick(c,['out_of_sample','oos','oos_stats','out_of_sample_stats']));return {trades:pick(o,['resolved_trades','resolved','trades','trade_count'])??pick(c,['oos_resolved_trades','resolved_oos_trades','resolved_trades']),net:pick(o,['net_r','net_R','net_r_multiple'])??pick(c,['oos_net_r','net_r','net_R']),avg:pick(o,['average_r','avg_r','mean_r'])??pick(c,['oos_average_r','average_r','avg_r'])}}
+function researchStatus(c){const raw=String(pick(c,['research_status','qualification_status','status'])||'').toUpperCase();if(raw.includes('RESEARCH_PASS'))return 'RESEARCH_PASS';if(raw.includes('INSUFFICIENT'))return 'INSUFFICIENT_SAMPLE';if(raw.includes('NOT_QUALIFIED'))return 'NOT_QUALIFIED';const s=oosStats(c),n=Number(s.trades),net=Number(s.net),avg=Number(s.avg);if(Number.isFinite(n)&&Number.isFinite(net)&&Number.isFinite(avg)){if(n>=20&&net>0&&avg>0)return 'RESEARCH_PASS';if(n<20)return 'INSUFFICIENT_SAMPLE'}return 'NOT_QUALIFIED'}
+function statusBadge(s){const cl=s==='RESEARCH_PASS'?'pass':s==='INSUFFICIENT_SAMPLE'?'warn':'fail';return `<span class="${cl}">${esc(s)}</span>`}
+function researchMeta(d){d=obj(d);const inner=obj(pick(d,['report','summary','data'])||d);const status=String(pick(inner,['research_status'])||pick(d,['research_status'])||'');const count=pick(inner,['research_pass_count'])??pick(d,['research_pass_count']);return {status,count}}
+async function refreshAll(){await loadStatus();await loadReport();await loadPaperLab()}
+async function loadStatus(){try{const d=await api('/api/status');cache.status=d;$('backendStatus').textContent=pick(d,['backend_version','version','status'])||'Online';$('statusBox').textContent=JSON.stringify(d,null,2);$('dataRows').textContent=pick(obj(d.data),['rows','data_points'])??pick(d,['rows','data_points'])??'—'}catch(e){$('backendStatus').textContent='Unavailable';showError('statusBox',e)}}
+async function loadMarket(){try{const d=await api('/api/market/load',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({symbol:$('symbol').value,period:$('period').value})});$('marketMsg').textContent=JSON.stringify(d);await loadQuality();await loadTechnical()}catch(e){showError('marketMsg',e)}}
+async function uploadMarket(){const f=$('uploadFile').files[0];if(!f){$('marketMsg').textContent='Choose a CSV or XLSX file first.';return}try{const fd=new FormData();fd.append('file',f);const d=await api('/api/upload',{method:'POST',body:fd});$('marketMsg').textContent=JSON.stringify(d);await loadQuality()}catch(e){showError('marketMsg',e)}}
+async function loadQuality(){try{$('qualityBox').textContent=JSON.stringify(await api('/api/data-quality'),null,2)}catch(e){showError('qualityBox',e)}}
+async function loadTechnical(){try{const d=await api('/api/technical');cache.technical=d;const x=obj(pick(d,['technical_snapshot','snapshot','data'])||d);$('closeVal').textContent=fmt(pick(x,['close','latest_close','Close']));$('rsiVal').textContent=fmt(pick(x,['rsi','RSI']));$('macdVal').textContent=fmt(pick(x,['macd','MACD']));$('asofVal').textContent=pick(x,['as_of','timestamp','date'])||'—';$('technicalBox').textContent=JSON.stringify(d,null,2)}catch(e){showError('technicalBox',e)}}
+async function loadFundamental(){try{$('fundamentalBox').textContent=JSON.stringify(await api('/api/fundamental'),null,2)}catch(e){showError('fundamentalBox',e)}}
+async function loadStrategies(){try{const d=await api('/api/ranker');cache.ranker=d;const arr=candidateList(d);renderStrategies(arr,d);$('researchBox').textContent=JSON.stringify(d,null,2);const qualified=arr.filter(c=>researchStatus(c)==='RESEARCH_PASS');$('passCount').textContent=qualified.length; if(!qualified.length){$('strategyNotice').className='notice bad';$('strategyNotice').textContent='NO STRATEGY MEETS RESEARCH THRESHOLD — No candidate is currently labelled RESEARCH_PASS by the available evidence.'}else{$('strategyNotice').className='notice good';$('strategyNotice').textContent=`${qualified.length} candidate(s) have RESEARCH_PASS status in the returned ranking. Historical results do not guarantee future outcomes.`}}catch(e){showError('strategyNotice',e)}}
+function renderStrategies(arr,d){$('strategyRows').innerHTML=arr.length?arr.map(c=>{const s=oosStats(c),st=researchStatus(c);return `<tr><td>${esc(pick(c,['name','strategy','strategy_name','id']))}</td><td>${statusBadge(st)}</td><td>${esc(s.trades??'Not supplied')}</td><td>${esc(s.net??'Not supplied')}</td><td>${esc(s.avg??'Not supplied')}</td><td>${esc(pick(c,['notes','reason','message'])||'')}</td></tr>`}).join(''):'<tr><td colspan="6">No candidate records returned.</td></tr>';const best=arr.find(c=>researchStatus(c)==='RESEARCH_PASS')||arr[0];if(!best){$('spotlight').textContent='No strategy candidate returned.';return}const s=oosStats(best),st=researchStatus(best);$('spotlight').textContent=`${st==='RESEARCH_PASS'?'RESEARCH-PASS CANDIDATE':'NO QUALIFIED STRATEGY'}\nName: ${pick(best,['name','strategy','strategy_name'])||'Unknown'}\nResearch status: ${st}\nOOS resolved trades: ${s.trades??'Not supplied'}\nNet R: ${s.net??'Not supplied'}\nAverage R: ${s.avg??'Not supplied'}\n\n${st==='RESEARCH_PASS'?'This is a historical research classification only, not a live trade recommendation.':'The highest-ranked item is not automatically qualified. Do not treat it as a validated strategy.'}`}
+async function loadResearch(){try{const d=await api('/api/research');cache.research=d;$('researchBox').textContent=JSON.stringify(d,null,2);const m=researchMeta(d);if(m.count!==undefined)$('passCount').textContent=m.count;if(String(m.status).includes('NO_STRATEGY')){$('strategyNotice').className='notice bad';$('strategyNotice').textContent='NO STRATEGY MEETS RESEARCH THRESHOLD'} }catch(e){showError('researchBox',e)}}
+async function runPaperAuto(){try{$('paperAutoMsg').textContent='Running historical replay…';const body={};if($('paperStrategy').value)body.strategy=$('paperStrategy').value;body.limit=Number($('paperLimit').value)||250;const d=await api('/api/paper-auto/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});$('paperAutoResult').textContent=JSON.stringify(d,null,2);$('paperAutoMsg').textContent='Replay completed. Inspect sample size, overlap and timeouts before drawing conclusions.';await loadPaperLab()}catch(e){showError('paperAutoMsg',e)}}
+function metric(o,keys){const v=pick(obj(o),keys);return v===undefined?'Not supplied':v}
+async function loadPaperLab(){try{const [runs,trades]=await Promise.all([api('/api/paper-auto/runs'),api('/api/paper-trades')]);const ra=Array.isArray(runs)?runs:(pick(obj(runs),['runs','items','results'])||[]);const ta=Array.isArray(trades)?trades:(pick(obj(trades),['trades','items','records'])||[]);$('paperCount').textContent=ta.length;$('runRows').innerHTML=ra.length?ra.map(r=>`<tr><td>${esc(pick(r,['id','run_id','created_at']))}</td><td>${esc(metric(r,['events','total_events','trades']))}</td><td>${esc(metric(r,['wins']))}</td><td>${esc(metric(r,['losses']))}</td><td>${esc(metric(r,['timeouts']))}</td><td>${esc(metric(r,['net_r','net_R']))}</td><td>${esc(metric(r,['strategy_instances']))}</td><td>${esc(metric(r,['unique_signal_groups']))}</td><td>${esc(metric(r,['overlapping_records','overlap_records']))}</td></tr>`).join(''):'<tr><td colspan="9">No replay history returned.</td></tr>';$('journalRows').innerHTML=ta.length?ta.map(t=>`<tr><td>${esc(t.id)}</td><td>${esc(pick(t,['strategy','setup','name']))}</td><td>${esc(t.symbol)}</td><td>${esc(t.entry)}</td><td>${esc(t.stop)}</td><td>${esc(t.target)}</td><td>${esc(t.status||'OPEN')}</td><td>${String(t.status||'').toUpperCase()==='CLOSED'?'Closed':`<button class="secondary" onclick="closeJournal('${String(t.id).replace(/[^a-zA-Z0-9_-]/g,'')}')">Close</button>`}</td></tr>`).join(''):'<tr><td colspan="8">No journal entries.</td></tr>';const sel=$('paperStrategy');const names=[...new Set(ta.map(t=>t.strategy).filter(Boolean))];for(const n of names)if(![...sel.options].some(o=>o.value===n))sel.add(new Option(n,n))}catch(e){$('paperAutoMsg').textContent='Paper Lab load: '+e.message}}
+async function saveJournal(){try{const payload={strategy:$('jStrategy').value,symbol:$('jSymbol').value,entry:Number($('jEntry').value),stop:Number($('jStop').value),target:Number($('jTarget').value),notes:$('jNotes').value};const d=await api('/api/paper-trades',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});$('journalMsg').textContent='Practice record saved: '+JSON.stringify(d);await loadPaperLab()}catch(e){showError('journalMsg',e)}}
+async function closeJournal(id){const close=prompt('Enter hypothetical closing price for this practice record:');if(close===null||close.trim()==='')return;try{await api(`/api/paper-trades/${encodeURIComponent(id)}/close`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({exit:Number(close)})});await loadPaperLab()}catch(e){alert('Could not close record: '+e.message)}}
+async function loadReport(){try{const d=await api('/api/report');cache.report=d;$('reportBox').textContent=JSON.stringify(d,null,2);$('reportDetail').textContent=JSON.stringify(d,null,2);const m=researchMeta(d);if(m.count!==undefined)$('passCount').textContent=m.count;if(String(m.status).includes('NO_STRATEGY')){$('researchStatus').className='notice bad';$('researchStatus').textContent='NO STRATEGY MEETS RESEARCH THRESHOLD'}else if(m.status){$('researchStatus').className='notice';$('researchStatus').textContent=m.status}else{$('researchStatus').textContent='Report loaded. Check Strategy Research for candidate-level qualification.'}}catch(e){showError('reportDetail',e)}}
+async function combinedReview(){try{$('combinedBox').textContent=JSON.stringify(await api('/api/scan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({})}),null,2)}catch(e){showError('combinedBox',e)}}
+function downloadFile(path){window.open(path,'_blank','noopener')}
+refreshAll();loadTechnical();loadFundamental();loadStrategies();loadResearch();
 </script>
 </body></html>
