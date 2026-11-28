@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#07120f">
-<title>AI HUNTER LAB · Research Studio v7.4</title>
+<title>AI HUNTER LAB · Research Studio v8.0.0</title>
 <style>
 :root{color-scheme:dark;--bg:#06100e;--panel:#0d1c19;--panel2:#102520;--line:#1d4037;--text:#e9fff6;--muted:#8eaaa0;--green:#39e6a0;--cyan:#55d9d0;--amber:#f5c66c;--red:#ff777d;--blue:#81baff}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at 85% 0%,#10392b 0,transparent 34%),var(--bg);color:var(--text);font:14px Inter,system-ui,Arial,sans-serif}
@@ -53,9 +53,9 @@ body.light .sidefoot{color:#718691}
 <body>
 <div class="shell">
 <aside class="side">
-  <div class="brand">⌁ AI HUNTER <b>LAB</b></div><div class="tag">RESEARCH STUDIO · v7.4</div>
+  <div class="brand">⌁ AI HUNTER <b>LAB</b></div><div class="tag">RESEARCH STUDIO · v8.0.0</div>
   <nav>
-    <a href="#overview" class="active">◈ Overview</a><a href="#market">◉ Market data</a><a href="#technical">⌁ Technical</a><a href="#fundamental">◎ Fundamental</a><a href="#ranking">▤ Strategy research</a><a href="#reports">▣ Reports</a><a href="#membership">♢ Membership</a>
+    <a href="#overview" class="active">◈ Overview</a><a href="#market">◉ Market data</a><a href="#technical">⌁ Technical</a><a href="#fundamental">◎ Fundamental</a><a href="#ranking">▤ Strategy research</a><a href="#paperlab">◉ Paper Lab</a><a href="#reports">▣ Reports</a><a href="#membership">♢ Membership</a>
   </nav>
   <div class="sidefoot">SIMULATION ONLY<br>Research workspace · No live orders</div>
 </aside>
@@ -123,6 +123,37 @@ body.light .sidefoot{color:#718691}
       <div id="firstStrategySpotlight" class="spotlight" style="margin-top:13px"><div class="spothead"><div><div class="eyebrow">TOP RANKED RESEARCH CANDIDATE</div><h2 style="margin:5px 0">MA crossover</h2><div class="small muted">Waiting for ranking data…</div></div><span class="chip warn">NOT YET VERIFIED</span></div></div>
       <div class="tablewrap" id="rankTable" style="margin-top:12px"><div class="empty">No ranking loaded.</div></div>
     </div>
+  </section>
+
+
+  <section class="section" id="paperlab">
+    <div class="sectionhead"><div><h2>Paper Trading Learning Lab</h2><p>Automatic historical replay + manual practice journal</p></div><a class="button ghost" href="/api/paper-trades.csv">Manual CSV</a></div>
+    <div class="notice">VIRTUAL / HISTORICAL SIMULATION ONLY · No broker connection, no live orders, no real money. Automatic mode replays loaded historical candles; it does not generate live trade calls.</div>
+    <div class="grid two" style="margin-top:12px">
+      <div class="panel" style="padding:14px;border:1px solid var(--line);border-radius:14px">
+        <div class="eyebrow">MODE 1 · AUTOMATIC</div><h3>Automatic Historical Replay</h3>
+        <p class="small muted">AI purane price/OHLC data aur technical-pattern rules ko replay karega. Historical date-matched news/macro data abhi included nahi hai.</p>
+        <label for="autoStrategy">Strategy to replay</label>
+        <select id="autoStrategy" style="width:100%;padding:10px;border-radius:9px;background:var(--surface2);color:var(--text);border:1px solid var(--line);margin:6px 0 10px">
+          <option value="all">All 10 strategy candidates</option><option>MA crossover</option><option>MA crossover short</option><option>RSI oversold reversal</option><option>RSI overbought reversal</option><option>Hammer reversal</option><option>Shooting-star reversal</option><option>Bullish engulfing</option><option>Bearish engulfing</option><option>Trend-filtered hammer</option><option>Trend-filtered shooting star</option>
+        </select>
+        <button onclick="runPaperAuto()">Run historical paper replay</button>
+        <div id="autoPaperResult" class="small muted" style="margin-top:12px">Load market data, then run a replay.</div>
+      </div>
+      <div class="panel" style="padding:14px;border:1px solid var(--line);border-radius:14px">
+        <div class="eyebrow">MODE 2 · MANUAL</div><h3>Manual Practice Journal</h3>
+        <p class="small muted">Apna hypothetical view aur uska reason record karein. Yeh sirf learning journal hai.</p>
+        <div class="grid two"><div><label>Side</label><select id="manualSide" style="width:100%;padding:10px;border-radius:9px;background:var(--surface2);color:var(--text);border:1px solid var(--line)"><option value="BUY">Hypothetical LONG</option><option value="SELL">Hypothetical SHORT</option></select></div><div><label>Entry price</label><input id="manualEntry" type="number" min="0.00001" step="any" placeholder="Example: 3600" style="width:100%;padding:10px;border-radius:9px;background:var(--surface2);color:var(--text);border:1px solid var(--line)"></div><div><label>Stop level (optional)</label><input id="manualStop" type="number" min="0" step="any" placeholder="Optional" style="width:100%;padding:10px;border-radius:9px;background:var(--surface2);color:var(--text);border:1px solid var(--line)"></div><div><label>Target level (optional)</label><input id="manualTarget" type="number" min="0" step="any" placeholder="Optional" style="width:100%;padding:10px;border-radius:9px;background:var(--surface2);color:var(--text);border:1px solid var(--line)"></div></div>
+        <label>Analysis reason (Technical + Fundamental + News)</label><textarea id="manualNotes" rows="3" placeholder="Technical kya keh raha tha? Fundamental kya tha? News ka kya context tha?" style="width:100%;padding:10px;border-radius:9px;background:var(--surface2);color:var(--text);border:1px solid var(--line);margin:6px 0 10px"></textarea>
+        <button onclick="saveManualPaper()">Save manual practice</button>
+        <div id="manualPaperMsg" class="small muted" style="margin-top:8px"></div>
+      </div>
+    </div>
+    <div class="sectionhead" style="margin-top:18px"><div><h3>Manual practice history</h3><p>Open entries can be closed with a hypothetical exit price.</p></div><button class="ghost" onclick="loadPaperLab()">Refresh history</button></div>
+    <div id="manualPaperHistory" class="tablewrap"><div class="empty">No manual practice entries loaded.</div></div>
+    <div class="sectionhead" style="margin-top:18px"><div><h3>Automatic replay history</h3><p>Past runs saved in the research database.</p></div></div>
+    <div id="autoPaperHistory" class="tablewrap"><div class="empty">No automatic replay runs yet.</div></div>
+    <div id="autoPaperRecords" class="tablewrap" style="margin-top:10px"></div>
   </section>
 
   <section class="section" id="reports">
@@ -242,7 +273,36 @@ $("reportCards").innerHTML=[card("Historical data rows",fmt(data.rows??data.data
 $("reportQuality").textContent=qualityText;$("reportSummary").textContent=d.summary||d.note||"Historical research report loaded. Review sample size and out-of-sample evidence.";$("reportOOS").textContent=`${fmt(oos.trades,0)} resolved trades · ${fmt(oos.net_total_r,2)} net R · ${fmt(oos.average_r,2)} average R`;
 const winDen=(Number(wins)||0)+(Number(losses)||0);const wr=winDen?((Number(wins)||0)/winDen*100):null;const insights=[["Sample size",`${fmt(data.rows??data.data_points,0)} candles/rows are reported. A small number of strategy events cannot establish a reliable edge.`],["Outcome mix",`${fmt(wins,0)} wins, ${fmt(losses,0)} losses and ${fmt(timeouts,0)} timeouts. Timeouts are not counted as wins or losses.`],["Win-rate context",wr===null?"Not available because there are no resolved win/loss outcomes.":`${fmt(wr,1)}% among resolved wins + losses only. This is not a probability of future success.`],["Out-of-sample",`${fmt(oos.trades,0)} OOS trades with ${fmt(oos.net_total_r,2)} net R. Interpret cautiously when the sample is very small.`]];
 $("reportInsights").innerHTML=insights.map(([h,t])=>`<div class="insight"><b>${safe(h)}</b>${safe(t)}</div>`).join("");}catch(e){$("reportCards").innerHTML=`<div class="empty">Report error: ${safe(e.message)}</div>`}}
-async function refreshWorkspace(){await status();await technical();await fundamental();await ranker('top10');await quality();}
+
+async function runPaperAuto(){
+ const box=$("autoPaperResult");box.textContent="Historical replay running…";
+ try{const d=await api("/api/paper-auto/run",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({strategy:$("autoStrategy").value})});
+ box.innerHTML=`<div class="cards">${card("Historical events",fmt(d.events,0))}${card("Wins",fmt(d.wins,0),"Resolved outcomes","green")}${card("Losses",fmt(d.losses,0),"Resolved outcomes","red")}${card("Timeouts",fmt(d.timeouts,0),"Shown separately","amber")}${card("Net result",fmt(d.net_r,2),"R units; after configured costs",Number(d.net_r)<0?"red":"green")}</div><p class="small muted">Run #${safe(d.run_id)} · ${safe(d.symbol)} · ${safe(d.note)}</p>`;
+ await loadPaperLab();
+ }catch(e){box.textContent="Replay error: "+e.message}
+}
+async function saveManualPaper(){
+ const msgbox=$("manualPaperMsg");
+ const entry=Number($("manualEntry").value),stop=$("manualStop").value?Number($("manualStop").value):null,target=$("manualTarget").value?Number($("manualTarget").value):null;
+ if(!(entry>0)){msgbox.textContent="Valid entry price enter karein.";return}
+ try{await api("/api/paper-trades",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({symbol:"XAU/USD",side:$("manualSide").value,entry,stop,target,quantity:1,notes:$("manualNotes").value})});
+ msgbox.textContent="Manual practice saved.";$("manualEntry").value="";$("manualStop").value="";$("manualTarget").value="";$("manualNotes").value="";await loadPaperLab();
+ }catch(e){msgbox.textContent="Save error: "+e.message}
+}
+async function closeManualPaper(id){
+ const input=$("manualExit_"+id);const exit_price=Number(input?.value);if(!(exit_price>0)){alert("Valid hypothetical exit price enter karein.");return}
+ try{await api(`/api/paper-trades/${id}/close`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({exit_price})});await loadPaperLab()}catch(e){alert("Close error: "+e.message)}
+}
+async function loadPaperLab(){
+ try{const d=await api("/api/paper-trades");const arr=d.trades||[];
+ $("manualPaperHistory").innerHTML=arr.length?`<table><thead><tr><th>Side</th><th>Entry</th><th>Status</th><th>Exit</th><th>P/L points</th><th>Notes</th><th>Action</th></tr></thead><tbody>${arr.map(t=>`<tr><td>${safe(t.side)}</td><td>${fmt(t.entry,2)}</td><td>${safe(t.status)}</td><td>${fmt(t.exit_price,2)}</td><td>${fmt(t.pnl,2)}</td><td>${safe(t.notes||"—")}</td><td>${t.status==="OPEN"?`<input id="manualExit_${t.id}" type="number" step="any" placeholder="Exit" style="width:90px"><button class="ghost" onclick="closeManualPaper(${Number(t.id)})">Close</button>`:"Closed"}</td></tr>`).join("")}</tbody></table>`:`<div class="empty">No manual practice entries yet.</div>`;
+ const runs=await api("/api/paper-auto/runs");const rr=runs.runs||[];
+ $("autoPaperHistory").innerHTML=rr.length?`<table><thead><tr><th>Run</th><th>Strategy</th><th>Events</th><th>Wins</th><th>Losses</th><th>Timeouts</th><th>Net R</th><th>Action</th></tr></thead><tbody>${rr.map(r=>`<tr><td>#${safe(r.id)}</td><td>${safe(r.strategy)}</td><td>${fmt(r.event_count,0)}</td><td>${fmt(r.wins,0)}</td><td>${fmt(r.losses,0)}</td><td>${fmt(r.timeouts,0)}</td><td>${fmt(r.net_r,2)}</td><td><button class="ghost" onclick="viewPaperRun(${Number(r.id)})">Details</button></td></tr>`).join("")}</tbody></table>`:`<div class="empty">No automatic replay runs yet.</div>`;
+ }catch(e){$("manualPaperHistory").innerHTML=`<div class="empty">Paper history unavailable: ${safe(e.message)}</div>`}
+}
+async function viewPaperRun(id){try{const d=await api(`/api/paper-auto/runs/${id}`);const a=d.records||[];$("autoPaperRecords").innerHTML=`<h3>Run #${safe(id)} · Historical records</h3>`+(a.length?`<table><thead><tr><th>Date</th><th>Strategy</th><th>Side</th><th>Entry</th><th>Exit</th><th>Result</th><th>Net R</th></tr></thead><tbody>${a.map(r=>`<tr><td>${safe(r.event_time)}</td><td>${safe(r.strategy)}</td><td>${safe(r.side)}</td><td>${fmt(r.entry,2)}</td><td>${fmt(r.exit_price,2)}</td><td>${safe(r.result)}</td><td>${fmt(r.net_r,2)}</td></tr>`).join("")}</tbody></table>`:`<div class="empty">No event records for this run.</div>`)}catch(e){$("autoPaperRecords").textContent=e.message}}
+
+async function refreshWorkspace(){await status();await technical();await fundamental();await ranker('top10');await quality();await loadPaperLab();}
 
 async function combined(){ $("combinedBox").textContent="Generating combined review…";try{const [t,f]=await Promise.all([api("/api/technical"),api("/api/fundamental")]);renderTechnical(t);renderFundamental(f);$("combinedBox").innerHTML=`<div class="cards">${card("Technical trend",t.trend_state||"—")}${card("Momentum",t.macd_momentum||"—")}${card("RSI",fmt(t.rsi14,1),t.rsi_state||"")}${card("News status",f.news?.status||"—")}${card("Headlines",fmt(f.news?.count??0,0))}${card("Macro factors",fmt(f.macro_watchlist?.length??0,0))}</div><p class="small muted" style="margin-top:12px">Compare independent evidence. Missing or mixed data remains missing or mixed. No trade direction is issued.</p>`}catch(e){$("combinedBox").textContent="Review error: "+e.message}}
 
@@ -271,6 +331,6 @@ function applyTheme(theme){
 function toggleTheme(){applyTheme(document.body.classList.contains('light')?'dark':'light')}
 (function initTheme(){let saved='dark';try{saved=localStorage.getItem('aiHunterTheme')||'dark'}catch(e){}applyTheme(saved)})();
 
-status();
+status();loadPaperLab();
 </script>
 </body></html>
