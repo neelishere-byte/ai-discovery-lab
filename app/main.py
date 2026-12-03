@@ -15,7 +15,7 @@ from fastapi.responses import HTMLResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-APP_VERSION = "9.1.0"
+APP_VERSION = "9.2.0"
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 STATIC_DIR = os.path.join(BASE_DIR, "static")
 DB_PATH = os.environ.get("DATABASE_PATH", os.path.join(BASE_DIR, "ai_hunter_lab.db"))
@@ -240,6 +240,8 @@ def stats(rows):
     resolved = wins+losses
     net = sum(float(r["net_r"]) for r in rows)
     gross = sum(float(r["gross_r"]) for r in rows)
+    resolved_net = sum(float(r["net_r"]) for r in rows if r["result"] != "TIMEOUT")
+    resolved_average = resolved_net/resolved if resolved else None
     p = wins/resolved if resolved else 0
     if resolved:
         z=1.96; den=1+z*z/resolved
@@ -254,8 +256,11 @@ def stats(rows):
             "net_total_r":round(net,3),"gross_total_r":round(gross,3),
             "max_drawdown_r":max_drawdown_r(rows),"accuracy_95_ci_pct":ci,
             "timeout_net_r":round(sum(r["net_r"] for r in rows if r["result"]=="TIMEOUT"),3),
-            "resolved_net_r":round(sum(r["net_r"] for r in rows if r["result"]!="TIMEOUT"),3),
-            "win_rate_denominator":"wins + losses; timeouts excluded"}
+            "resolved_net_r":round(resolved_net,3),
+            "resolved_average_r":round(resolved_average,3) if resolved_average is not None else None,
+            "win_rate_denominator":"wins + losses; timeouts excluded",
+            "net_r_scope":"resolved and timeout outcomes combined",
+            "qualification_performance_scope":"resolved outcomes only"}
 
 CANDIDATES = [
  ("MA crossover","MA20/MA50 Bullish","LONG","MA20 crosses above MA50"),
@@ -275,8 +280,8 @@ def qualifies(oos, positive_folds):
     checks = {
         "minimum_100_resolved_oos": oos["resolved_trades"] >= MIN_OOS_RESOLVED,
         "win_rate_at_least_60_percent": (oos["win_rate_pct"] is not None and oos["win_rate_pct"] >= MIN_WIN_RATE_PCT),
-        "positive_net_r": oos["net_total_r"] > 0,
-        "positive_average_r": oos["average_r"] > 0,
+        "positive_resolved_net_r": oos["resolved_net_r"] > 0,
+        "positive_resolved_average_r": (oos["resolved_average_r"] is not None and oos["resolved_average_r"] > 0),
         "drawdown_at_most_20R": oos["max_drawdown_r"] <= MAX_DRAWDOWN_R,
         "walk_forward_consistency": positive_folds >= MIN_POSITIVE_WF_FOLDS,
     }
@@ -306,7 +311,7 @@ def run_analysis():
             fr=[t for t in base if lo<=t["index"] and t["index"]+10<hi]
             fs=stats(fr)
             folds.append({"fold":k+1,"start":str(DATA.timestamp.iloc[lo]),"end":str(DATA.timestamp.iloc[hi-1]),**fs})
-        positive_folds=sum(1 for f in folds if f["net_total_r"]>0 and f["average_r"]>0 and f["resolved_trades"]>=20)
+        positive_folds=sum(1 for f in folds if f["resolved_net_r"]>0 and f["resolved_average_r"] is not None and f["resolved_average_r"]>0 and f["resolved_trades"]>=20)
         os=stats(oos); passed,checks=qualifies(os,positive_folds)
         if os["resolved_trades"]<MIN_OOS_RESOLVED: status="INSUFFICIENT_SAMPLE"
         elif passed: status="RESEARCH_PASS"
@@ -316,25 +321,27 @@ def run_analysis():
             "qualification_checks":checks,"qualified":passed,"status":status,
             "ranking_group":"QUALIFIED" if passed else "EXPLORATORY"})
     candidates.sort(key=lambda c:(c["qualified"],c["out_of_sample"]["win_rate_pct"] or -1,
-                                  c["out_of_sample"]["net_total_r"],c["out_of_sample"]["resolved_trades"]),reverse=True)
+                                  c["out_of_sample"]["resolved_net_r"],c["out_of_sample"]["resolved_trades"]),reverse=True)
     for rank,item in enumerate(candidates,1): item["rank"]=rank
     oos_all=[t for t in tested if t["index"]>=split and t["index"]+10<n]
     ins_all=[t for t in tested if t["index"]+10<split]
     pass_count=sum(c["qualified"] for c in candidates)
     REPORT={"version":APP_VERSION,"generated_at":now_iso(),
       "qualification_rules":{"minimum_oos_resolved_trades":MIN_OOS_RESOLVED,"minimum_oos_win_rate_pct":MIN_WIN_RATE_PCT,
-        "positive_net_r_required":True,"positive_average_r_required":True,"maximum_oos_drawdown_r":MAX_DRAWDOWN_R,
-        "minimum_positive_walk_forward_folds":MIN_POSITIVE_WF_FOLDS},
+        "positive_resolved_net_r_required":True,"positive_resolved_average_r_required":True,
+        "maximum_oos_drawdown_r":MAX_DRAWDOWN_R,"minimum_positive_walk_forward_folds":MIN_POSITIVE_WF_FOLDS,
+        "minimum_resolved_trades_per_positive_fold":20},
       "data":{"rows":n,"start":str(DATA.timestamp.min()),"end":str(DATA.timestamp.max()),"symbol":DATA_INFO.get("symbol","XAU/USD")},
       "overall":stats(tested),"in_sample":stats(ins_all),"out_of_sample":stats(oos_all),
       "top_10_candidates":candidates,"research_pass_count":pass_count,
       "research_status":"RESEARCH_PASS_AVAILABLE" if pass_count else "NO_STRATEGY_MEETS_RESEARCH_THRESHOLD",
-      "ranking_method":"A pass requires >=100 resolved OOS outcomes, >=60% OOS win rate, positive OOS net and average R, <=20R drawdown, and at least 2 of 3 positive walk-forward folds with >=20 resolved outcomes each.",
+      "ranking_method":"A pass requires >=100 resolved OOS outcomes, >=60% OOS win rate, positive resolved-only OOS Net R and average R, <=20R drawdown, and at least 2 of 3 positive walk-forward folds with >=20 resolved outcomes each. Timeout mark-to-market R is reported separately and cannot make a strategy pass.",
       "limitations":["Historical data only; not a forecast or financial advice.","No live orders or broker connection.",
         "Entry is modeled at the next candle open after the signal candle closes.",
         "OHLC cannot reveal intrabar sequence; stop is assumed first if both stop and target touch.",
         "Walk-forward consistency folds are subperiods inside the final 30% OOS window; they are not independent of aggregate OOS.",
-        "Timeouts are excluded from win-rate denominator but included in net R.",
+        "Timeouts are excluded from win-rate denominator and are shown separately; combined Net R includes timeout mark-to-market outcomes.",
+        "Qualification requires positive resolved-only Net R and resolved-only average R; timeout outcomes cannot offset resolved losses for qualification.",
         "Costs are abstract R deductions, not broker fee estimates.","Overlapping signals are not independent observations.",
         "A 60% historical win rate does not guarantee future results.","No strategy is qualified when sample or validation requirements are unmet."]}
     return REPORT

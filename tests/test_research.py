@@ -3,7 +3,7 @@ from unittest.mock import patch
 
 import pandas as pd
 
-from app.main import detect_events, max_drawdown_r, simulate_event
+from app.main import detect_events, max_drawdown_r, simulate_event, stats, qualifies
 
 
 class ResearchReplayTests(unittest.TestCase):
@@ -62,6 +62,42 @@ class ResearchReplayTests(unittest.TestCase):
             {"index": 3, "net_r": -4.0},
         ]
         self.assertEqual(max_drawdown_r(rows), 4.0)
+
+
+    def test_timeout_profit_cannot_offset_resolved_losses_in_qualification(self):
+        rows = [
+            {"result": "TARGET", "net_r": 4.0, "gross_r": 4.0, "index": 1},
+            {"result": "STOP", "net_r": -1.0, "gross_r": -1.0, "index": 2},
+            {"result": "TIMEOUT", "net_r": 8.0, "gross_r": 8.0, "index": 3},
+        ]
+        result = stats(rows)
+        self.assertEqual(result["net_total_r"], 11.0)
+        self.assertEqual(result["resolved_net_r"], 3.0)
+        self.assertEqual(result["timeout_net_r"], 8.0)
+        self.assertEqual(result["resolved_average_r"], 1.5)
+
+    def test_qualification_rejects_positive_combined_net_with_negative_resolved_net(self):
+        oos = {
+            "resolved_trades": 120, "win_rate_pct": 65.0,
+            "net_total_r": 40.0, "average_r": 0.33,
+            "resolved_net_r": -12.0, "resolved_average_r": -0.1,
+            "max_drawdown_r": 10.0,
+        }
+        passed, checks = qualifies(oos, positive_folds=2)
+        self.assertFalse(passed)
+        self.assertFalse(checks["positive_resolved_net_r"])
+        self.assertFalse(checks["positive_resolved_average_r"])
+
+    def test_qualification_accepts_resolved_performance_when_all_rules_pass(self):
+        oos = {
+            "resolved_trades": 120, "win_rate_pct": 65.0,
+            "net_total_r": 40.0, "average_r": 0.33,
+            "resolved_net_r": 25.0, "resolved_average_r": 0.2,
+            "max_drawdown_r": 10.0,
+        }
+        passed, checks = qualifies(oos, positive_folds=2)
+        self.assertTrue(passed)
+        self.assertTrue(all(checks.values()))
 
 
 if __name__ == "__main__":
