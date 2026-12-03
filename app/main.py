@@ -311,7 +311,7 @@ def run_analysis():
             fr=[t for t in base if lo<=t["index"] and t["index"]+10<hi]
             fs=stats(fr)
             folds.append({"fold":k+1,"start":str(DATA.timestamp.iloc[lo]),"end":str(DATA.timestamp.iloc[hi-1]),**fs})
-        positive_folds=sum(1 for f in folds if f["net_total_r"]>0 and f["average_r"]>0 and f["resolved_trades"]>=20)
+        positive_folds=sum(1 for f in folds if f["resolved_net_r"]>0 and f["resolved_average_r"] is not None and f["resolved_average_r"]>0 and f["resolved_trades"]>=20)
         os=stats(oos); passed,checks=qualifies(os,positive_folds)
         if os["resolved_trades"]<MIN_OOS_RESOLVED: status="INSUFFICIENT_SAMPLE"
         elif passed: status="RESEARCH_PASS"
@@ -321,7 +321,7 @@ def run_analysis():
             "qualification_checks":checks,"qualified":passed,"status":status,
             "ranking_group":"QUALIFIED" if passed else "EXPLORATORY"})
     candidates.sort(key=lambda c:(c["qualified"],c["out_of_sample"]["win_rate_pct"] or -1,
-                                  c["out_of_sample"]["net_total_r"],c["out_of_sample"]["resolved_trades"]),reverse=True)
+                                  c["out_of_sample"]["resolved_net_r"],c["out_of_sample"]["resolved_trades"]),reverse=True)
     for rank,item in enumerate(candidates,1): item["rank"]=rank
     oos_all=[t for t in tested if t["index"]>=split and t["index"]+10<n]
     ins_all=[t for t in tested if t["index"]+10<split]
