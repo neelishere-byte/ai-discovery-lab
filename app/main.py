@@ -15,7 +15,7 @@ from fastapi.responses import HTMLResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-APP_VERSION = "9.0.0"
+APP_VERSION = "9.1.0"
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 STATIC_DIR = os.path.join(BASE_DIR, "static")
 DB_PATH = os.environ.get("DATABASE_PATH", os.path.join(BASE_DIR, "ai_hunter_lab.db"))
@@ -177,8 +177,8 @@ def detect_events(df):
             if r.ma20 > r.ma50 and p.ma20 <= p.ma50: found.append(("MA20/MA50 Bullish","LONG"))
             if r.ma20 < r.ma50 and p.ma20 >= p.ma50: found.append(("MA20/MA50 Bearish","SHORT"))
         if pd.notna(r.rsi) and pd.notna(p.rsi):
-            if r.rsi < 30 and p.rsi >= 30: found.append(("RSI Oversold Cross","LONG"))
-            if r.rsi > 70 and p.rsi <= 70: found.append(("RSI Overbought Cross","SHORT"))
+            if r.rsi >= 30 and p.rsi < 30: found.append(("RSI Oversold Recovery","LONG"))
+            if r.rsi <= 70 and p.rsi > 70: found.append(("RSI Overbought Rejection","SHORT"))
         body = abs(r.close-r.open)
         lower = min(r.open,r.close)-r.low
         upper = r.high-max(r.open,r.close)
@@ -193,14 +193,20 @@ def detect_events(df):
     return events
 
 def simulate_event(df, event, total_cost_r):
+    # Signal is known only after candle i closes; hypothetical entry is next candle open.
     i = event["index"]
-    row = df.iloc[i]
-    atr = row.atr if "atr" in row and pd.notna(row.atr) and row.atr > 0 else row.close*.005
-    risk, entry, side = float(atr), float(row.close), event["side"]
+    if i + 1 >= len(df):
+        raise ValueError("No next candle is available for a realistic entry.")
+    signal_row = df.iloc[i]
+    entry_row = df.iloc[i + 1]
+    atr = signal_row.atr if "atr" in signal_row and pd.notna(signal_row.atr) and signal_row.atr > 0 else signal_row.close*.005
+    risk, entry, side = float(atr), float(entry_row.open), event["side"]
     stop = entry-risk if side=="LONG" else entry+risk
     target = entry+4*risk if side=="LONG" else entry-4*risk
     end = min(i+10, len(df)-1)
     exit_price, reason = float(df.iloc[end].close), "TIMEOUT"
+    # Evaluate the entry candle too. If both levels occur in one OHLC candle,
+    # retain the conservative stop-first assumption because intrabar order is unknown.
     for j in range(i+1,end+1):
         candle = df.iloc[j]
         stop_hit = candle.low <= stop if side=="LONG" else candle.high >= stop
@@ -212,16 +218,16 @@ def simulate_event(df, event, total_cost_r):
             exit_price, reason = target, "TARGET"
             break
         exit_price = float(candle.close)
-    if reason=="TARGET": gross=4.0
-    elif reason in ("STOP","STOP_FIRST"): gross=-1.0
-    else: gross=(exit_price-entry)*(1 if side=="LONG" else -1)/risk
-    return {**event,"entry_index":i,"entry":entry,"stop":stop,"target":target,
+    gross = (exit_price-entry)*(1 if side=="LONG" else -1)/risk
+    return {**event,"entry_index":i+1,"entry":entry,"stop":stop,"target":target,
             "exit_price":exit_price,"result":reason,"gross_r":gross,
             "cost_r":float(total_cost_r),"net_r":gross-float(total_cost_r)}
 
 def max_drawdown_r(rows):
+    # Drawdown must follow event chronology, not strategy grouping or DB order.
+    ordered = sorted(rows, key=lambda r: (r.get("index", r.get("event_time", 0)), r.get("strategy", "")))
     curve, peak, worst = 0.0, 0.0, 0.0
-    for r in rows:
+    for r in ordered:
         curve += float(r["net_r"])
         peak = max(peak, curve)
         worst = min(worst, curve-peak)
@@ -254,8 +260,8 @@ def stats(rows):
 CANDIDATES = [
  ("MA crossover","MA20/MA50 Bullish","LONG","MA20 crosses above MA50"),
  ("MA crossover short","MA20/MA50 Bearish","SHORT","MA20 crosses below MA50"),
- ("RSI oversold reversal","RSI Oversold Cross","LONG","RSI crosses below 30"),
- ("RSI overbought reversal","RSI Overbought Cross","SHORT","RSI crosses above 70"),
+ ("RSI oversold recovery","RSI Oversold Recovery","LONG","RSI crosses back above 30 after being below 30"),
+ ("RSI overbought rejection","RSI Overbought Rejection","SHORT","RSI crosses back below 70 after being above 70"),
  ("Hammer reversal","Hammer","LONG","Hammer candle shape"),
  ("Shooting-star reversal","Shooting Star","SHORT","Shooting-star candle shape"),
  ("Bullish engulfing","Bullish Engulfing","LONG","Bullish engulfing candle"),
@@ -285,7 +291,7 @@ def run_analysis():
     tested = [simulate_event(x,e,costs["total_cost_r"]) for e in events]
     n=len(DATA); split=int(n*.7)
     candidates=[]
-    start=int(n*.4); edges=[start,start+(n-start)//3,start+2*(n-start)//3,n]
+    edges=[split,split+(n-split)//3,split+2*(n-split)//3,n]
     for label,pattern,side,rule in CANDIDATES:
         base=[t for t in tested if t["pattern"]==pattern and t["side"]==side]
         if label=="Trend-filtered hammer":
@@ -325,7 +331,9 @@ def run_analysis():
       "research_status":"RESEARCH_PASS_AVAILABLE" if pass_count else "NO_STRATEGY_MEETS_RESEARCH_THRESHOLD",
       "ranking_method":"A pass requires >=100 resolved OOS outcomes, >=60% OOS win rate, positive OOS net and average R, <=20R drawdown, and at least 2 of 3 positive walk-forward folds with >=20 resolved outcomes each.",
       "limitations":["Historical data only; not a forecast or financial advice.","No live orders or broker connection.",
+        "Entry is modeled at the next candle open after the signal candle closes.",
         "OHLC cannot reveal intrabar sequence; stop is assumed first if both stop and target touch.",
+        "Walk-forward consistency folds are subperiods inside the final 30% OOS window; they are not independent of aggregate OOS.",
         "Timeouts are excluded from win-rate denominator but included in net R.",
         "Costs are abstract R deductions, not broker fee estimates.","Overlapping signals are not independent observations.",
         "A 60% historical win rate does not guarantee future results.","No strategy is qualified when sample or validation requirements are unmet."]}
