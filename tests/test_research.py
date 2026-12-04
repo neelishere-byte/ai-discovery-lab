@@ -3,7 +3,7 @@ from unittest.mock import patch
 
 import pandas as pd
 
-from app.main import detect_events, max_drawdown_r, simulate_event, stats, qualifies
+from app.main import detect_events, max_drawdown_r, simulate_event, stats, qualifies, split_walk_forward
 
 
 class ResearchReplayTests(unittest.TestCase):
@@ -54,6 +54,23 @@ class ResearchReplayTests(unittest.TestCase):
         self.assertIn({"index": 50, "pattern": "RSI Oversold Recovery", "side": "LONG"}, events)
         self.assertIn({"index": 52, "pattern": "RSI Overbought Rejection", "side": "SHORT"}, events)
         self.assertFalse(any(e["index"] == 50 and e["pattern"] == "RSI Oversold Recovery" and e["side"] == "SHORT" for e in events))
+
+    def test_walk_forward_partitions_oos_by_signal_date_and_reconciles(self):
+        # The event at index 4 belongs to fold 1 even though its 10-candle
+        # outcome may mature after the fold boundary at index 5.
+        oos_rows = [
+            {"index": 2, "result": "TARGET", "net_r": 4.0, "gross_r": 4.0},
+            {"index": 4, "result": "STOP", "net_r": -1.0, "gross_r": -1.0},
+            {"index": 5, "result": "TIMEOUT", "net_r": 0.5, "gross_r": 0.5},
+            {"index": 8, "result": "TARGET", "net_r": 4.0, "gross_r": 4.0},
+        ]
+        folds = split_walk_forward(oos_rows, [0, 5, 8, 10])
+        flattened = [row for fold in folds for row in fold]
+        self.assertEqual([len(fold) for fold in folds], [2, 1, 1])
+        self.assertEqual(sorted(r["index"] for r in flattened), [2, 4, 5, 8])
+        self.assertEqual(len(flattened), len(oos_rows))
+        self.assertEqual(sum(stats(f)["resolved_trades"] for f in folds),
+                         stats(oos_rows)["resolved_trades"])
 
     def test_drawdown_uses_chronological_order(self):
         rows = [
