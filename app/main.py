@@ -15,7 +15,7 @@ from fastapi.responses import HTMLResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-APP_VERSION = "9.2.0"
+APP_VERSION = "9.2.1"
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 STATIC_DIR = os.path.join(BASE_DIR, "static")
 DB_PATH = os.environ.get("DATABASE_PATH", os.path.join(BASE_DIR, "ai_hunter_lab.db"))
@@ -287,6 +287,19 @@ def qualifies(oos, positive_folds):
     }
     return all(checks.values()), checks
 
+def split_walk_forward(rows, edges):
+    """Assign each eligible OOS event to exactly one fold by signal index.
+
+    A trade remains attributed to the fold containing its signal even when
+    its 10-candle outcome resolves after that fold's calendar boundary.
+    """
+    folds = []
+    for k in range(len(edges)-1):
+        lo, hi = edges[k], edges[k+1]
+        folds.append([r for r in rows if lo <= r["index"] < hi])
+    return folds
+
+
 def run_analysis():
     global REPORT
     if DATA.empty: raise HTTPException(400,"Load historical market data first.")
@@ -306,9 +319,8 @@ def run_analysis():
         oos=[t for t in base if t["index"]>=split and t["index"]+10<n]
         ins=[t for t in base if t["index"]+10<split]
         folds=[]
-        for k in range(3):
+        for k,fr in enumerate(split_walk_forward(oos, edges)):
             lo,hi=edges[k],edges[k+1]
-            fr=[t for t in base if lo<=t["index"] and t["index"]+10<hi]
             fs=stats(fr)
             folds.append({"fold":k+1,"start":str(DATA.timestamp.iloc[lo]),"end":str(DATA.timestamp.iloc[hi-1]),**fs})
         positive_folds=sum(1 for f in folds if f["resolved_net_r"]>0 and f["resolved_average_r"] is not None and f["resolved_average_r"]>0 and f["resolved_trades"]>=20)
@@ -339,7 +351,7 @@ def run_analysis():
       "limitations":["Historical data only; not a forecast or financial advice.","No live orders or broker connection.",
         "Entry is modeled at the next candle open after the signal candle closes.",
         "OHLC cannot reveal intrabar sequence; stop is assumed first if both stop and target touch.",
-        "Walk-forward consistency folds are subperiods inside the final 30% OOS window; they are not independent of aggregate OOS.",
+        "Walk-forward folds partition eligible OOS events by signal date; a trade outcome may resolve after its fold boundary. Fold totals reconcile to aggregate OOS, and folds are not independent of aggregate OOS.",
         "Timeouts are excluded from win-rate denominator and are shown separately; combined Net R includes timeout mark-to-market outcomes.",
         "Qualification requires positive resolved-only Net R and resolved-only average R; timeout outcomes cannot offset resolved losses for qualification.",
         "Costs are abstract R deductions, not broker fee estimates.","Overlapping signals are not independent observations.",
