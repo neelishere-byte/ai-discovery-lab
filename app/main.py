@@ -548,14 +548,21 @@ def paper_csv():
     return StreamingResponse(iter([out.getvalue()]),media_type="text/csv",headers={"Content-Disposition":"attachment; filename=practice_journal.csv"})
 
 def signal_group_counts(records):
-    """Separate repeated strategy labels from distinct patterns on one candle."""
-    candle_direction = {(r["index"], r["side"]) for r in records}
-    pattern_events = {(r["index"], r["pattern"], r["side"]) for r in records}
+    """Count unique candle/direction groups and groups containing multiple patterns."""
+    patterns_by_candle_direction = {}
+    pattern_events = set()
+    for record in records:
+        group = (record["index"], record["side"])
+        pattern = record["pattern"]
+        patterns_by_candle_direction.setdefault(group, set()).add(pattern)
+        pattern_events.add((record["index"], pattern, record["side"]))
     return {
-        "unique_candle_direction_groups": len(candle_direction),
+        "unique_candle_direction_groups": len(patterns_by_candle_direction),
         "unique_pattern_events": len(pattern_events),
         "duplicate_strategy_records": len(records) - len(pattern_events),
-        "same_candle_multi_pattern_groups": len(pattern_events) - len(candle_direction),
+        "same_candle_multi_pattern_groups": sum(
+            1 for patterns in patterns_by_candle_direction.values() if len(patterns) > 1
+        ),
     }
 
 
