@@ -547,6 +547,18 @@ def paper_csv():
         w=csv.DictWriter(out,fieldnames=list(rows[0].keys())); w.writeheader(); w.writerows(rows)
     return StreamingResponse(iter([out.getvalue()]),media_type="text/csv",headers={"Content-Disposition":"attachment; filename=practice_journal.csv"})
 
+def signal_group_counts(records):
+    """Separate repeated strategy labels from distinct patterns on one candle."""
+    candle_direction = {(r["index"], r["side"]) for r in records}
+    pattern_events = {(r["index"], r["pattern"], r["side"]) for r in records}
+    return {
+        "unique_candle_direction_groups": len(candle_direction),
+        "unique_pattern_events": len(pattern_events),
+        "duplicate_strategy_records": len(records) - len(pattern_events),
+        "same_candle_multi_pattern_groups": len(pattern_events) - len(candle_direction),
+    }
+
+
 def paper_allowed(name,event,x):
     pattern,side=PAPER_STRATEGIES[name]
     if event["pattern"]!=pattern or event["side"]!=side: return False
@@ -572,7 +584,7 @@ def paper_auto_run(payload:PaperReplayRequest):
         records.append({**s,"strategy":name,"event_time":str(DATA.timestamp.iloc[e["index"]])})
     wins=sum(r["result"]=="TARGET" for r in records); losses=sum(r["result"] in ("STOP","STOP_FIRST") for r in records)
     timeouts=sum(r["result"]=="TIMEOUT" for r in records)
-    groups={(r["index"],r["side"]) for r in records}
+    group_counts=signal_group_counts(records)
     overall_stats=stats(records)
     per_strategy={name:stats([r for r in records if r["strategy"]==name]) for name in names}
     report_data={"mode":"HISTORICAL PAPER REPLAY ONLY","strategy":requested,"symbol":DATA_INFO.get("symbol","XAU/USD"),
@@ -582,8 +594,10 @@ def paper_auto_run(payload:PaperReplayRequest):
       "resolved_net_r":overall_stats["resolved_net_r"],
       "resolved_average_r":overall_stats["resolved_average_r"],
       "timeout_net_r":overall_stats["timeout_net_r"],
-      "unique_signal_groups":len(groups),
-      "overlapping_records":len(records)-len(groups),"strategy_results":per_strategy,"cost_model":costs,
+      "unique_signal_groups":group_counts["unique_candle_direction_groups"],
+      **group_counts,
+      "overlapping_records":len(records)-group_counts["unique_candle_direction_groups"],
+      "strategy_results":per_strategy,"cost_model":costs,
       "note":"Historical simulation only. It does not generate live instructions or place orders."}
     with db() as c:
         cur=c.execute("INSERT INTO paper_auto_runs(symbol,strategy,created_at,candle_count,event_count,wins,losses,timeouts,net_r,report_json) VALUES(?,?,?,?,?,?,?,?,?,?)",
