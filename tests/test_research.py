@@ -77,12 +77,13 @@ class ResearchReplayTests(unittest.TestCase):
             {"index": 10, "pattern": "Hammer", "side": "LONG"},
             {"index": 10, "pattern": "Hammer", "side": "LONG"},  # same event, second strategy
             {"index": 10, "pattern": "Bullish Engulfing", "side": "LONG"},
+            {"index": 10, "pattern": "Doji", "side": "LONG"},  # third pattern, still one group
             {"index": 11, "pattern": "Hammer", "side": "LONG"},
             {"index": 10, "pattern": "Shooting Star", "side": "SHORT"},
         ]
         result = signal_group_counts(rows)
         self.assertEqual(result["unique_candle_direction_groups"], 3)
-        self.assertEqual(result["unique_pattern_events"], 4)
+        self.assertEqual(result["unique_pattern_events"], 5)
         self.assertEqual(result["duplicate_strategy_records"], 1)
         self.assertEqual(result["same_candle_multi_pattern_groups"], 1)
 
