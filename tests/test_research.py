@@ -92,6 +92,8 @@ class ResearchReplayTests(unittest.TestCase):
         self.assertEqual(result["resolved_net_r"], 3.0)
         self.assertEqual(result["timeout_net_r"], 8.0)
         self.assertEqual(result["resolved_average_r"], 1.5)
+        self.assertEqual(result["resolved_trades"], 2)
+        self.assertIn("timeout_net_r", result)
 
     def test_qualification_rejects_positive_combined_net_with_negative_resolved_net(self):
         oos = {
