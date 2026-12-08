@@ -118,7 +118,11 @@ function renderPaperReplay(d){
  '<div class="paper-kpi"><span>Resolved-only Net R</span><strong class="'+paperTone(d.resolved_net_r)+'">'+esc(paperVal(d.resolved_net_r,'R'))+'</strong></div>'+
  '<div class="paper-kpi"><span>Resolved-only average</span><strong class="'+paperTone(d.resolved_average_r)+'">'+esc(paperVal(d.resolved_average_r,'R'))+'</strong></div>'+
  '<div class="paper-kpi"><span>Timeout contribution</span><strong class="'+paperTone(d.timeout_net_r)+'">'+esc(paperVal(d.timeout_net_r,'R'))+'</strong></div>'+
- '<div class="paper-kpi"><span>Unique signal groups</span><strong>'+esc(d.unique_signal_groups??'—')+'</strong></div></div><p class="paper-subnote">Win rate uses wins + losses; timeouts are excluded. Combined Net R includes resolved and timeout outcomes. Overlapping records may represent multiple strategy labels on the same signal group.</p></div>'+
+ '<div class="paper-kpi"><span>Unique candle + direction</span><strong>'+esc(d.unique_candle_direction_groups??d.unique_signal_groups??'—')+'</strong></div>
+ '<div class="paper-kpi"><span>Unique pattern events</span><strong>'+esc(d.unique_pattern_events??'—')+'</strong></div>
+ '<div class="paper-kpi"><span>Repeated strategy records</span><strong>'+esc(d.duplicate_strategy_records??'—')+'</strong></div>
+ '<div class="paper-kpi"><span>Same-candle multi-pattern groups</span><strong>'+esc(d.same_candle_multi_pattern_groups??'—')+'</strong></div></div>
+ '<p class="paper-subnote">Signal counts are separated into candle+direction groups, distinct pattern events, repeated strategy labels for the same pattern event, and different patterns occurring on the same candle/direction. These counts are descriptive; the per-strategy cards still show strategy-level records.</p></div>''+
  '<div class="panel"><div class="paper-section-title"><h3>Strategy-by-strategy cards</h3><span class="paper-chip">'+names.length+' strategies</span></div><div class="paper-strategies">'+(cards||'<p>No strategy-level results returned.</p>')+'</div></div>'+
  '<div class="notice">Historical simulation only. These results describe this loaded dataset; they are not live signals, financial advice, or proof of future performance.</div>'+
  '<details class="paper-result-raw"><summary>Advanced details · Full raw replay data</summary><pre class="result">'+esc(JSON.stringify(d,null,2))+'</pre></details></div>';
