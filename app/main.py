@@ -573,11 +573,16 @@ def paper_auto_run(payload:PaperReplayRequest):
     wins=sum(r["result"]=="TARGET" for r in records); losses=sum(r["result"] in ("STOP","STOP_FIRST") for r in records)
     timeouts=sum(r["result"]=="TIMEOUT" for r in records)
     groups={(r["index"],r["side"]) for r in records}
+    overall_stats=stats(records)
     per_strategy={name:stats([r for r in records if r["strategy"]==name]) for name in names}
     report_data={"mode":"HISTORICAL PAPER REPLAY ONLY","strategy":requested,"symbol":DATA_INFO.get("symbol","XAU/USD"),
       "candles":len(DATA),"events":len(records),"wins":wins,"losses":losses,"timeouts":timeouts,
       "resolved_trades":wins+losses,"win_rate_pct":round(wins/(wins+losses)*100,2) if wins+losses else None,
-      "net_r":round(sum(r["net_r"] for r in records),3),"unique_signal_groups":len(groups),
+      "net_r":round(sum(r["net_r"] for r in records),3),
+      "resolved_net_r":overall_stats["resolved_net_r"],
+      "resolved_average_r":overall_stats["resolved_average_r"],
+      "timeout_net_r":overall_stats["timeout_net_r"],
+      "unique_signal_groups":len(groups),
       "overlapping_records":len(records)-len(groups),"strategy_results":per_strategy,"cost_model":costs,
       "note":"Historical simulation only. It does not generate live instructions or place orders."}
     with db() as c:
