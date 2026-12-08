@@ -3,7 +3,7 @@ from unittest.mock import patch
 
 import pandas as pd
 
-from app.main import detect_events, max_drawdown_r, simulate_event, stats, qualifies, split_walk_forward
+from app.main import detect_events, max_drawdown_r, simulate_event, stats, qualifies, split_walk_forward, signal_group_counts
 
 
 class ResearchReplayTests(unittest.TestCase):
@@ -71,6 +71,20 @@ class ResearchReplayTests(unittest.TestCase):
         self.assertEqual(len(flattened), len(oos_rows))
         self.assertEqual(sum(stats(f)["resolved_trades"] for f in folds),
                          stats(oos_rows)["resolved_trades"])
+
+    def test_signal_group_counts_separate_strategy_duplicates_from_patterns(self):
+        rows = [
+            {"index": 10, "pattern": "Hammer", "side": "LONG"},
+            {"index": 10, "pattern": "Hammer", "side": "LONG"},  # same event, second strategy
+            {"index": 10, "pattern": "Bullish Engulfing", "side": "LONG"},
+            {"index": 11, "pattern": "Hammer", "side": "LONG"},
+            {"index": 10, "pattern": "Shooting Star", "side": "SHORT"},
+        ]
+        result = signal_group_counts(rows)
+        self.assertEqual(result["unique_candle_direction_groups"], 3)
+        self.assertEqual(result["unique_pattern_events"], 4)
+        self.assertEqual(result["duplicate_strategy_records"], 1)
+        self.assertEqual(result["same_candle_multi_pattern_groups"], 1)
 
     def test_drawdown_uses_chronological_order(self):
         rows = [
