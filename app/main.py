@@ -14,6 +14,7 @@ from fastapi import FastAPI, UploadFile, File, HTTPException
 from fastapi.responses import HTMLResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
+from app.strategy_discovery import discover
 
 APP_VERSION = "9.2.1"
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -633,3 +634,43 @@ def paper_auto_detail(run_id:int):
 
 if os.path.isdir(STATIC_DIR):
     app.mount("/static",StaticFiles(directory=STATIC_DIR),name="static")
+
+
+@app.get("/api/discovery")
+def strategy_discovery():
+    """Evaluate a pre-declared candidate grid on historical data only."""
+    if DATA.empty:
+        raise HTTPException(400, "Load historical market data first.")
+    if len(DATA) < 100:
+        raise HTTPException(400, "At least 100 candles are required for discovery.")
+    frame = enrich(DATA)
+    split = int(len(DATA) * 0.7)
+    costs = get_costs()["total_cost_r"]
+    results = []
+    for candidate, events in discover(DATA):
+        tested = [simulate_event(frame, event, costs) for event in events
+                  if event["index"] + 10 < len(DATA)]
+        ins = [row for row in tested if row["index"] + 10 < split]
+        oos = [row for row in tested if row["index"] >= split]
+        oos_stats = stats(oos)
+        results.append({
+            "name": candidate.name, "family": candidate.family,
+            "parameters": candidate.parameters,
+            "in_sample": stats(ins), "out_of_sample": oos_stats,
+            "status": "INSUFFICIENT_SAMPLE" if oos_stats["resolved_trades"] < MIN_OOS_RESOLVED else "EXPLORATORY_ONLY",
+        })
+    results.sort(key=lambda item: (item["out_of_sample"]["resolved_net_r"],
+                                   item["out_of_sample"]["resolved_trades"]), reverse=True)
+    return {
+        "mode": "HISTORICAL RESEARCH ONLY",
+        "method": "Fixed pre-declared hypothesis grid; next-candle-open entries; existing conservative OHLC simulator.",
+        "data": {"symbol": DATA_INFO.get("symbol", "XAU/USD"), "rows": len(DATA),
+                 "training_rows": split, "holdout_rows": len(DATA)-split},
+        "candidate_count": len(results), "candidates": results,
+        "limitations": [
+            "Candidate grid is pre-declared and does not learn or optimize parameters.",
+            "Holdout results are exploratory, not independent proof; evaluating many candidates creates multiple-testing risk.",
+            "Nested walk-forward validation and overlap analysis remain necessary.",
+            "Historical paper simulation only; no live instructions, orders, or profit guarantee.",
+        ],
+    }
