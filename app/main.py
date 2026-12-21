@@ -68,6 +68,7 @@ def init_db():
             result TEXT NOT NULL, gross_r REAL NOT NULL, cost_r REAL NOT NULL, net_r REAL NOT NULL,
             FOREIGN KEY(run_id) REFERENCES paper_auto_runs(id))""")
         c.execute("""CREATE TABLE IF NOT EXISTS app_settings(key TEXT PRIMARY KEY, value TEXT NOT NULL)""")
+        c.execute("""CREATE TABLE IF NOT EXISTS market_dataset(id INTEGER PRIMARY KEY CHECK(id=1), symbol TEXT NOT NULL, info_json TEXT NOT NULL, quality_json TEXT NOT NULL, candles_json TEXT NOT NULL, saved_at TEXT NOT NULL)""")
         for key, value in DEFAULT_COSTS.items():
             c.execute("INSERT OR IGNORE INTO app_settings(key,value) VALUES(?,?)", (key, str(value)))
 init_db()
@@ -137,6 +138,38 @@ def normalize_data(df):
     if len(df) < 60:
         raise ValueError("At least 60 valid candles are required.")
     return df
+
+def persist_market_data():
+    if DATA.empty:
+        return
+    records = DATA.copy()
+    records["timestamp"] = records["timestamp"].astype(str)
+    with db() as c:
+        c.execute("""INSERT OR REPLACE INTO market_dataset
+            (id,symbol,info_json,quality_json,candles_json,saved_at)
+            VALUES(1,?,?,?,?,?)""",
+            (DATA_INFO.get("symbol","XAU/USD"), json.dumps(DATA_INFO),
+             json.dumps(DATA_QUALITY), records.to_json(orient="records"),
+             now_iso()))
+
+def ensure_market_data():
+    global DATA, DATA_INFO, DATA_QUALITY
+    if not DATA.empty:
+        return True
+    with db() as c:
+        row = c.execute("SELECT * FROM market_dataset WHERE id=1").fetchone()
+    if not row:
+        return False
+    try:
+        frame = pd.DataFrame(json.loads(row["candles_json"]))
+        DATA = normalize_data(frame)
+        DATA_INFO = json.loads(row["info_json"])
+        DATA_QUALITY = json.loads(row["quality_json"])
+        return not DATA.empty
+    except Exception:
+        DATA = pd.DataFrame()
+        DATA_INFO, DATA_QUALITY = {}, {}
+        return False
 
 def inspect_data(df, interval="1day"):
     deltas = df.timestamp.diff().dropna()
@@ -303,7 +336,7 @@ def split_walk_forward(rows, edges):
 
 def run_analysis():
     global REPORT
-    if DATA.empty: raise HTTPException(400,"Load historical market data first.")
+    if not ensure_market_data(): raise HTTPException(400,"Load historical market data first.")
     x = enrich(DATA)
     events = detect_events(DATA)
     costs = get_costs()
@@ -367,6 +400,7 @@ def home():
 
 @app.get("/api/status")
 def status():
+    ensure_market_data()
     return {"status":"connected","backend_version":APP_VERSION,"mode":"EDUCATIONAL SIMULATION ONLY",
             "data_loaded":not DATA.empty,"data_rows":len(DATA),"symbol":DATA_INFO.get("symbol","XAU/USD"),
             "data_info":DATA_INFO,"cost_model":get_costs(),"qualification_rules":{"min_oos_trades":MIN_OOS_RESOLVED,
@@ -401,6 +435,7 @@ async def market_load(payload:dict):
         DATA=normalize_data(pd.DataFrame(body["values"]))
         DATA_INFO={"symbol":symbol,"interval":interval,"provider":"Twelve Data","loaded_at":now_iso()}
         DATA_QUALITY=inspect_data(DATA,interval); REPORT={}
+        persist_market_data()
         return {"loaded":True,"rows":len(DATA),"data_info":DATA_INFO,"data_quality":DATA_QUALITY}
     except Exception as e: raise HTTPException(502,f"Market data load failed: {e}")
 
@@ -412,6 +447,7 @@ async def upload(file:UploadFile=File(...)):
         frame=pd.read_excel(io.BytesIO(raw)) if (file.filename or "").lower().endswith((".xlsx",".xls")) else pd.read_csv(io.BytesIO(raw))
         DATA=normalize_data(frame); DATA_INFO={"symbol":"UPLOADED DATA","interval":"1day","provider":"User upload","filename":file.filename}
         DATA_QUALITY=inspect_data(DATA); REPORT={}
+        persist_market_data()
         return {"loaded":True,"rows":len(DATA),"data_quality":DATA_QUALITY,"data_info":DATA_INFO}
     except Exception as e: raise HTTPException(400,str(e))
 
@@ -639,7 +675,7 @@ if os.path.isdir(STATIC_DIR):
 @app.get("/api/discovery")
 def strategy_discovery():
     """Evaluate a pre-declared candidate grid on historical data only."""
-    if DATA.empty:
+    if not ensure_market_data():
         raise HTTPException(400, "Load historical market data first.")
     if len(DATA) < 100:
         raise HTTPException(400, "At least 100 candles are required for discovery.")
