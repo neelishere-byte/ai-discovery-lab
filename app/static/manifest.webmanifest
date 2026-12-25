@@ -1,0 +1,15 @@
+{
+  "id": "/",
+  "name": "AI HUNTER LAB",
+  "short_name": "AI Hunter",
+  "description": "Multi-market research and hypothetical paper trading workspace.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#06100e",
+  "theme_color": "#07120f",
+  "icons": [{"src": "/static/app-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable"}],
+  "categories": ["finance", "education", "productivity"]
+}
