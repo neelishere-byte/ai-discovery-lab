@@ -143,6 +143,19 @@ def normalize_data(df, interval="1day"):
     if duplicate_count:
         raise ValueError(f"Duplicate timestamps detected in {duplicate_count} rows; upload was rejected.")
     df = df.sort_values("timestamp").reset_index(drop=True)
+    expected_interval_seconds = {"4h": 4 * 60 * 60, "1day": 24 * 60 * 60}.get(interval)
+    if expected_interval_seconds and len(df) > 1:
+        median_interval_seconds = float(df.timestamp.diff().dropna().dt.total_seconds().median())
+        lower_bound = expected_interval_seconds * 0.75
+        upper_bound = expected_interval_seconds * 1.5
+        if not lower_bound <= median_interval_seconds <= upper_bound:
+            actual_minutes = round(median_interval_seconds / 60, 2)
+            expected_minutes = round(expected_interval_seconds / 60, 2)
+            raise ValueError(
+                f"Selected interval is {interval}, but median timestamp spacing is "
+                f"{actual_minutes} minutes (expected about {expected_minutes} minutes). "
+                "Check the interval selector and source file."
+            )
     invalid = ((df.high < df.low) | (df.high < df.open) | (df.high < df.close) |
                (df.low > df.open) | (df.low > df.close) |
                (df[required] <= 0).any(axis=1))
