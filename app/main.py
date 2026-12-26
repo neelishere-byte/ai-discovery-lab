@@ -16,7 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from app.strategy_discovery import discover
 
-APP_VERSION = "9.2.4"
+APP_VERSION = "9.2.5"
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 STATIC_DIR = os.path.join(BASE_DIR, "static")
 DB_PATH = os.environ.get("DATABASE_PATH", os.path.join(BASE_DIR, "ai_hunter_lab.db"))
@@ -782,6 +782,59 @@ def temporal_overlap_audit(records):
 
 
 
+def paper_research_audit(records, fold_count=3):
+    """Add descriptive chronological folds and abstract cost stress scenarios.
+
+    Fold assignment is by signal candle. Outcomes may finish after a fold's
+    signal-date range; this is not a refitted or independent walk-forward test.
+    Cost values are hypothetical R deductions per event, not broker estimates.
+    """
+    unique, conflicts = unique_signal_group_records(records)
+    ordered = sorted(unique, key=lambda row: (int(row["index"]), str(row["side"])))
+    folds = []
+    if ordered:
+        for fold_no in range(fold_count):
+            lo = fold_no * len(ordered) // fold_count
+            hi = (fold_no + 1) * len(ordered) // fold_count
+            subset = ordered[lo:hi]
+            if not subset:
+                continue
+            fold_stats = stats(subset)
+            folds.append({
+                "fold": fold_no + 1,
+                "first_signal_index": int(subset[0]["index"]),
+                "last_signal_index": int(subset[-1]["index"]),
+                **fold_stats,
+            })
+
+    cost_scenarios = []
+    for assumed_cost_r in (0.0, 0.25, 0.5, 1.0):
+        adjusted = []
+        for row in ordered:
+            copy = dict(row)
+            copy["net_r"] = float(copy.get("gross_r", copy["net_r"])) - assumed_cost_r
+            adjusted.append(copy)
+        resolved = [row for row in adjusted if row["result"] != "TIMEOUT"]
+        timeouts = [row for row in adjusted if row["result"] == "TIMEOUT"]
+        resolved_net = sum(float(row["net_r"]) for row in resolved)
+        cost_scenarios.append({
+            "assumed_cost_per_event_r": assumed_cost_r,
+            "resolved_outcomes": len(resolved),
+            "resolved_net_r": round(resolved_net, 3),
+            "resolved_average_r": round(resolved_net / len(resolved), 3) if resolved else None,
+            "timeout_net_r_estimate": round(sum(float(row["net_r"]) for row in timeouts), 3),
+        })
+
+    return {
+        "unique_signal_groups": len(ordered),
+        "conflicting_groups_excluded": conflicts,
+        "chronological_signal_date_folds": folds,
+        "fold_method_note": "Unique candle+direction groups are split into chronological blocks by signal index. Outcomes can finish after a block boundary; no model is refitted. This is a descriptive stability audit, not independent walk-forward validation.",
+        "cost_sensitivity": cost_scenarios,
+        "cost_method_note": "Illustrative deductions of 0R, 0.25R, 0.5R and 1R per event. These are abstract stress assumptions, not broker fee or slippage estimates. Timeout estimates remain separate from resolved performance.",
+    }
+
+
 def paper_allowed(name,event,x):
     pattern,side=PAPER_STRATEGIES[name]
     if event["pattern"]!=pattern or event["side"]!=side: return False
@@ -819,6 +872,7 @@ def paper_auto_run(payload:PaperReplayRequest):
     unique_records, conflicting_groups = unique_signal_group_records(records)
     unique_stats = stats(unique_records)
     temporal_overlap = temporal_overlap_audit(records)
+    research_audit = paper_research_audit(records)
     unique_analysis = {
         "grouping": "one record per signal candle + direction",
         "unique_signal_groups": len(unique_records) + conflicting_groups,
@@ -838,7 +892,7 @@ def paper_auto_run(payload:PaperReplayRequest):
       "unique_signal_groups":group_counts["unique_candle_direction_groups"],
       **group_counts,
       "overlapping_records":len(records)-group_counts["unique_candle_direction_groups"],
-      "strategy_results":per_strategy,"strategy_unique_signal_audit":strategy_audit,"unique_signal_analysis":unique_analysis,"temporal_overlap_audit":temporal_overlap,"cost_model":costs,
+      "strategy_results":per_strategy,"strategy_unique_signal_audit":strategy_audit,"unique_signal_analysis":unique_analysis,"temporal_overlap_audit":temporal_overlap,"research_audit":research_audit,"cost_model":costs,
       "note":"Historical simulation only. It does not generate live instructions or place orders."}
     with db() as c:
         cur=c.execute("INSERT INTO paper_auto_runs(symbol,strategy,created_at,candle_count,event_count,wins,losses,timeouts,net_r,report_json) VALUES(?,?,?,?,?,?,?,?,?,?)",
