@@ -1,0 +1,80 @@
+name: Download XAUUSD 4H historical research data
+
+on:
+  push:
+    branches:
+      - feature/xauusd-4h-csv-validation
+    paths:
+      - ".github/workflows/download-xauusd-4h.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  download:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download Dukascopy XAUUSD 4H BID candles
+        run: |
+          npx --yes dukascopy-node@1.52.0 -i xauusd -from 2006-01-01 -to 2026-12-26 -t h4 -f csv -v
+      - name: Normalize columns and UTC timestamps without changing prices
+        shell: bash
+        run: |
+          python - <<'PY'
+          import csv
+          from datetime import datetime, timezone
+          from pathlib import Path
+
+          candidates = list(Path("download").glob("xauusd-h4-bid-*.csv"))
+          if len(candidates) != 1:
+              raise SystemExit(f"Expected one downloaded CSV, found: {candidates}")
+          source = candidates[0]
+          target = Path("XAUUSD_4H_2006-01-01_to_2026-12-26_UTC.csv")
+
+          with source.open(newline="", encoding="utf-8-sig") as fin, target.open("w", newline="", encoding="utf-8") as fout:
+              reader = csv.DictReader(fin)
+              required = {"timestamp", "open", "high", "low", "close"}
+              if not reader.fieldnames or not required.issubset(set(reader.fieldnames)):
+                  raise SystemExit(f"Unexpected source columns: {reader.fieldnames}")
+              fields = ["Date", "Open", "High", "Low", "Close"]
+              has_volume = "volume" in reader.fieldnames
+              if has_volume:
+                  fields.append("Volume")
+              writer = csv.DictWriter(fout, fieldnames=fields)
+              writer.writeheader()
+              count = 0
+              for row in reader:
+                  ms = int(row["timestamp"])
+                  date = datetime.fromtimestamp(ms / 1000, tz=timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+                  out = {
+                      "Date": date,
+                      "Open": row["open"],
+                      "High": row["high"],
+                      "Low": row["low"],
+                      "Close": row["close"],
+                  }
+                  if has_volume:
+                      out["Volume"] = row["volume"]
+                  writer.writerow(out)
+                  count += 1
+          if count == 0:
+              raise SystemExit("Downloaded CSV contained no candles")
+          print(f"Created {target} with {count} rows")
+          PY
+      - name: Upload CSV artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: xauusd-4h-2006-2026-utc-csv
+          path: XAUUSD_4H_2006-01-01_to_2026-12-26_UTC.csv
+          if-no-files-found: error
+          retention-days: 14
