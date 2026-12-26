@@ -16,7 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from app.strategy_discovery import discover
 
-APP_VERSION = "9.3.0"
+APP_VERSION = "9.3.1"
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 STATIC_DIR = os.path.join(BASE_DIR, "static")
 DB_PATH = os.environ.get("DATABASE_PATH", os.path.join(BASE_DIR, "ai_hunter_lab.db"))
@@ -416,25 +416,61 @@ def costs_set(settings:CostSettings):
             c.execute("INSERT OR REPLACE INTO app_settings(key,value) VALUES(?,?)",(k,str(v)))
     return {"saved":True,**get_costs(),"note":"Rerun research after changing simulation costs."}
 
+LIVE_QUOTE_CACHE = {"quote": None, "cached_at": None}
+LIVE_QUOTE_CACHE_TTL_SECONDS = 30
+LIVE_QUOTE_COOLDOWN_UNTIL = 0.0
+
 @app.get("/api/market/live")
 async def live_market_quote(symbol: str = "XAU/USD"):
-    """Read-only live quote for educational market observation; never places orders."""
+    """Cached, read-only quote endpoint with provider rate-limit protection."""
+    global LIVE_QUOTE_COOLDOWN_UNTIL
     symbol = str(symbol).strip().upper()
     if symbol not in {"XAU/USD"}:
         raise HTTPException(400, "Live observation currently supports XAU/USD only.")
     if not API_KEY:
-        raise HTTPException(400, "TWELVE_DATA_API_KEY is not configured on the server.")
+        raise HTTPException(400, "Market data provider key is not configured on the server.")
+
+    now = datetime.now(timezone.utc).timestamp()
+    cached = LIVE_QUOTE_CACHE.get("quote")
+    cached_at = LIVE_QUOTE_CACHE.get("cached_at")
+    if cached and cached_at and now - cached_at < LIVE_QUOTE_CACHE_TTL_SECONDS:
+        return {**cached, "cache_status": "CACHED", "cached_at": datetime.fromtimestamp(cached_at, timezone.utc).isoformat()}
+
+    if now < LIVE_QUOTE_COOLDOWN_UNTIL:
+        retry_after = max(1, int(LIVE_QUOTE_COOLDOWN_UNTIL - now))
+        raise HTTPException(
+            429,
+            "Provider rate limit reached. Please wait before requesting another quote.",
+            headers={"Retry-After": str(retry_after)},
+        )
+
     try:
         async with httpx.AsyncClient(timeout=15) as client:
             response = await client.get(
                 "https://api.twelvedata.com/quote",
                 params={"symbol": symbol, "apikey": API_KEY, "format": "JSON"},
             )
+            if response.status_code == 429:
+                retry_after = response.headers.get("Retry-After", "60")
+                try:
+                    retry_seconds = max(60, min(900, int(retry_after)))
+                except (TypeError, ValueError):
+                    retry_seconds = 60
+                LIVE_QUOTE_COOLDOWN_UNTIL = now + retry_seconds
+                raise HTTPException(
+                    429,
+                    "Provider rate limit reached. Please wait before requesting another quote.",
+                    headers={"Retry-After": str(retry_seconds)},
+                )
             response.raise_for_status()
             body = response.json()
-        if "close" not in body or "status" in body:
-            raise ValueError(body.get("message", "Provider returned no live quote."))
-        return {
+        if body.get("status") == "error" or "close" not in body:
+            message = str(body.get("message", "Provider returned no quote."))
+            if "429" in message or "rate limit" in message.lower():
+                LIVE_QUOTE_COOLDOWN_UNTIL = now + 60
+                raise HTTPException(429, "Provider rate limit reached. Please wait before requesting another quote.", headers={"Retry-After": "60"})
+            raise HTTPException(502, "Provider did not return a valid quote. Please try again later.")
+        quote = {
             "symbol": symbol,
             "price": float(body["close"]),
             "open": float(body["open"]) if body.get("open") not in (None, "") else None,
@@ -448,11 +484,18 @@ async def live_market_quote(symbol: str = "XAU/USD"):
             "provider": "Twelve Data",
             "mode": "READ_ONLY_LIVE_MARKET_OBSERVATION",
             "disclaimer": "Informational market data only; no signals, orders, or trading execution.",
+            "cache_status": "FRESH",
         }
+        LIVE_QUOTE_CACHE["quote"] = quote
+        LIVE_QUOTE_CACHE["cached_at"] = now
+        LIVE_QUOTE_COOLDOWN_UNTIL = 0.0
+        return {**quote, "cached_at": datetime.fromtimestamp(now, timezone.utc).isoformat()}
     except HTTPException:
         raise
+    except httpx.HTTPStatusError as exc:
+        raise HTTPException(502, "Market data provider request failed. Please try again later.") from exc
     except Exception as exc:
-        raise HTTPException(502, f"Live quote unavailable: {exc}")
+        raise HTTPException(502, "Live quote unavailable. Please try again later.") from exc
 
 @app.post("/api/market/load")
 async def market_load(payload:dict):
