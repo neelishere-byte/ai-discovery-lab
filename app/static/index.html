@@ -308,6 +308,24 @@
 }
 .light .r-details{background:#f4faf6;border-color:#cbded3}
 
+
+/* Paper Lab clarity pass: resolved outcomes are the primary result */
+.paper-primary-result{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,2fr);gap:10px;margin:12px 0}
+.paper-primary-card{border:1px solid #754747;background:linear-gradient(145deg,#2b1919,#111513);border-radius:13px;padding:14px;min-width:0}
+.paper-primary-card strong{display:block;font-size:clamp(25px,4vw,34px);line-height:1.15;margin:5px 0}
+.paper-primary-card span,.paper-outcome span{display:block;color:var(--muted);font-size:11px}
+.paper-outcomes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.paper-outcome{background:#0a1712;border:1px solid #29463a;border-radius:11px;padding:11px;min-width:0}
+.paper-outcome b{display:block;font-size:clamp(17px,2.5vw,23px);margin-top:4px;overflow-wrap:anywhere}
+.paper-method-note{border-left:3px solid var(--amber);padding:9px 11px;background:#211d12;border-radius:0 9px 9px 0;color:#ead8a8;font-size:12px;line-height:1.5;margin-top:10px}
+.paper-counts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.paper-count{padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);min-width:0}
+.paper-count span{display:block;color:var(--muted);font-size:10px}
+.paper-count b{font-size:18px;overflow-wrap:anywhere}
+@media(max-width:650px){.paper-primary-result{grid-template-columns:1fr}.paper-outcomes{grid-template-columns:repeat(2,minmax(0,1fr))}.paper-counts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.light .paper-primary-card{background:linear-gradient(145deg,#fff0f0,#fff);border-color:#e2caca}
+.light .paper-method-note{background:#fff8e8;color:#68521e}
+
 </style></head><body><div class="wrap">
 <header class="top"><div class="brand"><div class="logo">AH</div><div><h1>AI HUNTER LAB</h1><small>RESEARCH STUDIO · v9.2.1</small></div></div><div class="top-actions"><button class="secondary" id="installBtn" hidden>＋ Install App</button><button class="secondary" id="themeBtn">☼ Theme</button><button class="secondary" onclick="refreshAll()">↻ Refresh</button></div></header>
 <div class="notice">Educational research and hypothetical paper simulation only. No live trade instructions, broker connection, real-money orders or financial advice.</div>
@@ -411,16 +429,16 @@ function renderPaperReplay(d){
   '<div><span>Win rate</span><b>'+esc(paperVal(x.win_rate_pct,'%'))+'</b></div><div><span>Resolved Net R</span><b class="'+paperTone(x.resolved_net_r)+'">'+esc(paperVal(x.resolved_net_r,'R'))+'</b></div><div><span>Avg resolved R</span><b class="'+paperTone(x.resolved_average_r)+'">'+esc(paperVal(x.resolved_average_r,'R'))+'</b></div>'+
   '<div><span>Timeout Net R</span><b class="'+paperTone(x.timeout_net_r)+'">'+esc(paperVal(x.timeout_net_r,'R'))+'</b></div><div><span>Combined Net R</span><b class="'+paperTone(x.net_total_r)+'">'+esc(paperVal(x.net_total_r,'R'))+'</b></div><div><span>Max drawdown</span><b>'+esc(paperVal(x.max_drawdown_r,'R'))+'</b></div></div></article>'}).join('');
  const overallResolved=Number(d.resolved_trades||0);
- $('paperAutoResult').innerHTML='<div class="paper-dashboard"><div class="paper-panel panel"><div class="paper-section-title"><h3>Replay summary</h3><span class="paper-chip">Run #'+esc(d.run_id)+'</span></div><div class="paper-subnote">'+esc(d.mode)+' · '+esc(d.symbol)+' · '+esc(d.candles)+' historical candles · Strategy: '+esc(d.strategy)+'</div><div class="paper-summary">'+summary+'</div></div>'+
- '<div class="panel"><h3>Performance breakdown</h3><div class="paper-summary">'+
- '<div class="paper-kpi"><span>Resolved-only Net R</span><strong class="'+paperTone(d.resolved_net_r)+'">'+esc(paperVal(d.resolved_net_r,'R'))+'</strong></div>'+
- '<div class="paper-kpi"><span>Resolved-only average</span><strong class="'+paperTone(d.resolved_average_r)+'">'+esc(paperVal(d.resolved_average_r,'R'))+'</strong></div>'+
- '<div class="paper-kpi"><span>Timeout contribution</span><strong class="'+paperTone(d.timeout_net_r)+'">'+esc(paperVal(d.timeout_net_r,'R'))+'</strong></div>'+
- '<div class="paper-kpi"><span>Unique candle + direction</span><strong>'+esc(d.unique_candle_direction_groups??d.unique_signal_groups??'—')+'</strong></div>'+
- '<div class="paper-kpi"><span>Unique pattern events</span><strong>'+esc(d.unique_pattern_events??'—')+'</strong></div>'+
- '<div class="paper-kpi"><span>Repeated strategy records</span><strong>'+esc(d.duplicate_strategy_records??'—')+'</strong></div>'+
- '<div class="paper-kpi"><span>Same-candle multi-pattern groups</span><strong>'+esc(d.same_candle_multi_pattern_groups??'—')+'</strong></div></div>'+
- '<p class="paper-subnote">Signal counts are separated into candle+direction groups, distinct pattern events, repeated strategy labels for the same pattern event, and different patterns occurring on the same candle/direction. These counts are descriptive; the per-strategy cards still show strategy-level records.</p></div>'+
+ const outcomes=[['Wins',d.wins],['Losses',d.losses],['Timeouts',d.timeouts],['Resolved win rate',paperVal(d.win_rate_pct,'%')]];
+ const outcomeCards=outcomes.map(([label,value])=>'<div class="paper-outcome"><span>'+esc(label)+'</span><b>'+esc(value??'—')+'</b></div>').join('');
+ const countItems=[['Unique candle + direction',d.unique_candle_direction_groups??d.unique_signal_groups],['Unique pattern events',d.unique_pattern_events],['Repeated strategy records',d.duplicate_strategy_records],['Same-candle multi-pattern groups',d.same_candle_multi_pattern_groups]];
+ const countCards=countItems.map(([label,value])=>'<div class="paper-count"><span>'+esc(label)+'</span><b>'+esc(value??'—')+'</b></div>').join('');
+ $('paperAutoResult').innerHTML='<div class="paper-dashboard"><div class="paper-panel panel"><div class="paper-section-title"><h3>Replay summary</h3><span class="paper-chip">Run #'+esc(d.run_id)+'</span></div><div class="paper-subnote">'+esc(d.mode)+' · '+esc(d.symbol)+' · '+esc(d.candles)+' historical candles · Strategy: '+esc(d.strategy)+'</div>'+
+ '<div class="paper-primary-result"><div class="paper-primary-card"><span>Resolved-only Net R · primary outcome</span><strong class="'+paperTone(d.resolved_net_r)+'">'+esc(paperVal(d.resolved_net_r,'R'))+'</strong><span>Resolved-only average: '+esc(paperVal(d.resolved_average_r,'R'))+'</span></div><div class="paper-outcomes">'+outcomeCards+'</div></div>'+
+ '<div class="paper-method-note">Timeout contribution ('+esc(paperVal(d.timeout_net_r,'R'))+') is an estimate and is not resolved-trade profit. Combined result ('+esc(paperVal(d.net_r,'R'))+') includes that estimate; do not use it as the primary performance measure.</div>'+
+ '<div class="paper-summary">'+summary+'</div></div>'+
+ '<div class="panel"><h3>Signal overlap & event counts</h3><div class="paper-counts">'+countCards+'</div>'+
+ '<p class="paper-subnote">These are different counting units. Strategy records can share a candle, direction or pattern event; therefore event totals are not necessarily independent trades. The counts are descriptive and are not automatically deduplicated performance results.</p></div>'+
  '<div class="panel"><div class="paper-section-title"><h3>Strategy-by-strategy cards</h3><span class="paper-chip">'+names.length+' strategies</span></div><div class="paper-strategies">'+(cards||'<p>No strategy-level results returned.</p>')+'</div></div>'+
  '<div class="notice">Historical simulation only. These results describe this loaded dataset; they are not live signals, financial advice, or proof of future performance.</div>'+
  '</div>';
