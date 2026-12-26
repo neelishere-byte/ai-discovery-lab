@@ -3,7 +3,7 @@ from unittest.mock import patch
 
 import pandas as pd
 
-from app.main import detect_events, max_drawdown_r, simulate_event, stats, qualifies, split_walk_forward, signal_group_counts
+from app.main import detect_events, max_drawdown_r, simulate_event, stats, qualifies, split_walk_forward, signal_group_counts, normalize_data, inspect_data
 
 
 class ResearchReplayTests(unittest.TestCase):
@@ -86,6 +86,77 @@ class ResearchReplayTests(unittest.TestCase):
         self.assertEqual(result["unique_pattern_events"], 5)
         self.assertEqual(result["duplicate_strategy_records"], 1)
         self.assertEqual(result["same_candle_multi_pattern_groups"], 1)
+
+    def test_4h_csv_columns_and_optional_volume_are_accepted(self):
+        dates = pd.date_range("2010-01-01", periods=60, freq="4h", tz="UTC")
+        frame = pd.DataFrame({
+            "Date": dates, "Open": [100.0] * 60, "High": [103.0] * 60,
+            "Low": [98.0] * 60, "Close": [101.0] * 60, "Volume": [0.0] * 60,
+        })
+        normalized = normalize_data(frame, "4h")
+        quality = inspect_data(normalized, "4h")
+        self.assertEqual(len(normalized), 60)
+        self.assertEqual(str(normalized.timestamp.dt.tz), "UTC")
+        self.assertEqual(quality["interval"], "4h")
+        self.assertEqual(quality["duplicate_timestamps"], 0)
+
+    def test_daily_data_cannot_be_mislabeled_as_4h(self):
+        dates = pd.date_range("2010-01-01", periods=60, freq="1D", tz="UTC")
+        frame = pd.DataFrame({
+            "Date": dates, "Open": [100.0] * 60, "High": [103.0] * 60,
+            "Low": [98.0] * 60, "Close": [101.0] * 60,
+        })
+        with self.assertRaisesRegex(ValueError, "median timestamp spacing"):
+            normalize_data(frame, "4h")
+
+    def test_csv_without_date_is_rejected_instead_of_fabricating_daily_times(self):
+        frame = pd.DataFrame({
+            "Open": [100.0] * 60, "High": [103.0] * 60,
+            "Low": [98.0] * 60, "Close": [101.0] * 60,
+        })
+        with self.assertRaisesRegex(ValueError, "Date/Datetime"):
+            normalize_data(frame, "4h")
+
+    def test_missing_ohlc_values_are_rejected(self):
+        dates = pd.date_range("2010-01-01", periods=60, freq="4h", tz="UTC")
+        frame = pd.DataFrame({
+            "Date": dates, "Open": [100.0] * 60, "High": [103.0] * 60,
+            "Low": [98.0] * 60, "Close": [101.0] * 60,
+        })
+        frame.loc[10, "Close"] = None
+        with self.assertRaisesRegex(ValueError, "missing or non-numeric OHLC"):
+            normalize_data(frame, "4h")
+
+    def test_duplicate_timestamps_are_rejected_and_reported(self):
+        dates = list(pd.date_range("2010-01-01", periods=60, freq="4h", tz="UTC"))
+        dates[-1] = dates[-2]
+        frame = pd.DataFrame({
+            "Date": dates, "Open": [100.0] * 60, "High": [103.0] * 60,
+            "Low": [98.0] * 60, "Close": [101.0] * 60,
+        })
+        with self.assertRaisesRegex(ValueError, "Duplicate timestamps"):
+            normalize_data(frame, "4h")
+
+    def test_impossible_ohlc_is_rejected(self):
+        dates = pd.date_range("2010-01-01", periods=60, freq="4h", tz="UTC")
+        frame = pd.DataFrame({
+            "Date": dates, "Open": [100.0] * 60, "High": [99.0] + [103.0] * 59,
+            "Low": [98.0] * 60, "Close": [101.0] * 60,
+        })
+        with self.assertRaisesRegex(ValueError, "impossible OHLC"):
+            normalize_data(frame, "4h")
+
+    def test_4h_gap_audit_reports_long_intervals(self):
+        dates = list(pd.date_range("2010-01-01", periods=60, freq="4h", tz="UTC"))
+        dates[30:] = list(pd.date_range(dates[29] + pd.Timedelta(hours=8), periods=30, freq="4h", tz="UTC"))
+        frame = pd.DataFrame({
+            "timestamp": dates, "open": [100.0] * 60, "high": [103.0] * 60,
+            "low": [98.0] * 60, "close": [101.0] * 60,
+        })
+        quality = inspect_data(normalize_data(frame, "4h"), "4h")
+        self.assertGreaterEqual(quality["large_interval_gaps"], 1)
+        self.assertGreaterEqual(len(quality["gap_examples"]), 1)
+        self.assertEqual(quality["gap_examples"][0]["gap_hours"], 8.0)
 
     def test_drawdown_uses_chronological_order(self):
         rows = [
