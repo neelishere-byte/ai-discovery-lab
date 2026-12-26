@@ -108,6 +108,16 @@ class ResearchReplayTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Date/Datetime"):
             normalize_data(frame, "4h")
 
+    def test_missing_ohlc_values_are_rejected(self):
+        dates = pd.date_range("2010-01-01", periods=60, freq="4h", tz="UTC")
+        frame = pd.DataFrame({
+            "Date": dates, "Open": [100.0] * 60, "High": [103.0] * 60,
+            "Low": [98.0] * 60, "Close": [101.0] * 60,
+        })
+        frame.loc[10, "Close"] = None
+        with self.assertRaisesRegex(ValueError, "missing or non-numeric OHLC"):
+            normalize_data(frame, "4h")
+
     def test_duplicate_timestamps_are_rejected_and_reported(self):
         dates = list(pd.date_range("2010-01-01", periods=60, freq="4h", tz="UTC"))
         dates[-1] = dates[-2]
