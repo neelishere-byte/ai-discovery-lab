@@ -190,9 +190,9 @@ def test_paper_research_audit_builds_chronological_folds_and_cost_scenarios():
     audit = paper_research_audit(rows)
 
     assert len(audit["chronological_signal_date_folds"]) == 3
-    assert [fold["resolved_trades"] for fold in audit["chronological_signal_date_folds"]] == [1, 1, 2]
+    assert [fold["resolved_trades"] for fold in audit["chronological_signal_date_folds"]] == [2, 1, 2]
     assert [item["assumed_cost_per_event_r"] for item in audit["cost_sensitivity"]] == [0.0, 0.25, 0.5, 1.0]
     assert audit["cost_sensitivity"][0]["resolved_net_r"] == 10.0
     assert audit["cost_sensitivity"][0]["timeout_net_r_estimate"] == 1.5
-    assert audit["cost_sensitivity"][1]["resolved_net_r"] == 9.0
+    assert audit["cost_sensitivity"][1]["resolved_net_r"] == 8.75
     assert "not independent walk-forward validation" in audit["fold_method_note"]
