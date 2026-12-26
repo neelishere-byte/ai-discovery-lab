@@ -12,7 +12,7 @@
 1. ZIP extract karke isi existing GitHub repository `ai-discovery-lab` mein files ko same paths par replace karein.
 2. Render par existing `aihunterlab` service hi rakhein; nayi service na banayein.
 3. Sab files commit hone ke baad latest commit deploy karein.
-4. Health check: `/api/health`
+4. Health check: `/api/status`
 
 ## CSV
 Minimum 80 daily rows recommended. Required: `Date`, `Close`. Optional: `Open`, `High`, `Low`, `Volume`.

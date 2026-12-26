@@ -23,7 +23,6 @@ DB_PATH = os.environ.get("DATABASE_PATH", os.path.join(BASE_DIR, "ai_hunter_lab.
 API_KEY = os.environ.get("TWELVE_DATA_API_KEY", "").strip()
 
 MIN_OOS_RESOLVED = 100
-MIN_WIN_RATE_PCT = 60.0
 MAX_DRAWDOWN_R = 20.0
 MIN_POSITIVE_WF_FOLDS = 2
 app = FastAPI(title="AI HUNTER LAB", version=APP_VERSION)
@@ -294,7 +293,7 @@ def stats(rows):
             "resolved_average_r":round(resolved_average,3) if resolved_average is not None else None,
             "win_rate_denominator":"wins + losses; timeouts excluded",
             "net_r_scope":"resolved and timeout outcomes combined",
-            "qualification_performance_scope":"resolved outcomes only"}
+            "qualification_performance_scope":"combined average R plus resolved-only checks"}
 
 CANDIDATES = [
  ("MA crossover","MA20/MA50 Bullish","LONG","MA20 crosses above MA50"),
@@ -313,7 +312,7 @@ PAPER_STRATEGIES = {x[0]:(x[1],x[2]) for x in CANDIDATES}
 def qualifies(oos, positive_folds):
     checks = {
         "minimum_100_resolved_oos": oos["resolved_trades"] >= MIN_OOS_RESOLVED,
-        "win_rate_at_least_60_percent": (oos["win_rate_pct"] is not None and oos["win_rate_pct"] >= MIN_WIN_RATE_PCT),
+        "positive_combined_average_r": oos["average_r"] > 0,
         "positive_resolved_net_r": oos["resolved_net_r"] > 0,
         "positive_resolved_average_r": (oos["resolved_average_r"] is not None and oos["resolved_average_r"] > 0),
         "drawdown_at_most_20R": oos["max_drawdown_r"] <= MAX_DRAWDOWN_R,
@@ -366,14 +365,14 @@ def run_analysis():
             "out_of_sample":os,"walk_forward_folds":folds,"positive_walk_forward_folds":positive_folds,
             "qualification_checks":checks,"qualified":passed,"status":status,
             "ranking_group":"QUALIFIED" if passed else "EXPLORATORY"})
-    candidates.sort(key=lambda c:(c["qualified"],c["out_of_sample"]["win_rate_pct"] or -1,
+    candidates.sort(key=lambda c:(c["qualified"],c["out_of_sample"]["average_r"],
                                   c["out_of_sample"]["resolved_net_r"],c["out_of_sample"]["resolved_trades"]),reverse=True)
     for rank,item in enumerate(candidates,1): item["rank"]=rank
     oos_all=[t for t in tested if t["index"]>=split and t["index"]+10<n]
     ins_all=[t for t in tested if t["index"]+10<split]
     pass_count=sum(c["qualified"] for c in candidates)
     REPORT={"version":APP_VERSION,"generated_at":now_iso(),
-      "qualification_rules":{"minimum_oos_resolved_trades":MIN_OOS_RESOLVED,"minimum_oos_win_rate_pct":MIN_WIN_RATE_PCT,
+      "qualification_rules":{"minimum_oos_resolved_trades":MIN_OOS_RESOLVED,"minimum_oos_average_r_exclusive":0.0,"combined_average_r_includes_timeouts_and_costs":True,
         "positive_resolved_net_r_required":True,"positive_resolved_average_r_required":True,
         "maximum_oos_drawdown_r":MAX_DRAWDOWN_R,"minimum_positive_walk_forward_folds":MIN_POSITIVE_WF_FOLDS,
         "minimum_resolved_trades_per_positive_fold":20},
@@ -381,15 +380,15 @@ def run_analysis():
       "overall":stats(tested),"in_sample":stats(ins_all),"out_of_sample":stats(oos_all),
       "top_10_candidates":candidates,"research_pass_count":pass_count,
       "research_status":"RESEARCH_PASS_AVAILABLE" if pass_count else "NO_STRATEGY_MEETS_RESEARCH_THRESHOLD",
-      "ranking_method":"A pass requires >=100 resolved OOS outcomes, >=60% OOS win rate, positive resolved-only OOS Net R and average R, <=20R drawdown, and at least 2 of 3 positive walk-forward folds with >=20 resolved outcomes each. Timeout mark-to-market R is reported separately and cannot make a strategy pass.",
+      "ranking_method":"A pass requires >=100 resolved OOS outcomes, positive combined OOS average R after timeout mark-to-market and costs, positive resolved-only OOS Net R and average R, <=20R drawdown, and at least 2 of 3 positive walk-forward folds with >=20 resolved outcomes each. Candidates are ranked by combined OOS average R, with the remaining rules used as qualification checks and tie-breakers.",
       "limitations":["Historical data only; not a forecast or financial advice.","No live orders or broker connection.",
         "Entry is modeled at the next candle open after the signal candle closes.",
         "OHLC cannot reveal intrabar sequence; stop is assumed first if both stop and target touch.",
         "Walk-forward folds partition eligible OOS events by signal date; a trade outcome may resolve after its fold boundary. Fold totals reconcile to aggregate OOS, and folds are not independent of aggregate OOS.",
         "Timeouts are excluded from win-rate denominator and are shown separately; combined Net R includes timeout mark-to-market outcomes.",
-        "Qualification requires positive resolved-only Net R and resolved-only average R; timeout outcomes cannot offset resolved losses for qualification.",
+        "Qualification requires positive combined average R after timeout estimates and costs, plus positive resolved-only Net R and resolved-only average R; timeout outcomes cannot offset resolved losses for the resolved-only checks.",
         "Costs are abstract R deductions, not broker fee estimates.","Overlapping signals are not independent observations.",
-        "A 60% historical win rate does not guarantee future results.","No strategy is qualified when sample or validation requirements are unmet."]}
+        "Win rate is descriptive only and is not a qualification threshold or a guarantee of future results.","No strategy is qualified when sample or validation requirements are unmet."]}
     return REPORT
 
 @app.get("/",response_class=HTMLResponse)
@@ -404,7 +403,7 @@ def status():
     return {"status":"connected","backend_version":APP_VERSION,"mode":"EDUCATIONAL SIMULATION ONLY",
             "data_loaded":not DATA.empty,"data_rows":len(DATA),"symbol":DATA_INFO.get("symbol","XAU/USD"),
             "data_info":DATA_INFO,"cost_model":get_costs(),"qualification_rules":{"min_oos_trades":MIN_OOS_RESOLVED,
-            "min_win_rate_pct":MIN_WIN_RATE_PCT,"max_drawdown_r":MAX_DRAWDOWN_R}}
+            "min_average_r_exclusive":0.0,"combined_average_r_includes_timeouts_and_costs":True,"max_drawdown_r":MAX_DRAWDOWN_R}}
 
 @app.get("/api/settings/costs")
 def costs_get(): return get_costs()
@@ -617,8 +616,9 @@ def report_pdf():
         lines=[f"Generated: {r['generated_at']}",f"Rows: {r['data']['rows']}",
           f"OOS resolved events: {r['out_of_sample']['resolved_trades']}",
           f"Qualified strategies: {r['research_pass_count']}",
-          "Qualification: >=100 resolved OOS; >=60% win rate; positive net/average R;",
-          "<=20R drawdown; at least 2 of 3 positive walk-forward folds.",
+          "Qualification: >=100 resolved OOS; combined average R > 0 (timeouts + costs);",
+          "positive resolved-only Net R and average R; <=20R drawdown;",
+          "at least 2 of 3 positive walk-forward folds.",
           "No strategy pass is a forecast or assurance of future performance."]
         for line in lines: p.drawString(40,y,line); y-=17
         p.save(); b.seek(0)
