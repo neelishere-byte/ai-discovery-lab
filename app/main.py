@@ -16,7 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from app.strategy_discovery import discover
 
-APP_VERSION = "9.2.3"
+APP_VERSION = "9.2.4"
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 STATIC_DIR = os.path.join(BASE_DIR, "static")
 DB_PATH = os.environ.get("DATABASE_PATH", os.path.join(BASE_DIR, "ai_hunter_lab.db"))
@@ -238,7 +238,7 @@ def simulate_event(df, event, total_cost_r):
     stop = entry-risk if side=="LONG" else entry+risk
     target = entry+4*risk if side=="LONG" else entry-4*risk
     end = min(i+10, len(df)-1)
-    exit_price, reason = float(df.iloc[end].close), "TIMEOUT"
+    exit_price, reason, exit_index = float(df.iloc[end].close), "TIMEOUT", end
     # Evaluate the entry candle too. If both levels occur in one OHLC candle,
     # retain the conservative stop-first assumption because intrabar order is unknown.
     for j in range(i+1,end+1):
@@ -246,14 +246,14 @@ def simulate_event(df, event, total_cost_r):
         stop_hit = candle.low <= stop if side=="LONG" else candle.high >= stop
         target_hit = candle.high >= target if side=="LONG" else candle.low <= target
         if stop_hit:
-            exit_price, reason = stop, "STOP_FIRST" if target_hit else "STOP"
+            exit_price, reason, exit_index = stop, "STOP_FIRST" if target_hit else "STOP", j
             break
         if target_hit:
-            exit_price, reason = target, "TARGET"
+            exit_price, reason, exit_index = target, "TARGET", j
             break
         exit_price = float(candle.close)
     gross = (exit_price-entry)*(1 if side=="LONG" else -1)/risk
-    return {**event,"entry_index":i+1,"entry":entry,"stop":stop,"target":target,
+    return {**event,"entry_index":i+1,"exit_index":exit_index,"entry":entry,"stop":stop,"target":target,
             "exit_price":exit_price,"result":reason,"gross_r":gross,
             "cost_r":float(total_cost_r),"net_r":gross-float(total_cost_r)}
 
@@ -746,6 +746,42 @@ def strategy_unique_signal_audit(records, strategy_names):
     return audit
 
 
+
+def temporal_overlap_audit(records):
+    """Compare unique signal groups whose full 10-candle outcome windows overlap."""
+    unique, conflicts = unique_signal_group_records(records)
+    ordered = sorted(unique, key=lambda row: int(row["index"]))
+    active = []
+    overlapping_ids = set()
+    overlap_pairs = 0
+    for current in ordered:
+        start = int(current.get("entry_index", int(current["index"]) + 1))
+        end = int(current["index"]) + 10
+        active = [(row, row_start, row_end) for row, row_start, row_end in active
+                  if row_end >= start]
+        for previous, previous_start, previous_end in active:
+            if previous_start <= end and start <= previous_end:
+                overlapping_ids.add(id(previous))
+                overlapping_ids.add(id(current))
+                overlap_pairs += 1
+        active.append((current, start, end))
+    overlapping = [row for row in unique if id(row) in overlapping_ids]
+    non_overlapping = [row for row in unique if id(row) not in overlapping_ids]
+    return {
+        "window_candles": 10,
+        "grouping": "one representative per signal candle + direction; conflicting groups excluded",
+        "unique_signal_groups": len(unique),
+        "overlapping_groups": len(overlapping),
+        "non_overlapping_groups": len(non_overlapping),
+        "overlap_pair_count": overlap_pairs,
+        "conflicting_groups_excluded": conflicts,
+        "overlapping_stats": stats(overlapping),
+        "non_overlapping_stats": stats(non_overlapping),
+        "note": "A group is overlapping when its next-entry-to-10th-outcome-candle window shares at least one candle with another group. Descriptive historical comparison only; groups may still be statistically dependent.",
+    }
+
+
+
 def paper_allowed(name,event,x):
     pattern,side=PAPER_STRATEGIES[name]
     if event["pattern"]!=pattern or event["side"]!=side: return False
@@ -782,6 +818,7 @@ def paper_auto_run(payload:PaperReplayRequest):
         result["unique_signal_audit"] = strategy_audit[name]
     unique_records, conflicting_groups = unique_signal_group_records(records)
     unique_stats = stats(unique_records)
+    temporal_overlap = temporal_overlap_audit(records)
     unique_analysis = {
         "grouping": "one record per signal candle + direction",
         "unique_signal_groups": len(unique_records) + conflicting_groups,
@@ -801,7 +838,7 @@ def paper_auto_run(payload:PaperReplayRequest):
       "unique_signal_groups":group_counts["unique_candle_direction_groups"],
       **group_counts,
       "overlapping_records":len(records)-group_counts["unique_candle_direction_groups"],
-      "strategy_results":per_strategy,"strategy_unique_signal_audit":strategy_audit,"unique_signal_analysis":unique_analysis,"cost_model":costs,
+      "strategy_results":per_strategy,"strategy_unique_signal_audit":strategy_audit,"unique_signal_analysis":unique_analysis,"temporal_overlap_audit":temporal_overlap,"cost_model":costs,
       "note":"Historical simulation only. It does not generate live instructions or place orders."}
     with db() as c:
         cur=c.execute("INSERT INTO paper_auto_runs(symbol,strategy,created_at,candle_count,event_count,wins,losses,timeouts,net_r,report_json) VALUES(?,?,?,?,?,?,?,?,?,?)",

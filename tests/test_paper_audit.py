@@ -112,3 +112,59 @@ def test_discovery_consistency_does_not_call_small_holdout_reliable():
         {"resolved_trades": 12, "resolved_net_r": 3.0},
     )
     assert result["status"] == "INSUFFICIENT_HOLDOUT_SAMPLE"
+
+
+def test_temporal_overlap_audit_separates_intersecting_windows():
+    from app.main import temporal_overlap_audit
+
+    rows = [
+        record(10, strategy="A", result="TARGET", net_r=4.0),
+        record(15, strategy="B", result="STOP", net_r=-1.0),
+        record(30, strategy="C", result="TARGET", net_r=4.0),
+    ]
+    for row in rows:
+        row["entry_index"] = row["index"] + 1
+
+    audit = temporal_overlap_audit(rows)
+
+    assert audit["unique_signal_groups"] == 3
+    assert audit["overlapping_groups"] == 2
+    assert audit["non_overlapping_groups"] == 1
+    assert audit["overlap_pair_count"] == 1
+    assert audit["overlapping_stats"]["resolved_trades"] == 2
+    assert audit["non_overlapping_stats"]["resolved_trades"] == 1
+
+
+def test_temporal_overlap_audit_deduplicates_same_candle_direction():
+    from app.main import temporal_overlap_audit
+
+    rows = [
+        record(10, strategy="A", result="TARGET", net_r=4.0),
+        record(10, strategy="B", result="TARGET", net_r=4.0),
+        record(40, strategy="C", result="STOP", net_r=-1.0),
+    ]
+    for row in rows:
+        row["entry_index"] = row["index"] + 1
+
+    audit = temporal_overlap_audit(rows)
+
+    assert audit["unique_signal_groups"] == 2
+    assert audit["overlapping_groups"] == 0
+    assert audit["non_overlapping_groups"] == 2
+
+
+def test_temporal_overlap_audit_keeps_timeouts_out_of_resolved_win_rate():
+    from app.main import temporal_overlap_audit
+
+    rows = [
+        record(10, strategy="A", result="TIMEOUT", net_r=2.0),
+        record(12, strategy="B", result="STOP", net_r=-1.0),
+    ]
+    for row in rows:
+        row["entry_index"] = row["index"] + 1
+
+    audit = temporal_overlap_audit(rows)
+
+    assert audit["overlapping_stats"]["timeouts"] == 1
+    assert audit["overlapping_stats"]["resolved_trades"] == 1
+    assert audit["overlapping_stats"]["win_rate_pct"] == 0.0
