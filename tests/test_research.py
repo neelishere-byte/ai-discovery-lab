@@ -122,6 +122,29 @@ class ResearchReplayTests(unittest.TestCase):
         self.assertFalse(checks["positive_resolved_net_r"])
         self.assertFalse(checks["positive_resolved_average_r"])
 
+    def test_qualification_does_not_require_60_percent_win_rate(self):
+        oos = {
+            "resolved_trades": 120, "win_rate_pct": 42.0,
+            "net_total_r": 40.0, "average_r": 0.33,
+            "resolved_net_r": 25.0, "resolved_average_r": 0.2,
+            "max_drawdown_r": 10.0,
+        }
+        passed, checks = qualifies(oos, positive_folds=2)
+        self.assertTrue(passed)
+        self.assertTrue(checks["positive_combined_average_r"])
+        self.assertNotIn("win_rate_at_least_60_percent", checks)
+
+    def test_qualification_requires_positive_combined_average_r(self):
+        oos = {
+            "resolved_trades": 120, "win_rate_pct": 75.0,
+            "net_total_r": -1.0, "average_r": 0.0,
+            "resolved_net_r": 25.0, "resolved_average_r": 0.2,
+            "max_drawdown_r": 10.0,
+        }
+        passed, checks = qualifies(oos, positive_folds=2)
+        self.assertFalse(passed)
+        self.assertFalse(checks["positive_combined_average_r"])
+
     def test_qualification_accepts_resolved_performance_when_all_rules_pass(self):
         oos = {
             "resolved_trades": 120, "win_rate_pct": 65.0,
