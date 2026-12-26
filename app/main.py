@@ -293,7 +293,7 @@ def stats(rows):
             "resolved_average_r":round(resolved_average,3) if resolved_average is not None else None,
             "win_rate_denominator":"wins + losses; timeouts excluded",
             "net_r_scope":"resolved and timeout outcomes combined",
-            "qualification_performance_scope":"resolved outcomes only"}
+            "qualification_performance_scope":"combined average R plus resolved-only checks"}
 
 CANDIDATES = [
  ("MA crossover","MA20/MA50 Bullish","LONG","MA20 crosses above MA50"),
@@ -372,7 +372,7 @@ def run_analysis():
     ins_all=[t for t in tested if t["index"]+10<split]
     pass_count=sum(c["qualified"] for c in candidates)
     REPORT={"version":APP_VERSION,"generated_at":now_iso(),
-      "qualification_rules":{"minimum_oos_resolved_trades":MIN_OOS_RESOLVED,"minimum_oos_average_r_exclusive":0.0,
+      "qualification_rules":{"minimum_oos_resolved_trades":MIN_OOS_RESOLVED,"minimum_oos_average_r_exclusive":0.0,"combined_average_r_includes_timeouts_and_costs":True,
         "positive_resolved_net_r_required":True,"positive_resolved_average_r_required":True,
         "maximum_oos_drawdown_r":MAX_DRAWDOWN_R,"minimum_positive_walk_forward_folds":MIN_POSITIVE_WF_FOLDS,
         "minimum_resolved_trades_per_positive_fold":20},
@@ -386,7 +386,7 @@ def run_analysis():
         "OHLC cannot reveal intrabar sequence; stop is assumed first if both stop and target touch.",
         "Walk-forward folds partition eligible OOS events by signal date; a trade outcome may resolve after its fold boundary. Fold totals reconcile to aggregate OOS, and folds are not independent of aggregate OOS.",
         "Timeouts are excluded from win-rate denominator and are shown separately; combined Net R includes timeout mark-to-market outcomes.",
-        "Qualification requires positive resolved-only Net R and resolved-only average R; timeout outcomes cannot offset resolved losses for qualification.",
+        "Qualification requires positive combined average R after timeout estimates and costs, plus positive resolved-only Net R and resolved-only average R; timeout outcomes cannot offset resolved losses for the resolved-only checks.",
         "Costs are abstract R deductions, not broker fee estimates.","Overlapping signals are not independent observations.",
         "Win rate is descriptive only and is not a qualification threshold or a guarantee of future results.","No strategy is qualified when sample or validation requirements are unmet."]}
     return REPORT
