@@ -73,11 +73,14 @@ jobs:
           PY
       - name: Checkout application source
         uses: actions/checkout@v4
+        with:
+          path: app-source
       - name: Install application dependencies
-        run: python -m pip install -r requirements.txt
+        run: python -m pip install -r app-source/requirements.txt
       - name: Integration test the real CSV through FastAPI upload endpoint
         env:
           DATABASE_PATH: /tmp/ai-hunter-upload-integration.db
+          PYTHONPATH: app-source
         run: |
           python - <<'PY'
           from pathlib import Path
