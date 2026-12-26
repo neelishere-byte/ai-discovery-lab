@@ -13,11 +13,11 @@ class AllTimeframeValidationTests(unittest.TestCase):
         }
         step = seconds.get(interval, 30 * 86400)
         start = pd.Timestamp("2026-01-01T00:00:00Z")
-        stamps = [start + pd.Timedelta(seconds=step * i) for i in range(3)]
+        stamps = [start + pd.Timedelta(seconds=step * i) for i in range(60)]
         return pd.DataFrame({
-            "Date": stamps, "Open": [100, 101, 102],
-            "High": [102, 103, 104], "Low": [99, 100, 101],
-            "Close": [101, 102, 103], "Volume": [1, 2, 3],
+            "Date": stamps, "Open": [100 + i for i in range(60)],
+            "High": [102 + i for i in range(60)], "Low": [99 + i for i in range(60)],
+            "Close": [101 + i for i in range(60)], "Volume": [1] * 60,
         })
 
     def test_provider_supported_interval_catalog(self):
@@ -30,7 +30,7 @@ class AllTimeframeValidationTests(unittest.TestCase):
         for interval in SUPPORTED_INTERVALS:
             with self.subTest(interval=interval):
                 result = normalize_data(self.make_frame(interval), interval)
-                self.assertEqual(len(result), 3)
+                self.assertEqual(len(result), 60)
                 self.assertTrue(result.timestamp.dt.tz is not None)
                 self.assertEqual(inspect_data(result, interval)["rows"], 3)
 
