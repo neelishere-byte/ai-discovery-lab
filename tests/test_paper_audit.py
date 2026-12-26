@@ -11,6 +11,8 @@ def record(index, side="LONG", strategy="A", result="TARGET", net_r=4.0):
         "stop": 99.0,
         "target": 104.0,
         "exit_price": 104.0 if result == "TARGET" else 99.0,
+        "gross_r": net_r,
+        "cost_r": 0.0,
         "net_r": net_r,
     }
 
