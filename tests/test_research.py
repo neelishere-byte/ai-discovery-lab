@@ -100,6 +100,15 @@ class ResearchReplayTests(unittest.TestCase):
         self.assertEqual(quality["interval"], "4h")
         self.assertEqual(quality["duplicate_timestamps"], 0)
 
+    def test_daily_data_cannot_be_mislabeled_as_4h(self):
+        dates = pd.date_range("2010-01-01", periods=60, freq="1D", tz="UTC")
+        frame = pd.DataFrame({
+            "Date": dates, "Open": [100.0] * 60, "High": [103.0] * 60,
+            "Low": [98.0] * 60, "Close": [101.0] * 60,
+        })
+        with self.assertRaisesRegex(ValueError, "median timestamp spacing"):
+            normalize_data(frame, "4h")
+
     def test_csv_without_date_is_rejected_instead_of_fabricating_daily_times(self):
         frame = pd.DataFrame({
             "Open": [100.0] * 60, "High": [103.0] * 60,
