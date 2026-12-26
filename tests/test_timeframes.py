@@ -32,7 +32,7 @@ class AllTimeframeValidationTests(unittest.TestCase):
                 result = normalize_data(self.make_frame(interval), interval)
                 self.assertEqual(len(result), 60)
                 self.assertTrue(result.timestamp.dt.tz is not None)
-                self.assertEqual(inspect_data(result, interval)["rows"], 3)
+                self.assertEqual(inspect_data(result, interval)["rows"], 60)
 
     def test_daily_cannot_be_mislabeled_as_four_hour(self):
         with self.assertRaisesRegex(ValueError, "Selected interval"):
