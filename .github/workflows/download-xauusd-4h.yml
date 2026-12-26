@@ -71,6 +71,48 @@ jobs:
               raise SystemExit("Downloaded CSV contained no candles")
           print(f"Created {target} with {count} rows")
           PY
+      - name: Checkout application source
+        uses: actions/checkout@v4
+      - name: Install application dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Integration test the real CSV through FastAPI upload endpoint
+        env:
+          DATABASE_PATH: /tmp/ai-hunter-upload-integration.db
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from fastapi.testclient import TestClient
+          from app.main import app
+
+          csv_path = Path("XAUUSD_4H_2006-01-01_to_2026-12-26_UTC.csv")
+          with TestClient(app) as client:
+              with csv_path.open("rb") as stream:
+                  response = client.post(
+                      "/api/upload",
+                      data={"interval": "4h", "symbol": "XAU/USD"},
+                      files={"file": (csv_path.name, stream, "text/csv")},
+                  )
+              assert response.status_code == 200, response.text
+              result = response.json()
+              assert result["loaded"] is True, result
+              assert result["rows"] == 33663, result
+              assert result["data_info"]["interval"] == "4h", result
+              assert result["data_info"]["symbol"] == "XAU/USD", result
+              assert result["data_quality"]["median_interval_minutes"] == 240.0, result
+              assert result["data_quality"]["duplicate_timestamps"] == 0, result
+              quality = client.get("/api/data-quality")
+              assert quality.status_code == 200 and quality.json()["loaded"] is True, quality.text
+              technical = client.get("/api/technical")
+              assert technical.status_code == 200, technical.text
+              print({
+                  "upload_status": response.status_code,
+                  "rows": result["rows"],
+                  "median_interval_minutes": result["data_quality"]["median_interval_minutes"],
+                  "duplicate_timestamps": result["data_quality"]["duplicate_timestamps"],
+                  "technical_endpoint_status": technical.status_code,
+                  "result": "PASS",
+              })
+          PY
       - name: Upload CSV artifact
         uses: actions/upload-artifact@v4
         with:
