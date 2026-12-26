@@ -139,7 +139,7 @@ class ResearchReplayTests(unittest.TestCase):
 
     def test_4h_gap_audit_reports_long_intervals(self):
         dates = list(pd.date_range("2010-01-01", periods=60, freq="4h", tz="UTC"))
-        dates[30:] = list(pd.date_range(dates[30] + pd.Timedelta(hours=8), periods=30, freq="4h", tz="UTC"))
+        dates[30:] = list(pd.date_range(dates[29] + pd.Timedelta(hours=8), periods=30, freq="4h", tz="UTC"))
         frame = pd.DataFrame({
             "timestamp": dates, "open": [100.0] * 60, "high": [103.0] * 60,
             "low": [98.0] * 60, "close": [101.0] * 60,
