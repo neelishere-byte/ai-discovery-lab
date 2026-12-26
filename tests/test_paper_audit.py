@@ -1,4 +1,6 @@
-from app.main import paper_sample_assessment, strategy_unique_signal_audit, unique_signal_group_records
+from app.main import (discovery_consistency_diagnostics, paper_sample_assessment,
+                      research_quality_diagnostics, strategy_unique_signal_audit,
+                      unique_signal_group_records)
 
 
 def record(index, side="LONG", strategy="A", result="TARGET", net_r=4.0):
@@ -79,3 +81,34 @@ def test_strategy_audit_separates_exclusive_and_shared_groups():
     assert audit["B"]["shared_signal_count"] == 1
     assert audit["B"]["exclusive_stats"]["resolved_net_r"] == -1.0
     assert audit["B"]["shared_stats"]["resolved_net_r"] == 4.0
+
+
+
+def test_quality_diagnostics_separate_timeouts_and_warn_on_small_sample():
+    result = research_quality_diagnostics({
+        "events": 10, "resolved_trades": 4, "timeouts": 6,
+        "resolved_net_r": -2.0, "resolved_average_r": -0.5,
+        "max_drawdown_r": 3.0, "accuracy_95_ci_pct": [5.0, 70.0],
+    })
+    assert result["status"] == "INSUFFICIENT_SAMPLE"
+    assert result["timeout_share_pct"] == 60.0
+    assert any("negative" in note.lower() for note in result["findings"])
+    assert any("timeout-heavy" in note.lower() for note in result["findings"])
+    assert result["win_rate_95_ci_pct"] == [5.0, 70.0]
+
+
+def test_discovery_consistency_flags_sign_change_between_splits():
+    result = discovery_consistency_diagnostics(
+        {"resolved_trades": 120, "resolved_net_r": 15.0},
+        {"resolved_trades": 110, "resolved_net_r": -8.0},
+    )
+    assert result["status"] == "DIRECTION_MISMATCH"
+    assert "changes sign" in result["explanation"]
+
+
+def test_discovery_consistency_does_not_call_small_holdout_reliable():
+    result = discovery_consistency_diagnostics(
+        {"resolved_trades": 120, "resolved_net_r": 15.0},
+        {"resolved_trades": 12, "resolved_net_r": 3.0},
+    )
+    assert result["status"] == "INSUFFICIENT_HOLDOUT_SAMPLE"

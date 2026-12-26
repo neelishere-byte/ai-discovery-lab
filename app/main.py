@@ -642,6 +642,72 @@ def paper_sample_assessment(result):
         "note": "100 resolved outcomes is a screening threshold only; it does not establish reliability or future performance.",
     }
 
+def research_quality_diagnostics(result):
+    """Explain historical sample and outcome limitations without grading a strategy as tradable."""
+    resolved = int(result.get("resolved_trades", result.get("trades", 0)) or 0)
+    events = int(result.get("events", 0) or 0)
+    timeouts = int(result.get("timeouts", 0) or 0)
+    resolved_net = result.get("resolved_net_r")
+    average = result.get("resolved_average_r")
+    drawdown = result.get("max_drawdown_r")
+    ci = result.get("accuracy_95_ci_pct") or [None, None]
+    timeout_share = round(timeouts / events * 100, 2) if events else None
+    findings = []
+    if resolved < MIN_OOS_RESOLVED:
+        findings.append(f"Small resolved sample: {resolved}/{MIN_OOS_RESOLVED}; results are highly uncertain.")
+    else:
+        findings.append(f"Resolved sample screen met ({resolved}); this count alone does not establish reliability.")
+    if resolved_net is not None and float(resolved_net) < 0:
+        findings.append("Resolved-only Net R is negative in this historical sample.")
+    elif resolved_net is not None and float(resolved_net) == 0:
+        findings.append("Resolved-only Net R is zero; no positive resolved outcome is demonstrated.")
+    if average is not None and float(average) < 0:
+        findings.append("Average R per resolved outcome is negative.")
+    if timeout_share is not None and timeout_share >= 50:
+        findings.append(f"Timeout-heavy sample: {timeout_share}% of recorded events timed out; keep timeout estimates separate.")
+    if drawdown is not None and float(drawdown) > MAX_DRAWDOWN_R:
+        findings.append(f"Observed drawdown ({float(drawdown):.2f}R) exceeds the {MAX_DRAWDOWN_R:g}R research screening reference.")
+    if ci and ci[0] is not None and ci[1] is not None:
+        findings.append(f"Approximate 95% win-rate interval: {ci[0]}%–{ci[1]}%; wide intervals indicate uncertainty.")
+    return {
+        "status": "INSUFFICIENT_SAMPLE" if resolved < MIN_OOS_RESOLVED else "REVIEW_REQUIRED",
+        "resolved_sample": resolved,
+        "minimum_for_screening": MIN_OOS_RESOLVED,
+        "timeout_share_pct": timeout_share,
+        "win_rate_95_ci_pct": ci,
+        "findings": findings,
+        "note": "Descriptive historical diagnostics only; not a recommendation, prediction, or proof of future performance.",
+    }
+
+
+def discovery_consistency_diagnostics(in_sample, out_of_sample):
+    """Compare resolved-only direction across chronological splits; never ranks candidates."""
+    ins_n = int(in_sample.get("resolved_trades", 0) or 0)
+    oos_n = int(out_of_sample.get("resolved_trades", 0) or 0)
+    ins_r = float(in_sample.get("resolved_net_r", 0) or 0)
+    oos_r = float(out_of_sample.get("resolved_net_r", 0) or 0)
+    if oos_n < MIN_OOS_RESOLVED:
+        status = "INSUFFICIENT_HOLDOUT_SAMPLE"
+        explanation = "Holdout resolved sample is below the screening count; consistency cannot be assessed confidently."
+    elif (ins_r > 0 and oos_r < 0) or (ins_r < 0 and oos_r > 0):
+        status = "DIRECTION_MISMATCH"
+        explanation = "Resolved-only result changes sign between training and holdout; this is a stability warning."
+    elif ins_r <= 0 and oos_r <= 0:
+        status = "NON_POSITIVE_BOTH_SPLITS"
+        explanation = "Resolved-only Net R is non-positive in both chronological splits."
+    else:
+        status = "EXPLORATORY_ALIGNMENT"
+        explanation = "Resolved-only direction aligns across these splits, but this is not independent validation or proof of reliability."
+    return {
+        "status": status,
+        "training_resolved_net_r": round(ins_r, 3),
+        "holdout_resolved_net_r": round(oos_r, 3),
+        "training_resolved_count": ins_n,
+        "holdout_resolved_count": oos_n,
+        "explanation": explanation,
+    }
+
+
 def strategy_unique_signal_audit(records, strategy_names):
     """Break each strategy's unique candle+direction signals into exclusive and shared groups.
 
@@ -710,6 +776,7 @@ def paper_auto_run(payload:PaperReplayRequest):
     per_strategy={name:stats([r for r in records if r["strategy"]==name]) for name in names}
     for result in per_strategy.values():
         result["sample_size_assessment"] = paper_sample_assessment(result)
+        result["quality_diagnostics"] = research_quality_diagnostics(result)
     strategy_audit = strategy_unique_signal_audit(records, names)
     for name, result in per_strategy.items():
         result["unique_signal_audit"] = strategy_audit[name]
@@ -786,6 +853,8 @@ def strategy_discovery():
             "name": candidate.name, "family": candidate.family,
             "parameters": candidate.parameters,
             "in_sample": stats(ins), "out_of_sample": oos_stats,
+            "quality_diagnostics": research_quality_diagnostics(oos_stats),
+            "consistency_diagnostics": discovery_consistency_diagnostics(stats(ins), oos_stats),
             "status": "INSUFFICIENT_SAMPLE" if oos_stats["resolved_trades"] < MIN_OOS_RESOLVED else "EXPLORATORY_ONLY",
         })
     results.sort(key=lambda item: (item["out_of_sample"]["resolved_net_r"],
@@ -798,6 +867,8 @@ def strategy_discovery():
         "candidate_count": len(results), "candidates": results,
         "limitations": [
             "Candidate grid is pre-declared and does not learn or optimize parameters.",
+            "Per-candidate diagnostics separate resolved outcomes, timeout share, confidence interval and sample limitations.",
+            "Discovery candidates and Paper Lab strategies are different hypothesis sets; their raw totals are not directly comparable. Discovery uses a 70/30 chronological split while Paper Lab replays its selected scope over the loaded history.",
             "Holdout results are exploratory, not independent proof; evaluating many candidates creates multiple-testing risk.",
             "Nested walk-forward validation and overlap analysis remain necessary.",
             "Historical paper simulation only; no live instructions, orders, or profit guarantee.",
