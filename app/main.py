@@ -578,7 +578,7 @@ async def market_load(payload:dict):
             r.raise_for_status(); body=r.json()
         if "values" not in body: raise ValueError(body.get("message","Provider returned no values."))
         DATA=normalize_data(pd.DataFrame(body["values"]), interval)
-        DATA_INFO={"symbol":symbol,"interval":interval,"provider":"Twelve Data","loaded_at":now_iso()}
+        DATA_INFO={"symbol":symbol,"interval":interval,"provider":"Twelve Data","loaded_at":now_iso(),"start":DATA.timestamp.iloc[0].isoformat(),"end":DATA.timestamp.iloc[-1].isoformat(),"timezone":"UTC"}
         DATA_QUALITY=inspect_data(DATA,interval); REPORT={}
         persist_market_data()
         return {"loaded":True,"rows":len(DATA),"data_info":DATA_INFO,"data_quality":DATA_QUALITY}
@@ -604,7 +604,8 @@ async def market_load_all(payload:dict):
                     raise ValueError(body.get("message","Provider returned no values."))
                 frame=normalize_data(pd.DataFrame(body["values"]),interval)
                 info={"symbol":symbol,"interval":interval,"provider":"Twelve Data",
-                      "loaded_at":now_iso(),"timezone":"UTC"}
+                      "loaded_at":now_iso(),"timezone":"UTC",
+                      "start":frame.timestamp.iloc[0].isoformat(),"end":frame.timestamp.iloc[-1].isoformat()}
                 quality=inspect_data(frame,interval)
                 save_timeframe_dataset(symbol,interval,frame,info,quality)
                 results.append({"interval":interval,"status":"LOADED","rows":len(frame),
