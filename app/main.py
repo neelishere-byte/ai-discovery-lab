@@ -16,7 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from app.strategy_discovery import discover
 
-APP_VERSION = "9.2.5"
+APP_VERSION = "9.3.0"
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 STATIC_DIR = os.path.join(BASE_DIR, "static")
 DB_PATH = os.environ.get("DATABASE_PATH", os.path.join(BASE_DIR, "ai_hunter_lab.db"))
@@ -415,6 +415,44 @@ def costs_set(settings:CostSettings):
         for k,v in settings.model_dump().items():
             c.execute("INSERT OR REPLACE INTO app_settings(key,value) VALUES(?,?)",(k,str(v)))
     return {"saved":True,**get_costs(),"note":"Rerun research after changing simulation costs."}
+
+@app.get("/api/market/live")
+async def live_market_quote(symbol: str = "XAU/USD"):
+    """Read-only live quote for educational market observation; never places orders."""
+    symbol = str(symbol).strip().upper()
+    if symbol not in {"XAU/USD"}:
+        raise HTTPException(400, "Live observation currently supports XAU/USD only.")
+    if not API_KEY:
+        raise HTTPException(400, "TWELVE_DATA_API_KEY is not configured on the server.")
+    try:
+        async with httpx.AsyncClient(timeout=15) as client:
+            response = await client.get(
+                "https://api.twelvedata.com/quote",
+                params={"symbol": symbol, "apikey": API_KEY, "format": "JSON"},
+            )
+            response.raise_for_status()
+            body = response.json()
+        if "close" not in body or "status" in body:
+            raise ValueError(body.get("message", "Provider returned no live quote."))
+        return {
+            "symbol": symbol,
+            "price": float(body["close"]),
+            "open": float(body["open"]) if body.get("open") not in (None, "") else None,
+            "high": float(body["high"]) if body.get("high") not in (None, "") else None,
+            "low": float(body["low"]) if body.get("low") not in (None, "") else None,
+            "previous_close": float(body["previous_close"]) if body.get("previous_close") not in (None, "") else None,
+            "change": float(body["change"]) if body.get("change") not in (None, "") else None,
+            "percent_change": float(body["percent_change"]) if body.get("percent_change") not in (None, "") else None,
+            "timestamp": body.get("datetime"),
+            "market_open": body.get("is_market_open"),
+            "provider": "Twelve Data",
+            "mode": "READ_ONLY_LIVE_MARKET_OBSERVATION",
+            "disclaimer": "Informational market data only; no signals, orders, or trading execution.",
+        }
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(502, f"Live quote unavailable: {exc}")
 
 @app.post("/api/market/load")
 async def market_load(payload:dict):
