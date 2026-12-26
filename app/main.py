@@ -403,7 +403,7 @@ def status():
     return {"status":"connected","backend_version":APP_VERSION,"mode":"EDUCATIONAL SIMULATION ONLY",
             "data_loaded":not DATA.empty,"data_rows":len(DATA),"symbol":DATA_INFO.get("symbol","XAU/USD"),
             "data_info":DATA_INFO,"cost_model":get_costs(),"qualification_rules":{"min_oos_trades":MIN_OOS_RESOLVED,
-            "min_average_r_exclusive":0.0,"max_drawdown_r":MAX_DRAWDOWN_R}}
+            "min_average_r_exclusive":0.0,"combined_average_r_includes_timeouts_and_costs":True,"max_drawdown_r":MAX_DRAWDOWN_R}}
 
 @app.get("/api/settings/costs")
 def costs_get(): return get_costs()
