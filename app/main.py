@@ -189,20 +189,24 @@ def inspect_data(df, interval="1day"):
     expected_seconds = {"4h": 4*60*60, "1h": 60*60, "2h": 2*60*60,
                         "8h": 8*60*60, "1day": 24*60*60, "1d": 24*60*60}.get(interval)
     gap_count = None
-    estimated_missing = None
+    gap_examples = []
     median_minutes = None
     if len(deltas):
         median_minutes = round(float(deltas.dt.total_seconds().median()) / 60, 2)
         if expected_seconds:
             seconds = deltas.dt.total_seconds()
-            gap_count = int((seconds > expected_seconds * 1.5).sum())
-            estimated_missing = int(sum(max(0, round(value / expected_seconds) - 1)
-                                        for value in seconds if value > expected_seconds * 1.5))
+            gap_positions = [pos for pos, value in enumerate(seconds.tolist(), start=1)
+                             if value > expected_seconds * 1.5]
+            gap_count = len(gap_positions)
+            gap_examples = [{"from": str(df.timestamp.iloc[pos-1]),
+                             "to": str(df.timestamp.iloc[pos]),
+                             "gap_hours": round(float(seconds.iloc[pos-1]) / 3600, 2)}
+                            for pos in gap_positions[:10]]
     return {"rows": len(df), "missing_values": int(df[["open","high","low","close"]].isna().sum().sum()),
             "duplicate_timestamps": int(df.timestamp.duplicated().sum()), "interval": interval,
             "median_interval_minutes": median_minutes,
             "large_interval_gaps": gap_count,
-            "indicative_missing_candles": estimated_missing,
+            "gap_examples": gap_examples,
             "status": "BASIC_CHECK_PASSED" if len(df) >= 60 else "INSUFFICIENT_DATA",
             "caveat": "Gap counts are indicative only; weekend closures, holidays, provider omissions and session breaks cannot be distinguished without the provider's trading calendar."}
 
