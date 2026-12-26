@@ -190,6 +190,37 @@
   .grid{gap:7px}
 }
 
+
+
+/* PR20: compact phone overview and keep dashboard clear of bottom navigation */
+@media (pointer:coarse){
+  .wrap{padding-bottom:calc(124px + env(safe-area-inset-bottom))!important}
+  .content{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+  #overview .workspace-grid{gap:7px;margin:8px 0 10px}
+  #overview .workspace-card{min-height:84px;padding:9px 10px}
+  #overview .workspace-icon{width:27px;height:27px;font-size:15px}
+  #overview .workspace-card strong{font-size:12px;margin:5px 0 3px}
+  #overview .workspace-card span{font-size:10px;line-height:1.3}
+  #overview .page-head{margin:3px 0 9px}
+  #overview .page-head h2{font-size:18px}
+  #overview .page-head .muted{font-size:11px}
+  #overview .page-head>button{min-height:36px;padding:8px 10px;font-size:12px}
+  #overview>.grid{gap:7px;margin-bottom:9px}
+  #overview>.grid .stat{padding:9px 10px}
+  #overview>.grid .stat label{font-size:11px}
+  #overview>.grid .stat strong{font-size:17px;margin-top:3px}
+  #overview>.panel{padding:10px;margin-bottom:8px}
+  .side{padding-left:5px!important;padding-right:5px!important}
+  .nav{gap:3px!important}
+  .nav button{min-width:72px;padding:7px 8px;font-size:11px}
+}
+@media (pointer:coarse) and (max-width:430px){
+  #overview .workspace-card{min-height:80px;padding:8px}
+  #overview .workspace-card span{font-size:9.5px}
+  #overview>.grid .stat strong{font-size:16px}
+  .nav button{min-width:68px;padding-left:7px;padding-right:7px}
+}
+
 </style></head><body><div class="wrap">
 <header class="top"><div class="brand"><div class="logo">AH</div><div><h1>AI HUNTER LAB</h1><small>RESEARCH STUDIO · v9.2.1</small></div></div><div class="top-actions"><button class="secondary" id="installBtn" hidden>＋ Install App</button><button class="secondary" id="themeBtn">☼ Theme</button><button class="secondary" onclick="refreshAll()">↻ Refresh</button></div></header>
 <div class="notice">Educational research and hypothetical paper simulation only. No live trade instructions, broker connection, real-money orders or financial advice.</div>
