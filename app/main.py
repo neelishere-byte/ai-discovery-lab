@@ -178,6 +178,10 @@ def persist_market_data():
     interval = DATA_INFO.get("interval", "1day")
     saved_at = now_iso()
     with db() as c:
+        c.execute("""CREATE TABLE IF NOT EXISTS market_datasets(
+            symbol TEXT NOT NULL, interval TEXT NOT NULL, info_json TEXT NOT NULL,
+            quality_json TEXT NOT NULL, candles_json TEXT NOT NULL, saved_at TEXT NOT NULL,
+            PRIMARY KEY(symbol, interval))""")
         c.execute("""INSERT OR REPLACE INTO market_dataset
             (id,symbol,info_json,quality_json,candles_json,saved_at)
             VALUES(1,?,?,?,?,?)""",
