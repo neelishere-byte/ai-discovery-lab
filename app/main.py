@@ -603,6 +603,45 @@ def signal_group_counts(records):
     }
 
 
+
+def unique_signal_group_records(records):
+    """Return one representative per candle+direction group.
+
+    Strategy rows in a group should describe the same simulated trade. If
+    their outcome fingerprints disagree, exclude that group from the
+    deduplicated summary rather than choosing a potentially misleading row.
+    """
+    groups = {}
+    conflicts = set()
+    for record in records:
+        key = (int(record["index"]), str(record["side"]))
+        fingerprint = (
+            record["result"],
+            round(float(record["entry"]), 10),
+            round(float(record["stop"]), 10),
+            round(float(record["target"]), 10),
+            round(float(record["exit_price"]), 10),
+            round(float(record["net_r"]), 10),
+        )
+        if key not in groups:
+            groups[key] = (record, fingerprint)
+        elif groups[key][1] != fingerprint:
+            conflicts.add(key)
+    unique = [groups[key][0] for key in sorted(groups) if key not in conflicts]
+    return unique, len(conflicts)
+
+
+def paper_sample_assessment(result):
+    """A descriptive sample-size screen, never a profitability qualification."""
+    resolved = int(result.get("resolved_trades", result.get("trades", 0)) or 0)
+    minimum = MIN_OOS_RESOLVED
+    return {
+        "resolved": resolved,
+        "minimum_for_screening": minimum,
+        "status": "SCREEN_SIZE_MET" if resolved >= minimum else "BELOW_SCREEN_SIZE",
+        "note": "100 resolved outcomes is a screening threshold only; it does not establish reliability or future performance.",
+    }
+
 def paper_allowed(name,event,x):
     pattern,side=PAPER_STRATEGIES[name]
     if event["pattern"]!=pattern or event["side"]!=side: return False
@@ -631,6 +670,19 @@ def paper_auto_run(payload:PaperReplayRequest):
     group_counts=signal_group_counts(records)
     overall_stats=stats(records)
     per_strategy={name:stats([r for r in records if r["strategy"]==name]) for name in names}
+    for result in per_strategy.values():
+        result["sample_size_assessment"] = paper_sample_assessment(result)
+    unique_records, conflicting_groups = unique_signal_group_records(records)
+    unique_stats = stats(unique_records)
+    unique_analysis = {
+        "grouping": "one record per signal candle + direction",
+        "unique_signal_groups": len(unique_records) + conflicting_groups,
+        "included_groups": len(unique_records),
+        "excluded_conflicting_groups": conflicting_groups,
+        "stats": unique_stats,
+        "sample_size_assessment": paper_sample_assessment(unique_stats),
+        "note": "Deduplicated descriptive view: one representative outcome per candle and direction. Conflicting groups are excluded. This is not a strategy portfolio or proof of independent observations."
+    }
     report_data={"mode":"HISTORICAL PAPER REPLAY ONLY","strategy":requested,"symbol":DATA_INFO.get("symbol","XAU/USD"),
       "candles":len(DATA),"events":len(records),"wins":wins,"losses":losses,"timeouts":timeouts,
       "resolved_trades":wins+losses,"win_rate_pct":round(wins/(wins+losses)*100,2) if wins+losses else None,
@@ -641,7 +693,7 @@ def paper_auto_run(payload:PaperReplayRequest):
       "unique_signal_groups":group_counts["unique_candle_direction_groups"],
       **group_counts,
       "overlapping_records":len(records)-group_counts["unique_candle_direction_groups"],
-      "strategy_results":per_strategy,"cost_model":costs,
+      "strategy_results":per_strategy,"unique_signal_analysis":unique_analysis,"cost_model":costs,
       "note":"Historical simulation only. It does not generate live instructions or place orders."}
     with db() as c:
         cur=c.execute("INSERT INTO paper_auto_runs(symbol,strategy,created_at,candle_count,event_count,wins,losses,timeouts,net_r,report_json) VALUES(?,?,?,?,?,?,?,?,?,?)",
