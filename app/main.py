@@ -16,7 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from app.strategy_discovery import discover
 
-APP_VERSION = "9.2.2"
+APP_VERSION = "9.2.3"
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 STATIC_DIR = os.path.join(BASE_DIR, "static")
 DB_PATH = os.environ.get("DATABASE_PATH", os.path.join(BASE_DIR, "ai_hunter_lab.db"))
@@ -642,6 +642,44 @@ def paper_sample_assessment(result):
         "note": "100 resolved outcomes is a screening threshold only; it does not establish reliability or future performance.",
     }
 
+def strategy_unique_signal_audit(records, strategy_names):
+    """Break each strategy's unique candle+direction signals into exclusive and shared groups.
+
+    A group is shared when another strategy in the current replay selection
+    emitted the same candle+direction. Outcomes are summarized separately;
+    this is descriptive overlap analysis, not a combined portfolio.
+    """
+    strategies_by_group = {}
+    for record in records:
+        key = (int(record["index"]), str(record["side"]))
+        strategies_by_group.setdefault(key, set()).add(str(record["strategy"]))
+
+    audit = {}
+    for name in strategy_names:
+        strategy_rows = [r for r in records if r["strategy"] == name]
+        unique_rows, conflicts = unique_signal_group_records(strategy_rows)
+        exclusive = []
+        shared = []
+        for row in unique_rows:
+            key = (int(row["index"]), str(row["side"]))
+            if len(strategies_by_group.get(key, set())) > 1:
+                shared.append(row)
+            else:
+                exclusive.append(row)
+        audit[name] = {
+            "unique_signal_count": len(unique_rows),
+            "exclusive_signal_count": len(exclusive),
+            "shared_signal_count": len(shared),
+            "conflicting_groups_excluded": conflicts,
+            "exclusive_stats": stats(exclusive),
+            "shared_stats": stats(shared),
+            "unique_stats": stats(unique_rows),
+            "shared_signal_pct": round(len(shared) / len(unique_rows) * 100, 2) if unique_rows else None,
+            "scope_note": "Overlap is measured only against the strategies included in this replay selection.",
+        }
+    return audit
+
+
 def paper_allowed(name,event,x):
     pattern,side=PAPER_STRATEGIES[name]
     if event["pattern"]!=pattern or event["side"]!=side: return False
@@ -672,6 +710,9 @@ def paper_auto_run(payload:PaperReplayRequest):
     per_strategy={name:stats([r for r in records if r["strategy"]==name]) for name in names}
     for result in per_strategy.values():
         result["sample_size_assessment"] = paper_sample_assessment(result)
+    strategy_audit = strategy_unique_signal_audit(records, names)
+    for name, result in per_strategy.items():
+        result["unique_signal_audit"] = strategy_audit[name]
     unique_records, conflicting_groups = unique_signal_group_records(records)
     unique_stats = stats(unique_records)
     unique_analysis = {
@@ -693,7 +734,7 @@ def paper_auto_run(payload:PaperReplayRequest):
       "unique_signal_groups":group_counts["unique_candle_direction_groups"],
       **group_counts,
       "overlapping_records":len(records)-group_counts["unique_candle_direction_groups"],
-      "strategy_results":per_strategy,"unique_signal_analysis":unique_analysis,"cost_model":costs,
+      "strategy_results":per_strategy,"strategy_unique_signal_audit":strategy_audit,"unique_signal_analysis":unique_analysis,"cost_model":costs,
       "note":"Historical simulation only. It does not generate live instructions or place orders."}
     with db() as c:
         cur=c.execute("INSERT INTO paper_auto_runs(symbol,strategy,created_at,candle_count,event_count,wins,losses,timeouts,net_r,report_json) VALUES(?,?,?,?,?,?,?,?,?,?)",
