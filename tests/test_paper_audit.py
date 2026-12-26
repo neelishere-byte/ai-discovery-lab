@@ -1,4 +1,4 @@
-from app.main import paper_sample_assessment, unique_signal_group_records
+from app.main import paper_sample_assessment, strategy_unique_signal_audit, unique_signal_group_records
 
 
 def record(index, side="LONG", strategy="A", result="TARGET", net_r=4.0):
@@ -53,3 +53,27 @@ def test_sample_assessment_is_not_a_profitability_pass():
     assert below["status"] == "BELOW_SCREEN_SIZE"
     assert enough["status"] == "SCREEN_SIZE_MET"
     assert "does not establish reliability" in enough["note"]
+
+
+
+def test_strategy_audit_separates_exclusive_and_shared_groups():
+    rows = [
+        record(10, strategy="A", result="TARGET", net_r=4.0),
+        record(10, strategy="B", result="TARGET", net_r=4.0),
+        record(11, strategy="A", result="STOP", net_r=-1.0),
+        record(12, side="SHORT", strategy="B", result="STOP", net_r=-1.0),
+    ]
+
+    audit = strategy_unique_signal_audit(rows, ["A", "B"])
+
+    assert audit["A"]["unique_signal_count"] == 2
+    assert audit["A"]["exclusive_signal_count"] == 1
+    assert audit["A"]["shared_signal_count"] == 1
+    assert audit["A"]["exclusive_stats"]["resolved_net_r"] == -1.0
+    assert audit["A"]["shared_stats"]["resolved_net_r"] == 4.0
+
+    assert audit["B"]["unique_signal_count"] == 2
+    assert audit["B"]["exclusive_signal_count"] == 1
+    assert audit["B"]["shared_signal_count"] == 1
+    assert audit["B"]["exclusive_stats"]["resolved_net_r"] == -1.0
+    assert audit["B"]["shared_stats"]["resolved_net_r"] == 4.0
