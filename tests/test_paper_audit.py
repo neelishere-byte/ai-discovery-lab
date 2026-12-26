@@ -168,3 +168,31 @@ def test_temporal_overlap_audit_keeps_timeouts_out_of_resolved_win_rate():
     assert audit["overlapping_stats"]["timeouts"] == 1
     assert audit["overlapping_stats"]["resolved_trades"] == 1
     assert audit["overlapping_stats"]["win_rate_pct"] == 0.0
+
+
+def test_paper_research_audit_builds_chronological_folds_and_cost_scenarios():
+    from app.main import paper_research_audit
+
+    rows = []
+    for index, result, gross in [
+        (10, "TARGET", 4.0),
+        (20, "STOP", -1.0),
+        (30, "TIMEOUT", 1.5),
+        (40, "TARGET", 4.0),
+        (50, "STOP_FIRST", -1.0),
+        (60, "TARGET", 4.0),
+    ]:
+        row = record(index, result=result, net_r=gross)
+        row["gross_r"] = gross
+        row["entry_index"] = index + 1
+        rows.append(row)
+
+    audit = paper_research_audit(rows)
+
+    assert len(audit["chronological_signal_date_folds"]) == 3
+    assert [fold["resolved_trades"] for fold in audit["chronological_signal_date_folds"]] == [1, 1, 2]
+    assert [item["assumed_cost_per_event_r"] for item in audit["cost_sensitivity"]] == [0.0, 0.25, 0.5, 1.0]
+    assert audit["cost_sensitivity"][0]["resolved_net_r"] == 10.0
+    assert audit["cost_sensitivity"][0]["timeout_net_r_estimate"] == 1.5
+    assert audit["cost_sensitivity"][1]["resolved_net_r"] == 9.0
+    assert "not independent walk-forward validation" in audit["fold_method_note"]
