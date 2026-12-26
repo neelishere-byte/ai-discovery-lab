@@ -16,7 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from app.strategy_discovery import discover
 
-APP_VERSION = "9.3.1"
+APP_VERSION = "9.4.0"
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 STATIC_DIR = os.path.join(BASE_DIR, "static")
 DB_PATH = os.environ.get("DATABASE_PATH", os.path.join(BASE_DIR, "ai_hunter_lab.db"))
@@ -26,6 +26,8 @@ MIN_OOS_RESOLVED = 100
 MAX_DRAWDOWN_R = 20.0
 MIN_POSITIVE_WF_FOLDS = 2
 MAX_UPLOAD_BYTES = 50 * 1024 * 1024
+SUPPORTED_INTERVALS = ("1min", "5min", "15min", "30min", "45min", "1h", "2h", "4h", "8h", "1day", "1week", "1month")
+INTERVAL_SECONDS = {"1min": 60, "5min": 300, "15min": 900, "30min": 1800, "45min": 2700, "1h": 3600, "2h": 7200, "4h": 14400, "8h": 28800, "1day": 86400, "1week": 604800}
 app = FastAPI(title="AI HUNTER LAB", version=APP_VERSION)
 
 DATA = pd.DataFrame()
@@ -69,6 +71,7 @@ def init_db():
             FOREIGN KEY(run_id) REFERENCES paper_auto_runs(id))""")
         c.execute("""CREATE TABLE IF NOT EXISTS app_settings(key TEXT PRIMARY KEY, value TEXT NOT NULL)""")
         c.execute("""CREATE TABLE IF NOT EXISTS market_dataset(id INTEGER PRIMARY KEY CHECK(id=1), symbol TEXT NOT NULL, info_json TEXT NOT NULL, quality_json TEXT NOT NULL, candles_json TEXT NOT NULL, saved_at TEXT NOT NULL)""")
+        c.execute("""CREATE TABLE IF NOT EXISTS market_datasets(symbol TEXT NOT NULL, interval TEXT NOT NULL, info_json TEXT NOT NULL, quality_json TEXT NOT NULL, candles_json TEXT NOT NULL, saved_at TEXT NOT NULL, PRIMARY KEY(symbol, interval))""")
         for key, value in DEFAULT_COSTS.items():
             c.execute("INSERT OR IGNORE INTO app_settings(key,value) VALUES(?,?)", (key, str(value)))
 init_db()
@@ -143,7 +146,7 @@ def normalize_data(df, interval="1day"):
     if duplicate_count:
         raise ValueError(f"Duplicate timestamps detected in {duplicate_count} rows; upload was rejected.")
     df = df.sort_values("timestamp").reset_index(drop=True)
-    expected_interval_seconds = {"4h": 4 * 60 * 60, "1day": 24 * 60 * 60}.get(interval)
+    expected_interval_seconds = INTERVAL_SECONDS.get(interval)
     if expected_interval_seconds and len(df) > 1:
         median_interval_seconds = float(df.timestamp.diff().dropna().dt.total_seconds().median())
         lower_bound = expected_interval_seconds * 0.75
@@ -170,13 +173,33 @@ def persist_market_data():
         return
     records = DATA.copy()
     records["timestamp"] = records["timestamp"].astype(str)
+    candles_json = records.to_json(orient="records")
+    symbol = DATA_INFO.get("symbol", "XAU/USD")
+    interval = DATA_INFO.get("interval", "1day")
+    saved_at = now_iso()
     with db() as c:
+        c.execute("""CREATE TABLE IF NOT EXISTS market_datasets(
+            symbol TEXT NOT NULL, interval TEXT NOT NULL, info_json TEXT NOT NULL,
+            quality_json TEXT NOT NULL, candles_json TEXT NOT NULL, saved_at TEXT NOT NULL,
+            PRIMARY KEY(symbol, interval))""")
         c.execute("""INSERT OR REPLACE INTO market_dataset
             (id,symbol,info_json,quality_json,candles_json,saved_at)
             VALUES(1,?,?,?,?,?)""",
-            (DATA_INFO.get("symbol","XAU/USD"), json.dumps(DATA_INFO),
-             json.dumps(DATA_QUALITY), records.to_json(orient="records"),
-             now_iso()))
+            (symbol, json.dumps(DATA_INFO), json.dumps(DATA_QUALITY), candles_json, saved_at))
+        c.execute("""INSERT OR REPLACE INTO market_datasets
+            (symbol,interval,info_json,quality_json,candles_json,saved_at)
+            VALUES(?,?,?,?,?,?)""",
+            (symbol, interval, json.dumps(DATA_INFO), json.dumps(DATA_QUALITY), candles_json, saved_at))
+
+def save_timeframe_dataset(symbol, interval, frame, info, quality):
+    records = frame.copy()
+    records["timestamp"] = records["timestamp"].astype(str)
+    with db() as c:
+        c.execute("""INSERT OR REPLACE INTO market_datasets
+            (symbol,interval,info_json,quality_json,candles_json,saved_at)
+            VALUES(?,?,?,?,?,?)""",
+            (symbol, interval, json.dumps(info), json.dumps(quality),
+             records.to_json(orient="records"), now_iso()))
 
 def ensure_market_data():
     global DATA, DATA_INFO, DATA_QUALITY
@@ -199,8 +222,7 @@ def ensure_market_data():
 
 def inspect_data(df, interval="1day"):
     deltas = df.timestamp.diff().dropna()
-    expected_seconds = {"4h": 4*60*60, "1h": 60*60, "2h": 2*60*60,
-                        "8h": 8*60*60, "1day": 24*60*60, "1d": 24*60*60}.get(interval)
+    expected_seconds = INTERVAL_SECONDS.get(interval)
     gap_count = None
     gap_examples = []
     median_minutes = None
@@ -546,29 +568,97 @@ async def market_load(payload:dict):
     global DATA,DATA_INFO,DATA_QUALITY,REPORT
     symbol=str(payload.get("symbol","XAU/USD")).upper()
     interval=str(payload.get("interval","1day"))
+    if interval not in SUPPORTED_INTERVALS:
+        raise HTTPException(400, "Unsupported interval. Choose a supported Twelve Data timeframe.")
     period=str(payload.get("period","2y"))
     default_sizes={"1y":365,"2y":730,"5y":1825}
-    outputsize=int(payload.get("outputsize") or default_sizes.get(period,730))
+    outputsize=int(payload.get("outputsize") or (int(period) if period.isdigit() else default_sizes.get(period,730)))
     outputsize=max(60,min(outputsize,5000))
     if not API_KEY: raise HTTPException(400,"TWELVE_DATA_API_KEY is not configured on the server.")
     try:
         async with httpx.AsyncClient(timeout=30) as client:
             r=await client.get("https://api.twelvedata.com/time_series",params={"symbol":symbol,"interval":interval,
-                "outputsize":outputsize,"apikey":API_KEY,"format":"JSON"})
+                "outputsize":outputsize,"apikey":API_KEY,"format":"JSON","timezone":"UTC"})
             r.raise_for_status(); body=r.json()
         if "values" not in body: raise ValueError(body.get("message","Provider returned no values."))
         DATA=normalize_data(pd.DataFrame(body["values"]), interval)
-        DATA_INFO={"symbol":symbol,"interval":interval,"provider":"Twelve Data","loaded_at":now_iso()}
+        DATA_INFO={"symbol":symbol,"interval":interval,"provider":"Twelve Data","loaded_at":now_iso(),"start":DATA.timestamp.iloc[0].isoformat(),"end":DATA.timestamp.iloc[-1].isoformat(),"timezone":"UTC"}
         DATA_QUALITY=inspect_data(DATA,interval); REPORT={}
         persist_market_data()
         return {"loaded":True,"rows":len(DATA),"data_info":DATA_INFO,"data_quality":DATA_QUALITY}
     except Exception as e: raise HTTPException(502,f"Market data load failed: {e}")
 
+@app.post("/api/market/load-all")
+async def market_load_all(payload:dict):
+    """Fetch and persist a bounded historical sample for every supported provider interval."""
+    symbol=str(payload.get("symbol","XAU/USD")).strip().upper()
+    outputsize=max(60,min(int(payload.get("outputsize",5000)),5000))
+    if not API_KEY:
+        raise HTTPException(400,"TWELVE_DATA_API_KEY is not configured on the server.")
+    results=[]
+    async with httpx.AsyncClient(timeout=45) as client:
+        for interval in SUPPORTED_INTERVALS:
+            try:
+                response=await client.get("https://api.twelvedata.com/time_series",params={
+                    "symbol":symbol,"interval":interval,"outputsize":outputsize,
+                    "apikey":API_KEY,"format":"JSON","timezone":"UTC"})
+                response.raise_for_status()
+                body=response.json()
+                if "values" not in body:
+                    raise ValueError(body.get("message","Provider returned no values."))
+                frame=normalize_data(pd.DataFrame(body["values"]),interval)
+                info={"symbol":symbol,"interval":interval,"provider":"Twelve Data",
+                      "loaded_at":now_iso(),"timezone":"UTC",
+                      "start":frame.timestamp.iloc[0].isoformat(),"end":frame.timestamp.iloc[-1].isoformat()}
+                quality=inspect_data(frame,interval)
+                save_timeframe_dataset(symbol,interval,frame,info,quality)
+                results.append({"interval":interval,"status":"LOADED","rows":len(frame),
+                    "start":frame.timestamp.iloc[0].isoformat(),"end":frame.timestamp.iloc[-1].isoformat()})
+            except Exception as exc:
+                results.append({"interval":interval,"status":"UNAVAILABLE","error":str(exc)[:240]})
+    return {"symbol":symbol,"provider":"Twelve Data","requested_intervals":len(SUPPORTED_INTERVALS),
+            "loaded_intervals":sum(1 for item in results if item["status"]=="LOADED"),
+            "results":results,"note":"Coverage depends on the instrument and provider plan. Intraday history is often shorter than daily, weekly or monthly history. No missing candles are generated."}
+
+@app.get("/api/market/timeframes")
+def market_timeframes(symbol:str="XAU/USD"):
+    with db() as c:
+        rows=c.execute("SELECT interval,info_json,quality_json,saved_at FROM market_datasets WHERE symbol=? ORDER BY interval",
+                       (symbol.strip().upper(),)).fetchall()
+    items=[]
+    for row in rows:
+        info=json.loads(row["info_json"])
+        quality=json.loads(row["quality_json"])
+        items.append({"interval":row["interval"],"rows":quality.get("rows"),
+            "start":info.get("start"),"end":info.get("end"),"saved_at":row["saved_at"]})
+    return {"symbol":symbol.strip().upper(),"datasets":items}
+
+@app.post("/api/market/activate")
+async def market_activate(payload:dict):
+    global DATA,DATA_INFO,DATA_QUALITY,REPORT
+    symbol=str(payload.get("symbol","XAU/USD")).strip().upper()
+    interval=str(payload.get("interval",""))
+    if interval not in SUPPORTED_INTERVALS:
+        raise HTTPException(400,"Unsupported interval.")
+    with db() as c:
+        row=c.execute("SELECT * FROM market_datasets WHERE symbol=? AND interval=?",
+                      (symbol,interval)).fetchone()
+    if not row:
+        raise HTTPException(404,"This timeframe has not been downloaded yet.")
+    DATA=pd.DataFrame(json.loads(row["candles_json"]))
+    DATA["timestamp"]=pd.to_datetime(DATA["timestamp"],utc=True)
+    DATA=normalize_data(DATA,interval)
+    DATA_INFO=json.loads(row["info_json"])
+    DATA_QUALITY=json.loads(row["quality_json"])
+    REPORT={}
+    persist_market_data()
+    return {"loaded":True,"rows":len(DATA),"data_info":DATA_INFO,"data_quality":DATA_QUALITY}
+
 @app.post("/api/upload")
 async def upload(file:UploadFile=File(...), interval:str=Form("4h"), symbol:str=Form("XAU/USD")):
     global DATA,DATA_INFO,DATA_QUALITY,REPORT
-    if interval not in ("4h", "1day"):
-        raise HTTPException(400, "Upload interval must be 4h or 1day.")
+    if interval not in SUPPORTED_INTERVALS:
+        raise HTTPException(400, "Unsupported upload interval. Choose one of the listed timeframes.")
     raw=await file.read(MAX_UPLOAD_BYTES + 1)
     if len(raw) > MAX_UPLOAD_BYTES:
         raise HTTPException(413, "Upload exceeds the 50 MB application limit.")
