@@ -146,7 +146,8 @@ class ResearchReplayTests(unittest.TestCase):
         })
         quality = inspect_data(normalize_data(frame, "4h"), "4h")
         self.assertGreaterEqual(quality["large_interval_gaps"], 1)
-        self.assertGreaterEqual(quality["indicative_missing_candles"], 1)
+        self.assertGreaterEqual(len(quality["gap_examples"]), 1)
+        self.assertEqual(quality["gap_examples"][0]["gap_hours"], 8.0)
 
     def test_drawdown_uses_chronological_order(self):
         rows = [
