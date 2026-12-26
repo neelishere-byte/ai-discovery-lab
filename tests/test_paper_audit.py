@@ -1,4 +1,6 @@
-from app.main import (discovery_consistency_diagnostics, paper_sample_assessment,\n                      research_quality_diagnostics, strategy_unique_signal_audit,\n                      unique_signal_group_records)
+from app.main import (discovery_consistency_diagnostics, paper_sample_assessment,
+                      research_quality_diagnostics, strategy_unique_signal_audit,
+                      unique_signal_group_records)
 
 
 def record(index, side="LONG", strategy="A", result="TARGET", net_r=4.0):
