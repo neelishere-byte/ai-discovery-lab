@@ -221,6 +221,39 @@
   .nav button{min-width:68px;padding-left:7px;padding-right:7px}
 }
 
+
+
+/* PR21: tighten Market Data form for installed mobile screens */
+@media (pointer:coarse){
+  #market .page-head{margin-bottom:10px}
+  #market>.panel{padding:14px;margin-bottom:10px}
+  #market>.panel h3{margin:0 0 12px;font-size:16px}
+  #market .cols{gap:10px}
+  #market .field{gap:6px}
+  #market .field label{font-size:12px}
+  #market input:not([type=file]),#market select{
+    min-height:46px;padding:10px 12px;font-size:15px;border-radius:12px
+  }
+  #market .actions{
+    display:flex;flex-direction:column;gap:8px;margin-top:10px
+  }
+  #market .actions button{
+    width:100%;min-height:46px;padding:10px 12px;font-size:14px
+  }
+  #market #uploadFile{
+    display:block;width:100%;min-width:0;min-height:46px;
+    padding:8px 10px;font-size:13px;overflow:hidden
+  }
+  #market #marketMsg{margin-top:8px;overflow-wrap:anywhere}
+  #market #qualityBox{font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+  #market>.panel:last-child{margin-bottom:16px}
+}
+@media (pointer:coarse) and (max-width:430px){
+  #market>.panel{padding:11px}
+  #market .actions{gap:7px}
+  #market .actions button{min-height:43px;font-size:13px}
+}
+
 </style></head><body><div class="wrap">
 <header class="top"><div class="brand"><div class="logo">AH</div><div><h1>AI HUNTER LAB</h1><small>RESEARCH STUDIO · v9.2.1</small></div></div><div class="top-actions"><button class="secondary" id="installBtn" hidden>＋ Install App</button><button class="secondary" id="themeBtn">☼ Theme</button><button class="secondary" onclick="refreshAll()">↻ Refresh</button></div></header>
 <div class="notice">Educational research and hypothetical paper simulation only. No live trade instructions, broker connection, real-money orders or financial advice.</div>
