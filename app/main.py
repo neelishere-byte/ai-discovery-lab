@@ -10,7 +10,7 @@ from typing import Optional
 
 import httpx
 import pandas as pd
-from fastapi import FastAPI, UploadFile, File, HTTPException
+from fastapi import FastAPI, UploadFile, File, Form, HTTPException
 from fastapi.responses import HTMLResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -25,6 +25,7 @@ API_KEY = os.environ.get("TWELVE_DATA_API_KEY", "").strip()
 MIN_OOS_RESOLVED = 100
 MAX_DRAWDOWN_R = 20.0
 MIN_POSITIVE_WF_FOLDS = 2
+MAX_UPLOAD_BYTES = 50 * 1024 * 1024
 app = FastAPI(title="AI HUNTER LAB", version=APP_VERSION)
 
 DATA = pd.DataFrame()
@@ -111,7 +112,7 @@ class PaperReplayRequest(BaseModel):
     strategy: str = "all"
     limit: int = Field(default=1000, ge=20, le=5000)
 
-def normalize_data(df):
+def normalize_data(df, interval="1day"):
     df = df.copy()
     df.columns = [str(c).strip().lower() for c in df.columns]
     aliases = {"datetime":"timestamp", "date":"timestamp", "time":"timestamp",
@@ -120,20 +121,33 @@ def normalize_data(df):
     required = ["open", "high", "low", "close"]
     if not all(c in df.columns for c in required):
         raise ValueError("CSV/XLSX must contain Open, High, Low and Close columns.")
-    if "timestamp" in df.columns:
-        df["timestamp"] = pd.to_datetime(df["timestamp"], errors="coerce", utc=True)
-    else:
-        df["timestamp"] = pd.date_range(end=pd.Timestamp.now(tz="UTC"), periods=len(df), freq="D")
+    if "timestamp" not in df.columns:
+        raise ValueError("CSV/XLSX must include a Date/Datetime timestamp column; timestamps are never generated.")
+    df["timestamp"] = pd.to_datetime(df["timestamp"], errors="coerce", utc=True)
+    bad_timestamps = int(df["timestamp"].isna().sum())
+    if bad_timestamps:
+        raise ValueError(f"{bad_timestamps} rows have missing or invalid Date timestamps.")
     for c in required:
         df[c] = pd.to_numeric(df[c], errors="coerce")
+    bad_ohlc = int(df[required].isna().any(axis=1).sum())
+    if bad_ohlc:
+        raise ValueError(f"{bad_ohlc} rows have missing or non-numeric OHLC values.")
     if "volume" in df.columns:
         df["volume"] = pd.to_numeric(df["volume"], errors="coerce")
-    df = df.dropna(subset=["timestamp"] + required).sort_values("timestamp")
-    df = df.drop_duplicates("timestamp").reset_index(drop=True)
+        bad_volume = int(df["volume"].isna().sum())
+        if bad_volume:
+            raise ValueError(f"{bad_volume} rows have missing or non-numeric Volume values.")
+        if (df["volume"] < 0).any():
+            raise ValueError("Volume cannot be negative.")
+    duplicate_count = int(df["timestamp"].duplicated(keep=False).sum())
+    if duplicate_count:
+        raise ValueError(f"Duplicate timestamps detected in {duplicate_count} rows; upload was rejected.")
+    df = df.sort_values("timestamp").reset_index(drop=True)
     invalid = ((df.high < df.low) | (df.high < df.open) | (df.high < df.close) |
-               (df.low > df.open) | (df.low > df.close))
+               (df.low > df.open) | (df.low > df.close) |
+               (df[required] <= 0).any(axis=1))
     if invalid.any():
-        raise ValueError("OHLC contains impossible high/low relationships.")
+        raise ValueError(f"{int(invalid.sum())} rows contain impossible OHLC relationships or non-positive prices.")
     if len(df) < 60:
         raise ValueError("At least 60 valid candles are required.")
     return df
@@ -161,8 +175,8 @@ def ensure_market_data():
         return False
     try:
         frame = pd.DataFrame(json.loads(row["candles_json"]))
-        DATA = normalize_data(frame)
         DATA_INFO = json.loads(row["info_json"])
+        DATA = normalize_data(frame, DATA_INFO.get("interval", "1day"))
         DATA_QUALITY = json.loads(row["quality_json"])
         return not DATA.empty
     except Exception:
@@ -172,11 +186,25 @@ def ensure_market_data():
 
 def inspect_data(df, interval="1day"):
     deltas = df.timestamp.diff().dropna()
+    expected_seconds = {"4h": 4*60*60, "1h": 60*60, "2h": 2*60*60,
+                        "8h": 8*60*60, "1day": 24*60*60, "1d": 24*60*60}.get(interval)
+    gap_count = None
+    estimated_missing = None
+    median_minutes = None
+    if len(deltas):
+        median_minutes = round(float(deltas.dt.total_seconds().median()) / 60, 2)
+        if expected_seconds:
+            seconds = deltas.dt.total_seconds()
+            gap_count = int((seconds > expected_seconds * 1.5).sum())
+            estimated_missing = int(sum(max(0, round(value / expected_seconds) - 1)
+                                        for value in seconds if value > expected_seconds * 1.5))
     return {"rows": len(df), "missing_values": int(df[["open","high","low","close"]].isna().sum().sum()),
             "duplicate_timestamps": int(df.timestamp.duplicated().sum()), "interval": interval,
-            "large_interval_gaps": int((deltas > deltas.median()*2.5).sum()) if len(deltas) and interval not in ("1day","1d","daily") else None,
+            "median_interval_minutes": median_minutes,
+            "large_interval_gaps": gap_count,
+            "indicative_missing_candles": estimated_missing,
             "status": "BASIC_CHECK_PASSED" if len(df) >= 60 else "INSUFFICIENT_DATA",
-            "caveat": "Gap counts are indicative only; holidays and provider omissions cannot be confirmed without an exchange calendar."}
+            "caveat": "Gap counts are indicative only; weekend closures, holidays, provider omissions and session breaks cannot be distinguished without the provider's trading calendar."}
 
 def enrich(df):
     x = df.copy()
@@ -512,7 +540,7 @@ async def market_load(payload:dict):
                 "outputsize":outputsize,"apikey":API_KEY,"format":"JSON"})
             r.raise_for_status(); body=r.json()
         if "values" not in body: raise ValueError(body.get("message","Provider returned no values."))
-        DATA=normalize_data(pd.DataFrame(body["values"]))
+        DATA=normalize_data(pd.DataFrame(body["values"]), interval)
         DATA_INFO={"symbol":symbol,"interval":interval,"provider":"Twelve Data","loaded_at":now_iso()}
         DATA_QUALITY=inspect_data(DATA,interval); REPORT={}
         persist_market_data()
@@ -520,15 +548,29 @@ async def market_load(payload:dict):
     except Exception as e: raise HTTPException(502,f"Market data load failed: {e}")
 
 @app.post("/api/upload")
-async def upload(file:UploadFile=File(...)):
+async def upload(file:UploadFile=File(...), interval:str=Form("4h"), symbol:str=Form("XAU/USD")):
     global DATA,DATA_INFO,DATA_QUALITY,REPORT
-    raw=await file.read()
+    if interval not in ("4h", "1day"):
+        raise HTTPException(400, "Upload interval must be 4h or 1day.")
+    raw=await file.read(MAX_UPLOAD_BYTES + 1)
+    if len(raw) > MAX_UPLOAD_BYTES:
+        raise HTTPException(413, "Upload exceeds the 50 MB application limit.")
     try:
-        frame=pd.read_excel(io.BytesIO(raw)) if (file.filename or "").lower().endswith((".xlsx",".xls")) else pd.read_csv(io.BytesIO(raw))
-        DATA=normalize_data(frame); DATA_INFO={"symbol":"UPLOADED DATA","interval":"1day","provider":"User upload","filename":file.filename}
-        DATA_QUALITY=inspect_data(DATA); REPORT={}
+        filename=(file.filename or "").lower()
+        if filename.endswith((".xlsx",".xls")):
+            frame=pd.read_excel(io.BytesIO(raw))
+        elif filename.endswith(".csv"):
+            frame=pd.read_csv(io.BytesIO(raw))
+        else:
+            raise ValueError("Only CSV and XLSX files are supported.")
+        normalized=normalize_data(frame, interval)
+        DATA=normalized
+        DATA_INFO={"symbol":symbol.strip() or "XAU/USD","interval":interval,"provider":"User upload","filename":file.filename,"timezone":"UTC"}
+        DATA_QUALITY=inspect_data(DATA,interval); REPORT={}
         persist_market_data()
         return {"loaded":True,"rows":len(DATA),"data_quality":DATA_QUALITY,"data_info":DATA_INFO}
+    except HTTPException:
+        raise
     except Exception as e: raise HTTPException(400,str(e))
 
 @app.get("/api/data-quality")
