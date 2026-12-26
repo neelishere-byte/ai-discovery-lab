@@ -269,6 +269,26 @@
   #technical .detail-row strong{max-width:58%}
 }
 
+
+
+/* PR24: readable Fundamental news and macro report */
+.fund-section{padding:12px 0;border-bottom:1px solid var(--line)}
+.fund-section h3{margin:0 0 9px}
+.fund-row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}
+.fund-row>span{color:var(--muted)}
+.fund-row>strong{text-align:right}
+.fund-item{padding:9px;margin:7px 0;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.fund-item .fund-row{display:block}
+.fund-item .fund-row>strong{display:block;text-align:left;margin-top:4px}
+.fund-status{padding:10px;border-radius:10px;background:var(--panel);overflow-wrap:anywhere}
+.fund-list ul{margin:8px 0;padding-left:20px}
+@media(pointer:coarse){
+ #fundamental .panel{padding:12px}
+ #fundamentalBox{white-space:normal;font-family:inherit;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+ #fundamentalBox .fund-row{font-size:13px}
+ #fundamentalBox .fund-row>strong{max-width:60%}
+}
+
 </style></head><body><div class="wrap">
 <header class="top"><div class="brand"><div class="logo">AH</div><div><h1>AI HUNTER LAB</h1><small>RESEARCH STUDIO · v9.2.1</small></div></div><div class="top-actions"><button class="secondary" id="installBtn" hidden>＋ Install App</button><button class="secondary" id="themeBtn">☼ Theme</button><button class="secondary" onclick="refreshAll()">↻ Refresh</button></div></header>
 <div class="notice">Educational research and hypothetical paper simulation only. No live trade instructions, broker connection, real-money orders or financial advice.</div>
@@ -316,7 +336,28 @@ async function loadMarket(){try{let d=await api('/api/market/load',{method:'POST
 async function uploadMarket(){let f=$('uploadFile').files[0];if(!f){$('marketMsg').textContent='Please choose a CSV/XLSX file.';return}try{let fd=new FormData();fd.append('file',f);let d=await api('/api/upload',{method:'POST',body:fd});$('marketMsg').textContent='File uploaded successfully\n'+(d.symbol?'Symbol: '+d.symbol+'\n':'')+'Rows: '+(d.rows??d.data_info?.rows??'—');await loadQuality();await loadStatus()}catch(e){err('marketMsg',e)}}
 function renderTechnicalDetails(d){const labels={as_of:'Latest candle date',symbol:'Market',close:'Close price',trend_state:'Trend state',ema20:'EMA 20',ema50:'EMA 50',ema200:'EMA 200',rsi14:'RSI (14)',macd:'MACD',macd_signal:'MACD signal',atr14:'ATR (14)',note:'Research note'};const rows=Object.entries(d).map(([k,v])=>{const label=labels[k]||k.replaceAll('_',' ').replace(/\\b\\w/g,c=>c.toUpperCase());let value=v==null?'—':String(v);if(k==='as_of')value=value.replace('T',' ').replace('+00:00',' UTC');return `<div class="detail-row"><span>${label}</span><strong>${value}</strong></div>`}).join('');$('technicalBox').innerHTML=rows+'<p class="tiny">Descriptive historical indicators only; not a trade instruction.</p>'}
 async function loadTechnical(){try{let d=await api('/api/technical');cache.technical=d;$('closeVal').textContent=fmt(d.close);$('rsiVal').textContent=fmt(d.rsi14);$('macdVal').textContent=fmt(d.macd);$('asofVal').textContent=(d.as_of||'—').replace('T',' ').replace('+00:00',' UTC');renderTechnicalDetails(d)}catch(e){err('technicalBox',e)}}
-async function loadFundamental(){try{$('fundamentalBox').textContent=JSON.stringify(await api('/api/fundamental'),null,2)}catch(e){err('fundamentalBox',e)}}
+function renderFundamental(d){
+ const title=k=>String(k).replaceAll('_',' ').replace(/\\b[a-z]/g,c=>c.toUpperCase());
+ const rows=(obj)=>Object.entries(obj||{}).map(([k,v])=>{
+  if(k==='provider_error')return '';
+  if(v&&typeof v==='object'&&!Array.isArray(v)){
+   if(k==='news'){
+    const status=v.status||'News status unavailable';
+    const rateLimited=String(v.provider_error||'').includes('429');
+    const headlines=Array.isArray(v.headlines)?v.headlines:[];
+    return '<section class="fund-section"><h3>News</h3><p class="fund-status">'+esc(rateLimited?'News provider temporarily rate-limited (HTTP 429). Headlines are unavailable right now.':status)+'</p><p class="tiny">'+(headlines.length?esc(headlines.length+' headlines available.'):'No headlines returned.')+'</p>'+(headlines.length?'<ul>'+headlines.map(h=>'<li>'+esc(typeof h==='string'?h:(h.title||h.headline||JSON.stringify(h)))+'</li>').join('')+'</ul>':'')+'</section>';
+   }
+   return '<section class="fund-section"><h3>'+esc(title(k))+'</h3>'+rows(v)+'</section>';
+  }
+  if(Array.isArray(v)){
+   const items=v.map(item=>typeof item==='object'&&item!==null?'<div class="fund-item">'+rows(item)+'</div>':'<li>'+esc(item)+'</li>').join('');
+   return '<div class="fund-row"><strong>'+esc(title(k))+'</strong>'+(v.length?'<div class="fund-list">'+items+'</div>':'<p class="tiny">No items available.</p>')+'</div>';
+  }
+  return '<div class="fund-row"><span>'+esc(title(k))+'</span><strong>'+esc(v===null?'Not available':v)+'</strong></div>';
+ }).join('');
+ $('fundamentalBox').innerHTML='<div class="fundamental-report">'+rows(d)+'<p class="tiny">Educational macro and news context only. Provider availability may vary.</p></div>';
+}
+async function loadFundamental(){try{const d=await api('/api/fundamental');cache.fundamental=d;renderFundamental(d)}catch(e){err('fundamentalBox',e)}}
 function metricCard(label,value,cls=''){return `<div class="r-metric"><span>${label}</span><strong class="${cls}">${value}</strong></div>`}
 function statusText(d){return d.research_pass_count>0?'QUALIFIED STRATEGY FOUND':'NO STRATEGY MEETS RESEARCH THRESHOLD'}
 function renderVisualReport(d,target){const a=d.top_10_candidates||[],best=a.find(c=>c.status==='RESEARCH_PASS')||a[0],o=best?.out_of_sample||{},rules=d.qualification_rules||{};const data=d.data||{};const pass=d.research_pass_count||0;
